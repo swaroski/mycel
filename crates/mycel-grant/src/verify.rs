@@ -6,13 +6,13 @@
 use std::collections::HashMap;
 use std::sync::Mutex;
 
+use base64::Engine;
+use base64::engine::general_purpose::URL_SAFE_NO_PAD as B64;
+use ed25519_dalek::VerifyingKey;
 use mycel_core::{
     AuthorizationRequest, Capability, DelegationLink, GrantedAuthority, ReasonCode, RequestContext,
     ResourcePattern, RevocationList, RevocationTarget,
 };
-use base64::Engine;
-use base64::engine::general_purpose::URL_SAFE_NO_PAD as B64;
-use ed25519_dalek::VerifyingKey;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 

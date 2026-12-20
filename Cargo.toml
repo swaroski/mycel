@@ -14,6 +14,14 @@ mycel-core = { path = "crates/mycel-core", version = "0.1.0" }
 mycel-grant = { path = "crates/mycel-grant", version = "0.1.0" }
 mycel-policy = { path = "crates/mycel-policy", version = "0.1.0" }
 mycel-audit = { path = "crates/mycel-audit", version = "0.1.0" }
+mycel-swarm = { path = "crates/mycel-swarm", version = "0.1.0" }
+mycel-registry = { path = "crates/mycel-registry", version = "0.1.0" }
+mycel-messaging = { path = "crates/mycel-messaging", version = "0.1.0" }
+mycel-federation = { path = "crates/mycel-federation", version = "0.1.0" }
+mycel-healing = { path = "crates/mycel-healing", version = "0.1.0" }
+mycel-memory = { path = "crates/mycel-memory", version = "0.1.0" }
+mycel-learning = { path = "crates/mycel-learning", version = "0.1.0" }
+mycel-examples = { path = "crates/mycel-examples", version = "0.1.0" }
 
 anyhow = "1"
 async-trait = "0.1"

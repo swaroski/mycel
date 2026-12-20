@@ -6,9 +6,9 @@
 //! claims are kept few and explicit; unknown claims are rejected so that a
 //! restriction we do not understand is never silently ignored.
 
-use mycel_core::{AgentId, Capability, ResourcePattern, TrustDomain, is_attenuation};
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD as B64;
+use mycel_core::{AgentId, Capability, ResourcePattern, TrustDomain, is_attenuation};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 

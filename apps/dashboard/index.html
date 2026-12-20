@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>mycel — status</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<header class="bar">
+  <div class="logo">mycel<span class="dim">.dev</span></div>
+  <nav>
+    <a href="#crates">crates</a>
+    <a href="#roadmap">roadmap</a>
+    <a href="#architecture">architecture</a>
+    <a href="https://github.com/swaroski/mycel">github</a>
+  </nav>
+  <div class="status"><span class="dot dot-live"></span>static snapshot</div>
+</header>
+
+<main>
+  <section class="hero">
+    <p class="kicker">§00 — infrastructure for ai agent swarms</p>
+    <h1>authorization-first, framework-neutral agent swarm runtime</h1>
+    <p class="sub">
+      Not a chatbot framework. Mycel lets agents built on any model, in any
+      framework, discover capabilities, spawn under enforced budgets, and
+      collaborate — while a deterministic policy engine, not an LLM, decides
+      what's allowed.
+    </p>
+    <div class="cmd">
+      <span class="prompt">$</span> git clone https://github.com/swaroski/mycel &amp;&amp; cargo test --workspace
+    </div>
+  </section>
+
+  <section id="crates">
+    <p class="kicker">§01 — crates</p>
+    <div class="grid" id="crate-grid"></div>
+  </section>
+
+  <section id="architecture">
+    <p class="kicker">§02 — separation of authorities</p>
+    <pre class="ascii">
+ARCHITECTURE.txt
+┌─────────────────────────────────────────────────────────┐
+│  AGENT            decides what to attempt                │
+│    │                                                      │
+│    ▼                                                      │
+│  POLICY ENGINE    decides what is permitted   (mycel-policy)
+│    │                                                      │
+│    ▼                                                      │
+│  RUNTIME          enforces spawn/suspend/budget (mycel-swarm)
+│    │                                                      │
+│    ▼                                                      │
+│  EVALUATOR        validates outcomes before promotion     │
+└─────────────────────────────────────────────────────────┘
+  ├─ identity + capability model ........... mycel-core
+  ├─ signed delegation, attenuation ........ mycel-grant
+  ├─ hash-chained audit .................... mycel-audit
+  └─ lifecycle, task state, spawn budget ... mycel-swarm
+    </pre>
+    <p class="note">
+      No component — including an LLM — can expand its own permissions. A
+      child delegation can only narrow a parent's capabilities, never widen
+      them.
+    </p>
+  </section>
+
+  <section id="roadmap">
+    <p class="kicker">§03 — roadmap</p>
+    <ol class="phases" id="phase-list"></ol>
+  </section>
+
+  <section id="tests">
+    <p class="kicker">§04 — test status (as of last local run)</p>
+    <div class="ticker" id="test-ticker"></div>
+  </section>
+</main>
+
+<footer class="bar">
+  <span>mycel v0.1.0</span>
+  <span class="sep">·</span>
+  <span>apache-2.0</span>
+  <span class="sep">·</span>
+  <span><span class="dot dot-live"></span>all crates build clean</span>
+</footer>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

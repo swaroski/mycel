@@ -1,0 +1,20 @@
+[package]
+name = "mycel-learning"
+description = "Evaluator-gated promotion of learned procedural skills, with rollback"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+mycel-memory.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+chrono.workspace = true
+proptest.workspace = true
+
+[lints]
+workspace = true

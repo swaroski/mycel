@@ -554,6 +554,39 @@ dependencies = [
 ]
 
 [[package]]
+name = "mycel-examples"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "mycel-audit",
+ "mycel-core",
+ "mycel-federation",
+ "mycel-grant",
+ "mycel-healing",
+ "mycel-learning",
+ "mycel-memory",
+ "mycel-messaging",
+ "mycel-policy",
+ "mycel-registry",
+ "mycel-swarm",
+ "serde_json",
+ "uuid",
+]
+
+[[package]]
+name = "mycel-federation"
+version = "0.1.0"
+dependencies = [
+ "mycel-core",
+ "mycel-grant",
+ "mycel-registry",
+ "proptest",
+ "serde",
+ "serde_json",
+ "thiserror",
+]
+
+[[package]]
 name = "mycel-grant"
 version = "0.1.0"
 dependencies = [
@@ -571,6 +604,54 @@ dependencies = [
 ]
 
 [[package]]
+name = "mycel-healing"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "mycel-core",
+ "mycel-registry",
+ "mycel-swarm",
+ "proptest",
+ "serde",
+ "serde_json",
+ "thiserror",
+]
+
+[[package]]
+name = "mycel-learning"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "mycel-memory",
+ "proptest",
+ "serde_json",
+ "thiserror",
+]
+
+[[package]]
+name = "mycel-memory"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "proptest",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "mycel-messaging"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "mycel-core",
+ "proptest",
+ "serde",
+ "serde_json",
+ "thiserror",
+ "uuid",
+]
+
+[[package]]
 name = "mycel-policy"
 version = "0.1.0"
 dependencies = [
@@ -583,6 +664,32 @@ dependencies = [
  "tokio",
  "uuid",
  "yaml_serde",
+]
+
+[[package]]
+name = "mycel-registry"
+version = "0.1.0"
+dependencies = [
+ "mycel-core",
+ "serde",
+ "serde_json",
+ "thiserror",
+]
+
+[[package]]
+name = "mycel-swarm"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "mycel-audit",
+ "mycel-core",
+ "mycel-policy",
+ "mycel-registry",
+ "proptest",
+ "serde",
+ "serde_json",
+ "thiserror",
+ "uuid",
 ]
 
 [[package]]

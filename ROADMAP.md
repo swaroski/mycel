@@ -7,56 +7,127 @@ Phased so each step is a working, tested slice, not scaffolding.
 Authorization core seeded from AgentRelay: identity, delegation/attenuation,
 chain verification, trust store, policy engine, hash-chained audit.
 
-## Phase 1 — adaptive runtime (next)
+## Phase 1 — adaptive runtime (done)
 
-- Agent lifecycle state machine (Created/Ready/Running/Sleeping/Suspended/
-  Completed/Failed/Terminated) in `mycel-swarm`.
-- Durable task state, independent of any LLM context window.
-- Capability registry (`mycel-registry`) with discovery separate from
-  authorization.
-- Dynamic, budget- and depth-bounded agent spawning.
-- Acceptance tests: dynamic discovery, on-demand spawning, budget
-  protection, crash recovery from checkpoint.
+- [x] Agent lifecycle state machine (Created/Ready/Running/Sleeping/Suspended/
+      Completed/Failed/Terminated) in `mycel-swarm`.
+- [x] Durable task state (`TaskState`/`Checkpoint`), independent of any LLM
+      context window — survives serde round-trip for crash recovery.
+- [x] Dynamic, budget- and depth-bounded agent spawning (`SpawnLedger`).
+- [x] Capability registry (`mycel-registry`) with discovery separate from
+      authorization — an agent can find a `CapabilityEntry` it is still
+      denied by `mycel-policy`.
+- [x] Acceptance tests: dynamic discovery, on-demand spawning, budget
+      protection, crash recovery from checkpoint (wired end-to-end through a
+      runtime, not just unit-level) — `crates/mycel-swarm/tests/vertical_slice.rs`.
 
-## Phase 2 — collaborative swarms
+Phase 1 complete.
 
-- Peer-to-peer messaging, shared mailboxes/boards, pub/sub.
-- Task claiming without a mandatory central orchestrator.
-- Independent verification between agents (not majority voting).
-- Acceptance test: decentralized collaboration completes a task without a
-  single orchestrator.
+## Phase 2 — collaborative swarms (done)
 
-## Phase 3 — federation
+- [x] Peer-to-peer mailboxes (`mycel-messaging::MailboxRouter`).
+- [x] Broadcast topics / pub-sub with per-subscriber cursors (`TopicBoard`).
+- [x] Task claiming without a mandatory central orchestrator (`TaskBoard`):
+      atomic claim, claimant-only complete/release, stale claims recoverable.
+- [x] Independent verification between agents (not majority voting):
+      `TaskBoard::verify` — exactly one verifier's judgment decides, it can
+      never be the claimant, and a failed check reopens the task for a
+      different peer rather than being outvoted.
+- [x] Acceptance test: decentralized collaboration completes a task without a
+      single orchestrator — `crates/mycel-messaging/tests/decentralized_collaboration.rs`.
 
-- A2A/MCP-based external agent discovery and delegation (`mycel-federation`).
-- Outbound data-sharing policy; external results treated as untrusted.
-- Acceptance test: internal agent delegates to an authorized external agent
-  without exposing internal infrastructure.
+Phase 2 complete.
 
-## Phase 4 — self-healing
+## Phase 3 — federation (done)
 
-- Failure detection/classification, bounded recovery via alternate
-  capability or checkpoint restore (`mycel-healing`).
-- Separate permanent-repair pipeline: diagnostic agent, sandboxed patch,
-  regression tests, required approval before promotion.
-- Acceptance test: a failed tool is routed around automatically; a
-  candidate patch requires passing regression tests before promotion.
+- [x] Outbound data-sharing policy (`OutboundPolicy`): a capability crosses
+      the organization boundary only if a rule explicitly permits it for
+      that external domain; unlisted capabilities are withheld by default.
+- [x] External discovery strips internal infrastructure: `export_discoverable`
+      returns only `{capability, description}`, never the internal
+      provider's `AgentId`.
+- [x] A2A/MCP-style external delegation (`delegate_to_external`): attenuates
+      a grant to a domain-local federation bridge, audience pinned to
+      exactly the external domain so it can't be replayed internally.
+- [x] External results marked untrusted (`Untrusted<T>`) — no implicit
+      unwrap, forcing a deliberate re-validation decision at the call site.
+- [x] Acceptance test: internal agent delegates to an authorized external
+      agent without exposing internal infrastructure —
+      `crates/mycel-federation/tests/external_delegation.rs`.
 
-## Phase 5 — continual learning
+Phase 3 complete.
 
-- Episodic and procedural memory (`mycel-memory`), versioned candidate
-  skills (`mycel-learning`).
-- Promotion pipeline with an evaluator independent from the proposing
-  agent; rollback on regression.
-- Acceptance test: a learned recovery procedure is reused in a later task;
-  a regressing candidate is rejected.
+## Phase 4 — self-healing (done)
 
-## Later
+- [x] Failure classification (`classify`): transient, provider-unavailable
+      or likely-permanent, deciding whether automatic recovery even applies.
+- [x] Bounded recovery via alternate provider (`BoundedRecovery::reroute`):
+      a hard attempt budget, never the same failed provider twice, fails
+      closed rather than looping forever when no alternate exists.
+- [x] Separate permanent-repair pipeline (`RepairPipeline`): propose ->
+      sandboxed regression test -> approval (by an identity independent of
+      whoever diagnosed the defect) -> promote, each stage a one-way gate.
+- [x] Acceptance test: a failed tool is routed around automatically; a
+      candidate patch requires passing regression tests and independent
+      approval before promotion —
+      `crates/mycel-healing/tests/self_healing.rs`.
 
-Collaboration-trained model integration, enterprise multi-tenancy
-hardening, reference applications (enterprise assistant, coding swarm,
-trading research, federated research) — see the original design notes for
-full detail; these are scoped once Phases 1-5 are solid.
+Phase 4 complete.
+
+## Phase 5 — continual learning (done)
+
+- [x] Episodic and procedural memory (`mycel-memory`): append-only episode
+      log, versioned named procedural skills.
+- [x] Versioned candidate skills with an evaluator-gated promotion pipeline
+      independent from the proposing agent (`mycel-learning::PromotionPipeline`).
+- [x] Rollback on regression: restores whichever version was promoted
+      before, or removes the slot if there was none.
+- [x] Acceptance test: a learned recovery procedure is reused in a later
+      task; a regressing candidate is rejected before promotion —
+      `crates/mycel-learning/tests/continual_learning.rs`.
+
+Phase 5 complete.
+
+## Phase 6 — reference application (done)
+
+Proves the platform is generic, not single-purpose: one runnable example
+wires every crate built so far into one coherent swarm, as documentation
+and as a regression check. Genesis/trading-style specs are a future
+*consumer* of this same platform, not a separate build.
+
+- [x] A single reference scenario (`mycel-examples`) exercising, in one
+      flow: discovery -> policy -> delegation -> budget-bounded spawn ->
+      peer task claiming and independent verification -> outbound
+      federation to a partner domain -> simulated provider failure and
+      bounded reroute -> a learned recovery procedure promoted and reused.
+- [x] Acceptance test: the reference scenario runs end to end against the
+      real crates (no mocks) and asserts the outcome at each stage —
+      `crates/mycel-examples/tests/reference_swarm.rs`.
+
+Phase 6 complete.
+
+## Phase 7 — enterprise multi-tenancy hardening (done)
+
+- [x] Per-tenant isolation boundary in `mycel-registry` (`discover_within`)
+      and `mycel-audit` (`AuditLog::read_for`): a tenant's discovery/audit
+      queries cannot surface another tenant's entries, even with an
+      otherwise-unrestricted query.
+- [x] Tenant-scoped trust stores in `mycel-grant`: `Verifier::verify_chain`
+      already looks up signing keys strictly by the root grant's declared
+      `org` domain, so a grant signed under tenant A's key claiming to be
+      tenant B's is rejected (`UnknownKey`) rather than accepted.
+- [x] Acceptance test: two tenants sharing one deployment cannot discover
+      each other's agents (`crates/mycel-registry/src/lib.rs`), read each
+      other's audit events (`crates/mycel-audit/src/lib.rs`), or forge a
+      grant under the other's trust domain
+      (`crates/mycel-grant/tests/multi_tenant_trust.rs`).
+
+Phase 7 complete.
+
+## Later (not yet scoped into a phase)
+
+Collaboration-trained model integration — needs its own design pass, not
+a slot in this roadmap yet.
 
 ## Not planned
 

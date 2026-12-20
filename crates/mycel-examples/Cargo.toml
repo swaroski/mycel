@@ -1,0 +1,28 @@
+[package]
+name = "mycel-examples"
+description = "Reference swarm scenario wiring every mycel crate into one flow"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+mycel-core.workspace = true
+mycel-grant.workspace = true
+mycel-policy.workspace = true
+mycel-audit.workspace = true
+mycel-swarm.workspace = true
+mycel-registry.workspace = true
+mycel-messaging.workspace = true
+mycel-federation.workspace = true
+mycel-healing.workspace = true
+mycel-memory.workspace = true
+mycel-learning.workspace = true
+chrono.workspace = true
+serde_json.workspace = true
+uuid.workspace = true
+
+[lints]
+workspace = true

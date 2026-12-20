@@ -16,8 +16,8 @@ use std::io::{BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
-use mycel_core::{Outcome, ReasonCode};
 use chrono::{DateTime, Utc};
+use mycel_core::{Outcome, ReasonCode};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use uuid::Uuid;
@@ -191,6 +191,16 @@ pub trait AuditLog: Send + Sync {
     fn read_all(&self) -> Result<Vec<AuditEvent>, AuditError>;
     fn verify(&self) -> Result<u64, AuditError> {
         verify_events(self.read_all()?)
+    }
+    /// Events for one tenant only, even if the sink is shared across
+    /// tenants in one deployment. A tenant's audit read can never surface
+    /// another tenant's events this way.
+    fn read_for(&self, organization: &str) -> Result<Vec<AuditEvent>, AuditError> {
+        Ok(self
+            .read_all()?
+            .into_iter()
+            .filter(|e| e.record.organization.as_deref() == Some(organization))
+            .collect())
     }
 }
 
@@ -479,5 +489,20 @@ mod tests {
             .unwrap();
         assert!(log.verify().is_err());
         std::fs::remove_file(&p).ok();
+    }
+
+    #[test]
+    fn read_for_hides_other_tenants_events_even_in_a_shared_sink() {
+        let log = MemoryAudit::new();
+        let mut a = rec("a.request");
+        a.organization = Some("tenant-a.com".into());
+        log.append(a).unwrap();
+        let mut b = rec("b.request");
+        b.organization = Some("tenant-b.com".into());
+        log.append(b).unwrap();
+
+        let seen = log.read_for("tenant-a.com").unwrap();
+        assert_eq!(seen.len(), 1);
+        assert_eq!(seen[0].record.organization.as_deref(), Some("tenant-a.com"));
     }
 }
