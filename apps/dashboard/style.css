@@ -93,6 +93,20 @@ main { max-width: 880px; margin: 0 auto; padding: 48px 24px 96px; }
 }
 .prompt { color: var(--accent); margin-right: 8px; }
 
+.stats {
+  display: flex;
+  gap: 24px;
+  margin-top: 16px;
+  font-size: 12px;
+  color: var(--dim);
+}
+.stats em {
+  font-style: normal;
+  color: var(--accent);
+  font-weight: 600;
+  margin-right: 4px;
+}
+
 section { margin-top: 64px; }
 
 .grid {
@@ -145,3 +159,86 @@ section { margin-top: 64px; }
 }
 .ticker .row { display: flex; justify-content: space-between; border-bottom: 1px dashed var(--border); padding: 4px 0; }
 .ticker .n { color: var(--dim); }
+
+.timeline {
+  display: flex;
+  flex-direction: column;
+  border-left: 1px solid var(--border);
+  margin-left: 4px;
+}
+.tl-row {
+  display: grid;
+  grid-template-columns: 56px 10px 110px 90px 1fr;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0 6px 14px;
+  font-size: 12.5px;
+  border-bottom: 1px dashed var(--border);
+}
+.tl-t { color: var(--dim); }
+.tl-dot { width: 7px; height: 7px; border-radius: 50%; margin-left: -18px; }
+.tl-agent { color: var(--text); }
+.tl-kind { color: var(--accent); text-transform: lowercase; }
+.tl-label { color: var(--dim); }
+
+.collab-stage {
+  border: 1px solid var(--border);
+  background: var(--panel);
+  border-radius: 6px;
+  overflow: hidden;
+}
+#collab-graph { width: 100%; height: 360px; }
+.collab-caption {
+  border-top: 1px solid var(--border);
+  padding: 10px 16px;
+  font-size: 12.5px;
+  color: var(--accent);
+}
+
+.doc-layout {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 48px 24px 96px;
+  display: grid;
+  grid-template-columns: 200px 1fr;
+  gap: 48px;
+  align-items: start;
+}
+
+.doc-nav {
+  position: sticky;
+  top: 72px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13px;
+}
+.doc-nav a { color: var(--dim); }
+.doc-nav a:hover { color: var(--accent); text-decoration: none; }
+
+.doc-section { margin-bottom: 56px; }
+.doc-section h2 {
+  font-size: 18px;
+  font-weight: 600;
+  margin: 0 0 6px;
+  scroll-margin-top: 72px;
+}
+.doc-section p { color: var(--dim); max-width: 640px; }
+
+.doc-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.doc-table th, .doc-table td {
+  text-align: left;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+}
+.doc-table th { color: var(--dim); font-weight: 500; }
+.doc-table td:nth-child(2) { color: var(--accent); }
+
+@media (max-width: 720px) {
+  .doc-layout { grid-template-columns: 1fr; }
+  .doc-nav { position: static; flex-direction: row; flex-wrap: wrap; }
+}

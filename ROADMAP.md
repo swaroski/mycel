@@ -129,6 +129,11 @@ Phase 7 complete.
 Collaboration-trained model integration — needs its own design pass, not
 a slot in this roadmap yet.
 
+`mycel-trading` — a trading-swarm scenario proving the platform is
+domain-generic, same status as Phase 6's `mycel-examples`. This is not
+Project Genesis; that is a separate, much larger effort to be scoped
+on its own.
+
 ## Not planned
 
 A full model-training stack implemented in Rust, an authorization bypass

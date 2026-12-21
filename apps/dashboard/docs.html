@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>mycel — docs</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<header class="bar">
+  <div class="logo">mycel<span class="dim">.dev</span></div>
+  <nav>
+    <a href="index.html">home</a>
+    <a href="index.html#activity">activity</a>
+    <a href="docs.html">docs</a>
+    <a href="https://github.com/swaroski/mycel">github</a>
+  </nav>
+  <div class="status"><span class="dot dot-live"></span>static docs</div>
+</header>
+
+<div class="doc-layout">
+  <nav class="doc-nav">
+    <a href="#quickstart">quickstart</a>
+    <a href="#architecture">architecture</a>
+    <a href="#crates">crates</a>
+    <a href="#policy">policy</a>
+    <a href="#delegation">delegation</a>
+    <a href="#spawning">spawning</a>
+    <a href="#discovery">discovery</a>
+    <a href="#principles">principles</a>
+  </nav>
+
+  <main>
+    <section class="doc-section" id="quickstart">
+      <h2>quickstart</h2>
+      <p>Clone the repo and run the full workspace test suite.</p>
+      <div class="cmd">
+        <span class="prompt">$</span> git clone https://github.com/swaroski/mycel &amp;&amp; cd mycel
+        <br /><span class="prompt">$</span> cargo test --workspace
+      </div>
+    </section>
+
+    <section class="doc-section" id="architecture">
+      <h2>architecture — separation of authorities</h2>
+      <p>No component — including an LLM — can expand its own permissions.</p>
+      <pre class="ascii">
+ARCHITECTURE.txt
+┌─────────────────────────────────────────────────────────┐
+│  AGENT            decides what to attempt                │
+│    │                                                      │
+│    ▼                                                      │
+│  POLICY ENGINE    decides what is permitted   (mycel-policy)
+│    │                                                      │
+│    ▼                                                      │
+│  RUNTIME          enforces spawn/suspend/budget (mycel-swarm)
+│    │                                                      │
+│    ▼                                                      │
+│  EVALUATOR        validates outcomes before promotion     │
+└─────────────────────────────────────────────────────────┘
+  ├─ identity + capability model ........... mycel-core
+  ├─ signed delegation, attenuation ........ mycel-grant
+  ├─ hash-chained audit .................... mycel-audit
+  └─ lifecycle, task state, spawn budget ... mycel-swarm
+      </pre>
+      <p>
+        Agents propose. The policy engine and evaluator are deterministic
+        and never delegate a security-relevant decision back to an LLM. A
+        child delegation can only narrow a parent's capabilities, resources,
+        lifetime or context — never widen them.
+      </p>
+    </section>
+
+    <section class="doc-section" id="crates">
+      <h2>crates</h2>
+      <table class="doc-table">
+        <thead><tr><th>crate</th><th>tests</th><th>what it does</th></tr></thead>
+        <tbody>
+          <tr><td>mycel-core</td><td>10</td><td>SPIFFE-style identity, capability/resource pattern matching</td></tr>
+          <tr><td>mycel-grant</td><td>29</td><td>signed delegation grants, invocation proofs, chain verification, tenant-scoped trust</td></tr>
+          <tr><td>mycel-policy</td><td>5</td><td>built-in declarative policy decision point</td></tr>
+          <tr><td>mycel-audit</td><td>5</td><td>tamper-evident, hash-chained audit sinks, per-tenant read scoping</td></tr>
+          <tr><td>mycel-swarm</td><td>15</td><td>agent lifecycle state machine, durable task state, spawn budgets</td></tr>
+          <tr><td>mycel-registry</td><td>7</td><td>capability discovery, separate from authorization, per-tenant scoping</td></tr>
+          <tr><td>mycel-messaging</td><td>18</td><td>mailboxes, broadcast topics, shared task board, independent peer verification</td></tr>
+          <tr><td>mycel-federation</td><td>8</td><td>A2A/MCP external discovery, outbound policy, untrusted-by-default results, delegation</td></tr>
+          <tr><td>mycel-healing</td><td>10</td><td>failure classification, bounded recovery via alternate provider, gated repair pipeline</td></tr>
+          <tr><td>mycel-memory</td><td>3</td><td>episodic record log, versioned named procedural skills</td></tr>
+          <tr><td>mycel-learning</td><td>6</td><td>evaluator-gated promotion pipeline for candidate skills, rollback on regression</td></tr>
+          <tr><td>mycel-examples</td><td>1</td><td>reference swarm scenario wiring every crate into one coherent flow</td></tr>
+          <tr><td>mycel-trading</td><td>1</td><td>trading swarm scenario — second platform consumer</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="doc-section" id="policy">
+      <h2>policy</h2>
+      <p>Declarative, no LLM in this path. One rule per action, deny-overrides.</p>
+      <pre class="cmd">apiVersion: mycel.dev/v1alpha1
+kind: Policy
+id: abc-supplier-v1
+subjects:
+  - organization: xyz.com
+rules:
+  - { id: read-inventory, action: inventory.read, resource: "supplier://abc/*", effect: allow }
+  - { action: quote.create, effect: allow, conditions: { max_value: 100000 } }
+  - { action: quote.create, effect: approval, conditions: { value_above: 100000 } }
+  - { action: payment.execute, effect: deny }
+delegation:
+  allowed: [inventory.read, pricing.read]
+  forbidden: [payment.execute]
+  max_depth: 2</pre>
+    </section>
+
+    <section class="doc-section" id="delegation">
+      <h2>delegation</h2>
+      <p>A child agent can only shrink what it was given, never grow it.</p>
+      <pre class="cmd">use mycel_grant::{child_claims, sign_grant, DelegationSpec};
+
+let spec = DelegationSpec {
+    sub: child_agent_id,
+    holder: child_public_key,
+    cap: vec![Capability::parse("inventory.read")?], // must be a subset of parent.cap
+    res: None,                                        // None = inherit parent's resources
+    dcap: vec![],                                      // what this child may re-delegate
+    mdd: parent_claims.mdd.saturating_sub(1),          // max delegation depth, decremented
+    ttl_seconds: 900,
+};
+let child = child_claims(&parent_claims, &parent_token, spec, now)?; // rejects any escalation
+let token = sign_grant(&child, &signing_key)?;</pre>
+    </section>
+
+    <section class="doc-section" id="spawning">
+      <h2>spawning</h2>
+      <p>Dynamic agent spawning, bounded by budget and depth.</p>
+      <pre class="cmd">use mycel_swarm::{AgentLifecycle, SpawnLedger, SpawnRequest, SwarmBudget};
+
+let mut ledger = SpawnLedger::new(SwarmBudget {
+    max_concurrent_agents: 10,
+    max_depth: 3,
+    max_total_cost: 10_000,
+});
+ledger.try_reserve(&SpawnRequest { parent: Some(parent_id), depth: 1, estimated_cost: 50 })?;
+
+let mut lifecycle = AgentLifecycle::new();
+lifecycle.transition(mycel_swarm::AgentState::Ready)?;
+lifecycle.transition(mycel_swarm::AgentState::Running)?;</pre>
+    </section>
+
+    <section class="doc-section" id="discovery">
+      <h2>discovery</h2>
+      <p>Discovery is separate from authorization — finding a capability never grants it.</p>
+      <pre class="cmd">use mycel_registry::{DiscoveryQuery, Registry};
+
+let found = registry.discover(&DiscoveryQuery {
+    capability: Some(Capability::parse("inventory.*")?),
+    ..Default::default()
+});
+// `found` may include entries this agent's own grant does not cover —
+// mycel-policy still has the final say before any invocation.</pre>
+    </section>
+
+    <section class="doc-section" id="principles">
+      <h2>non-negotiable principles</h2>
+      <ul>
+        <li>Framework-, model-, vendor- and infrastructure-neutral.</li>
+        <li>Secure by default: cognition, authorization, execution and validation are separate authorities.</li>
+        <li>Multi-tenant and auditable from the start.</li>
+        <li>Adopted incrementally — use only the authorization core, only evaluation, or the full adaptive runtime.</li>
+      </ul>
+    </section>
+  </main>
+</div>
+
+<footer class="bar">
+  <span>mycel v0.1.0</span>
+  <span class="sep">·</span>
+  <span>apache-2.0</span>
+  <span class="sep">·</span>
+  <span><span class="dot dot-live"></span>all crates build clean</span>
+</footer>
+</body>
+</html>

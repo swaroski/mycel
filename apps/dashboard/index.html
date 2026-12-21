@@ -11,8 +11,9 @@
   <div class="logo">mycel<span class="dim">.dev</span></div>
   <nav>
     <a href="#crates">crates</a>
-    <a href="#roadmap">roadmap</a>
     <a href="#architecture">architecture</a>
+    <a href="#activity">activity</a>
+    <a href="docs.html">docs</a>
     <a href="https://github.com/swaroski/mycel">github</a>
   </nav>
   <div class="status"><span class="dot dot-live"></span>static snapshot</div>
@@ -31,6 +32,7 @@
     <div class="cmd">
       <span class="prompt">$</span> git clone https://github.com/swaroski/mycel &amp;&amp; cargo test --workspace
     </div>
+    <div class="stats" id="hero-stats"></div>
   </section>
 
   <section id="crates">
@@ -66,14 +68,33 @@ ARCHITECTURE.txt
     </p>
   </section>
 
-  <section id="roadmap">
-    <p class="kicker">§03 — roadmap</p>
-    <ol class="phases" id="phase-list"></ol>
-  </section>
 
   <section id="tests">
     <p class="kicker">§04 — test status (as of last local run)</p>
     <div class="ticker" id="test-ticker"></div>
+  </section>
+
+  <section id="activity">
+    <p class="kicker">§05 — agent activity (reference swarm trace)</p>
+    <p class="note">
+      One run of the reference scenario in <code>mycel-examples</code>, every
+      spawn, tool call, task claim, federation hop, failure reroute and
+      learned-skill promotion it performs, in order.
+    </p>
+    <div class="timeline" id="activity-timeline"></div>
+  </section>
+
+  <section id="collab">
+    <p class="kicker">§06 — how agents collaborate, live</p>
+    <p class="note">
+      Each agent below is spawned the moment it first appears in the trace;
+      lines pulse between agents as they delegate, verify each other's work,
+      federate out, or hand off a failing task. Loops on its own.
+    </p>
+    <div class="collab-stage">
+      <div id="collab-graph"></div>
+      <div class="collab-caption" id="collab-caption">starting…</div>
+    </div>
   </section>
 </main>
 
@@ -85,7 +106,9 @@ ARCHITECTURE.txt
   <span><span class="dot dot-live"></span>all crates build clean</span>
 </footer>
 
+<script src="https://cdn.jsdelivr.net/npm/vis-network@9/standalone/umd/vis-network.min.js"></script>
 <script src="data.js"></script>
+<script src="activity.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

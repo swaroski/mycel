@@ -222,6 +222,7 @@ crates/
   mycel-memory  episodic record log, versioned procedural skills
   mycel-learning evaluator-gated promotion pipeline, rollback on regression
   mycel-examples reference swarm scenario wiring every crate into one flow
+  mycel-trading trading swarm scenario — second platform consumer
 apps/
   dashboard     static status snapshot (open apps/dashboard/index.html)
 ```
