@@ -100,6 +100,7 @@ not trusted to the agent that requests it.
 | `mycel-memory` | live | 3 | episodic record log, versioned named procedural skills |
 | `mycel-learning` | live | 6 | evaluator-gated promotion pipeline, rollback on regression |
 | `mycel-examples` | live | 1 | reference swarm scenario wiring every crate into one flow |
+| `mycel-server` | live | 34 | the crates above as one process: swarm runs, per-call grant checks, sandboxed tools, web workspace |
 
 `cargo test --workspace` — **117 tests, 0 failed** as of the last local run.
 
@@ -223,11 +224,61 @@ crates/
   mycel-learning evaluator-gated promotion pipeline, rollback on regression
   mycel-examples reference swarm scenario wiring every crate into one flow
   mycel-trading trading swarm scenario — second platform consumer
+  mycel-server  the runtime as one process, with an HTTP API and an MCP endpoint
 apps/
   dashboard     static status snapshot (open apps/dashboard/index.html)
+web/            the workspace and site that mycel-server serves
 ```
 
 More crates land as each roadmap phase ships.
+
+### §08 — running the server
+
+`mycel-server` runs the crates above as one process and serves the web workspace.
+
+```
+$ cd web && npm install && npm run build && cd ..
+$ MYCEL_MODEL=openrouter:anthropic/claude-haiku-5.5 cargo run -p mycel-server
+$ open http://127.0.0.1:4000
+```
+
+An objective goes to a coordinator agent, which splits it only when the parts
+are independent. Each worker holds a signed grant narrowed to its own
+resources and works its task one tool call at a time. Every call is checked
+against the grant chain and the policy before it runs, then written to the
+audit log. The coordinator reviews each result, and a rejected task goes to a
+different worker.
+
+| variable | what it does |
+|---|---|
+| `MYCEL_MODEL` | `openai:`, `openrouter:`, `ollama:` or `compatible:` followed by a model name. Anything else is read as an Anthropic model id. `openai`, `openrouter` and Anthropic need their API key variable, and `compatible` needs `MYCEL_MODEL_URL`. Unset, the server uses a stand-in that makes no model calls. |
+| `MYCEL_DB` | SQLite file, `mycel.db` by default. Agents, mail, the audit chain, spawn limits, learned skills and the stop switch are stored there and survive a restart. Agent directories sit next to it in `<file>-agents/`. |
+| `MYCEL_ADDR`, `MYCEL_TOKEN` | Listen address, `127.0.0.1:4000` by default. Any address other than loopback needs a token. |
+| `MYCEL_SANDBOX` | Agent shell commands run under bubblewrap with no network and no host files, each capped at 10 seconds, 100 MB per file and 4 GB of memory. If bubblewrap is missing, the terminal tool refuses to run. `none` runs commands as your own user and asks you to approve each one. |
+| `MYCEL_BROWSER` | Path to a Chromium binary for the browser tool. Unset, the server looks on `PATH` and in Playwright's download folder. With no Chromium, agents have no browser. |
+| `MYCEL_MAIL_DOMAIN` | Gives each agent the address `<name>@<domain>` and an inbox. Agents can then mail each other. |
+| `RESEND_API_KEY` | Lets agents mail addresses outside that domain through Resend. `MYCEL_MAIL_API` points at a compatible API instead. |
+
+An agent keeps its name, identity, directory, browser profile and mailbox
+from one objective to the next. It has four tools:
+
+- a terminal in its own sandboxed directory
+- a web page reader
+- a browser that reads a page after its scripts have run
+- a mailbox
+
+Sending an email always waits for your approval, and the request shows the
+whole message. A web request to an address the task did not name also waits,
+once the agent has read a page or its mail, because that text can carry
+instructions. Mail from outside reaches an agent when whatever receives mail
+for the domain posts it to `/api/mail/inbound` as JSON with `from`, `to`,
+`subject` and `text`.
+
+You can retire an agent from the Fleet screen. Its grants stop verifying at
+once, the objective it is working on fails, and it is never used again.
+
+Not built yet: clicking and signing in from the browser, a separate machine
+per agent, and total disk or process limits for an agent's directory.
 
 ---
 

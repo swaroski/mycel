@@ -29,7 +29,7 @@ pub struct ProceduralSkill {
     pub steps: serde_json::Value,
 }
 
-#[derive(Debug, Default)]
+#[derive(Debug, Default, Serialize, Deserialize)]
 pub struct MemoryStore {
     episodes: Vec<EpisodicRecord>,
     skills: HashMap<String, ProceduralSkill>,

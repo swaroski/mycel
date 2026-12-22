@@ -38,12 +38,17 @@ pub enum BoardError {
     SelfVerification(String),
 }
 
-#[derive(Debug, Default)]
+#[derive(Debug, Clone, Default)]
 pub struct TaskBoard {
     tasks: Vec<BoardTask>,
 }
 
 impl TaskBoard {
+    /// Every task in posting order, whatever its status.
+    pub fn tasks(&self) -> &[BoardTask] {
+        &self.tasks
+    }
+
     pub fn new() -> Self {
         Self::default()
     }

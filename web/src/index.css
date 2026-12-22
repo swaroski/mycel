@@ -1,0 +1,335 @@
+@import '@fontsource-variable/instrument-sans';
+@import '@fontsource/ibm-plex-mono/400.css';
+@import '@fontsource/ibm-plex-mono/500.css';
+@import 'tailwindcss';
+
+/* Libron by Nico Verbruggen, SIL OFL 1.1 (licence in src/fonts/libron/OFL.txt). */
+@font-face {
+  font-family: 'Libron';
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  src: url('./fonts/libron/Libron-Regular.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Libron';
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+  src: url('./fonts/libron/Libron-Italic.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Libron';
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  src: url('./fonts/libron/Libron-Bold.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Libron';
+  font-weight: 700;
+  font-style: italic;
+  font-display: swap;
+  src: url('./fonts/libron/Libron-BoldItalic.woff2') format('woff2');
+}
+
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+/* Tokens. Three themes: light, dark, and "brand" (a full violet block used for
+   whole sections). [data-theme] can sit on <html> or on any section or card. */
+:root,
+[data-theme='light'] {
+  color-scheme: light;
+  --paper: #eceae4;
+  --surface: #ffffff;
+  --sunk: #dfdcd4;
+  --ink: #111014;
+  --ink-2: #33313a;
+  --muted: #5f5d68;
+  --line: #d0cdc5;
+  --line-2: #aeaaa2;
+  --brand: #5b2bf0;
+  --brand-ink: #ffffff;
+  --lilac: #b9a2ff;
+  --lilac-wash: #e6deff;
+  --pop: #ffd21f;
+  --pop-ink: #111014;
+  --ember: #c8390b;
+  --ember-wash: #ffe1d3;
+  --amber: #7d5200;
+  --amber-wash: #ffefb8;
+  --hypha: #111014;
+  --packet: #ffd21f;
+  --mark: #ffd21f;
+  --mark-ink: #111014;
+  --shadow: 5px 5px 0 #111014;
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --paper: #0f0d16;
+  --surface: #191624;
+  --sunk: #08070c;
+  --ink: #f4f2ec;
+  --ink-2: #cfcbda;
+  --muted: #9a95ab;
+  --line: #2a2638;
+  --line-2: #433e58;
+  --brand: #9b7bff;
+  --brand-ink: #0f0d16;
+  --lilac: #5b46b0;
+  --lilac-wash: #211a3d;
+  --pop: #ffd21f;
+  --pop-ink: #111014;
+  --ember: #ff7a45;
+  --ember-wash: #32160a;
+  --amber: #f0c24a;
+  --amber-wash: #2b2208;
+  --hypha: #f4f2ec;
+  --packet: #ffd21f;
+  --mark: #5b2bf0;
+  --mark-ink: #ffffff;
+  --shadow: 5px 5px 0 #9b7bff;
+}
+
+[data-theme='brand'] {
+  color-scheme: dark;
+  --paper: #5b2bf0;
+  --surface: #4a1fd6;
+  --sunk: #4318c9;
+  --ink: #ffffff;
+  --ink-2: #ebe4ff;
+  --muted: #d9ceff;
+  --line: #7b55f5;
+  --line-2: #9c82f9;
+  --brand: #ffd21f;
+  --brand-ink: #111014;
+  --lilac: #b9a2ff;
+  --lilac-wash: #4a1fd6;
+  --pop: #ffd21f;
+  --pop-ink: #111014;
+  --ember: #ffc2a6;
+  --ember-wash: #3a12b8;
+  --amber: #ffe58a;
+  --amber-wash: #3a12b8;
+  --hypha: #ffffff;
+  --packet: #ffd21f;
+  --mark: #ffd21f;
+  --mark-ink: #111014;
+  --shadow: 5px 5px 0 #111014;
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-sunk: var(--sunk);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-line-2: var(--line-2);
+  --color-brand: var(--brand);
+  --color-brand-ink: var(--brand-ink);
+  --color-lilac: var(--lilac);
+  --color-lilac-wash: var(--lilac-wash);
+  --color-ember: var(--ember);
+  --color-ember-wash: var(--ember-wash);
+  --color-amber: var(--amber);
+  --color-amber-wash: var(--amber-wash);
+  --color-pop: var(--pop);
+  --color-pop-ink: var(--pop-ink);
+  --font-display: 'Libron', 'Iowan Old Style', Georgia, serif;
+  --font-sans: 'Instrument Sans Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, Menlo, monospace;
+  --shadow-lift: var(--shadow);
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+html {
+  background: var(--paper);
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+}
+@layer base {
+  [data-theme] {
+    color: var(--ink);
+  }
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  font-feature-settings: 'ss01', 'cv11';
+}
+
+::selection {
+  background: var(--pop);
+  color: var(--pop-ink);
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-2) transparent;
+}
+
+:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+
+input,
+textarea {
+  caret-color: var(--brand);
+}
+
+a {
+  text-underline-offset: 3px;
+}
+
+/* Display type: Libron Bold. Emphasis is a highlighter bar behind italic words. */
+.display {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.022em;
+  line-height: 1.04;
+  text-wrap: balance;
+}
+.display em {
+  font-style: italic;
+  color: var(--mark-ink);
+  padding: 0 0.16em 0 0.1em;
+  margin: 0 -0.06em;
+  background: linear-gradient(transparent 16%, var(--mark) 16%, var(--mark) 94%, transparent 94%);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+/* Sub-display: section subheads, card titles. (Class name kept from the first pass.) */
+.serif {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.012em;
+}
+/* Pressable: black outline with a hard offset shadow that collapses when pressed. */
+.press {
+  border: 1.5px solid var(--ink);
+  box-shadow: 3px 3px 0 var(--ink);
+  transition: transform 0.15s var(--ease-out-expo), box-shadow 0.15s var(--ease-out-expo), background-color 0.2s;
+}
+.press:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 var(--ink);
+}
+.press:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 var(--ink);
+}
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Hyphae: every network line in the product grows from its origin. */
+.hypha {
+  fill: none;
+  stroke: var(--hypha);
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+}
+
+@keyframes pulse-ring {
+  0% {
+    transform: scale(1);
+    opacity: 0.55;
+  }
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+.pulse-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pulse-ring 1.8s var(--ease-out-expo) infinite;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+    filter: blur(6px);
+  }
+}
+.rise {
+  animation: rise 0.9s var(--ease-out-expo) both;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+.fade-in {
+  animation: fade-in 0.35s ease-out both;
+}
+
+@keyframes caret {
+  50% {
+    opacity: 0;
+  }
+}
+.caret::after {
+  content: '';
+  display: inline-block;
+  width: 1.5px;
+  height: 1em;
+  margin-left: 2px;
+  vertical-align: -0.12em;
+  background: var(--brand);
+  animation: caret 1s steps(1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* A message travelling along a hypha: one short dash that runs the path. */
+.packet {
+  fill: none;
+  stroke: var(--packet);
+  stroke-width: 9;
+  paint-order: stroke;
+  filter: drop-shadow(0 0 0.5px var(--ink)) drop-shadow(0 0 0.5px var(--ink));
+  stroke-linecap: round;
+  stroke-dasharray: 0.0001 1;
+  animation: packet 2.2s linear infinite;
+}
+@keyframes packet {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .packet {
+    display: none;
+  }
+}
