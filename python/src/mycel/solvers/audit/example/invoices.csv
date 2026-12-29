@@ -1,0 +1,11 @@
+invoice_id,vendor,date,due_date,total
+INV-0101,Northwind Paper Ltd,2025-03-03,2025-04-02,512.50
+INV-0102,Halden Logistics GmbH,2025-03-05,2025-04-04,1840.00
+INV-0103,Quill Office Supply Inc,2025-03-07,2025-04-06,268.40
+INV 101,Northwind Paper Ltd,2025-03-06,2025-04-05,512.50
+INV-0104,Northwind Paper Ltd,2025-03-12,2025-04-11,410.00
+INV-0105,Brightwater Cleaning Inc,2025-03-14,2025-04-13,960.00
+INV-0106,Halden Logistics GmbH,2025-03-18,2025-04-17,725.00
+INV-0107,Quill Office Supply Inc,2025-03-20,2025-04-19,154.90
+INV-0108,Brightwater Cleaning Inc,2025-04-14,2025-05-14,960.00
+INV-0109,Redfern Electrical Ltd,2025-04-02,2025-05-02,2310.00

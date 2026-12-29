@@ -1,0 +1,12 @@
+solver: inventory-optimizer
+objective: Keep 95% of demand in stock at the lowest holding and ordering cost
+datasets:
+  sales: sales.csv
+  inventory: inventory.csv
+constraints:
+  - service_level >= 95%
+parameters:
+  # Plans as if on this date. Leave it out to use all the data, up to Christmas
+  # 2011, where the held-out test fails and the plan comes back unverified.
+  until: 2011-09-09
+seed: 1

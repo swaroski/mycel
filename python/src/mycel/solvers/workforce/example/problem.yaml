@@ -1,0 +1,12 @@
+solver: workforce-scheduler
+objective: Roster two weeks of ward shifts fairly at a reasonable cost
+datasets:
+  staff: staff.csv
+  shifts: shifts.csv
+  demand: demand.csv
+  requests: requests.csv
+constraints:
+  - coverage >= 100%
+  - min_rest_hours >= 11
+parameters:
+  priority: balanced

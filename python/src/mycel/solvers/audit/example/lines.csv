@@ -1,0 +1,12 @@
+invoice_id,item,quantity,unit_price,amount
+INV-0101,paper A4,100,4.10,410.00
+INV-0101,toner,1,102.50,102.50
+INV-0102,pallet move,40,46.00,1840.00
+INV-0103,folders,44,6.10,268.40
+INV-0104,paper A4,100,4.10,410.00
+INV-0105,cleaning hour,30,32.00,960.00
+INV-0106,pallet move,15,48.00,720.00
+INV-0107,folders,24,6.10,146.40
+INV-0107,shipping,,,8.50
+INV-0108,cleaning hour,30,32.00,960.00
+INV-0109,site visit,3,770.00,2310.00

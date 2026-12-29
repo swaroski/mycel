@@ -1,0 +1,8 @@
+Redfern Electrical Ltd
+
+Invoice No: INV-0110
+Date: 2025-04-09
+
+cable drum      2      145.00    290.00
+
+Total: 290.00

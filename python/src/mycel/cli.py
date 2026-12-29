@@ -1,0 +1,176 @@
+"""The `mycel` command."""
+
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import json
+import sys
+from pathlib import Path
+
+from . import __version__, compute
+from .core import NeedsInput, Problem, Result, Solver, catalogue, classify, replay, reverify, solver_folders, read_manifest
+from .skills import skills
+
+MARKS = {True: "pass", False: "FAIL", None: "not run"}
+
+
+def _checks(checks) -> bool:
+    for c in checks:
+        print(f"  [{MARKS[c.passed]:>7}] {c.name} ({c.kind}{'' if c.required else ', advisory'}): {c.detail}")
+    return all(c.passed for c in checks if c.required)
+
+
+def _show(result: Result) -> None:
+    print(f"{result.solver}: {result.status}\n{result.summary}")
+    for q in result.questions:
+        print(f"  ? {q}")
+    if result.metrics:
+        print("\nMetrics")
+        for name, value in result.metrics.items():
+            against = result.baseline.get(name)
+            print(f"  {name}: {value}" + (f"  (baseline {against})" if against is not None and name != "name" else ""))
+    if result.findings:
+        print("\nFindings")
+        for f in result.findings:
+            print(f"  [{f.status}] {f.text}")
+    if result.verification:
+        print("\nVerification")
+        _checks(result.verification)
+    if result.alternatives:
+        print("\nOther candidates")
+        for c in result.alternatives:
+            print(f"  {c.name}: {'passed' if c.verified else 'did not pass'}, {c.metrics}")
+
+
+def _problem(args) -> Problem:
+    problem = Problem.from_file(args.config) if args.config else Problem()
+    extra = dict(d.split("=", 1) if "=" in d else (Path(d).stem, d) for d in args.dataset)
+    update = {"datasets": {**problem.datasets, **extra}, "constraints": problem.constraints + args.constraint}
+    if args.objective:
+        update["objective"] = args.objective
+    if args.seed is not None:
+        update["seed"] = args.seed
+    return problem.model_copy(update=update)
+
+
+def _solve(args) -> int:
+    problem = _problem(args)
+    name = args.solver
+    if name == "auto":
+        ranked = classify(problem)
+        if not ranked:
+            raise NeedsInput("No installed solver suits this problem. Describe the objective or add datasets.")
+        name = ranked[0][0]
+    result = Solver.load(name).solve(problem, verify=not args.no_verify, max_iterations=args.max_iterations, time_limit=args.time_limit)
+    if args.json:
+        print(result.model_dump_json())
+    else:
+        _show(result)
+    if args.out != "none":
+        stamp = dt.datetime.now().strftime("%Y%m%d-%H%M%S")
+        folder = result.save(args.out or Path("mycel-runs") / f"{result.solver}-{stamp}-{result.record['solution_sha256'][:8]}")
+        if not args.json:
+            print(f"\nSaved to {folder}")
+    return 0 if result.status == "solved" else 2
+
+
+def _list(args) -> int:
+    needle = " ".join(getattr(args, "words", []) or []).lower()
+    found = [m for m in catalogue() if needle in f"{m.name} {m.summary} {' '.join(m.keywords)}".lower()]
+    if args.json:
+        print(json.dumps([m.model_dump() for m in found]))
+    else:
+        for m in found:
+            print(f"{m.name} {m.version}\n  {m.summary}")
+    return 0 if found else 1
+
+
+def _inspect(args) -> int:
+    solver = Solver.load(args.solver)
+    m = solver.manifest
+    if args.json:
+        print(json.dumps({**m.model_dump(), "parameters": solver.Params.model_json_schema()}))
+        return 0
+    print(f"{m.name} {m.version} ({m.license})\n{m.summary}\nObjective: {m.objective}\n\nDatasets")
+    for role, spec in m.datasets.items():
+        print(f"  {role}{'' if spec.required else ' (optional)'}: {spec.description}")
+        print(f"    columns: {', '.join(spec.columns)}" + (f"; optional: {', '.join(spec.optional_columns)}" if spec.optional_columns else ""))
+    print("\nConstraints")
+    for name, about in m.constraints.items():
+        print(f"  {name}: {about}")
+    print("\nParameters")
+    for name, spec in solver.Params.model_json_schema().get("properties", {}).items():
+        print(f"  {name} = {spec.get('default')}: {spec.get('description', '')}")
+    print("\nCompute")
+    for engine in m.compute + m.optional_compute:
+        print(f"  {engine}: {'installed' if compute.available(engine) else 'not installed'}{'' if engine in m.compute else ' (optional)'}")
+    print("\nVerification")
+    for v in m.verification:
+        print(f"  {v}")
+    print("\nLimitations")
+    for v in m.limitations:
+        print(f"  {v}")
+    return 0
+
+
+def _skills(_args) -> int:
+    for s in skills().values():
+        print(f"{s.name} {s.version}\n  {s.about}")
+    return 0
+
+
+def _benchmark(args) -> int:
+    from .bench import run
+
+    return run(args.solver, out=args.out, quick=args.quick)
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="mycel", description="Solve problems with answers that are checked and can be re-run.")
+    parser.add_argument("--version", action="version", version=__version__)
+    commands = parser.add_subparsers(required=True, metavar="command")
+
+    def command(name: str, run, about: str):
+        sub = commands.add_parser(name, help=about, description=about)
+        sub.set_defaults(run=run)
+        return sub
+
+    p = command("list", _list, "List the installed solvers.")
+    p.add_argument("--json", action="store_true")
+    p = command("search", _list, "Find an installed solver by word.")
+    p.add_argument("words", nargs="+")
+    p.add_argument("--json", action="store_true")
+    p = command("inspect", _inspect, "Show what a solver takes, does and cannot do.")
+    p.add_argument("solver")
+    p.add_argument("--json", action="store_true")
+    command("skills", _skills, "List the skills solvers and agents can share.")
+    p = command("solve", _solve, "Solve a problem. Exits 0 only when the solution passed every required check.")
+    p.add_argument("solver", help="a solver's name, a folder with a solver.yaml, or auto")
+    p.add_argument("--config", help="the problem as YAML or JSON")
+    p.add_argument("--dataset", action="append", default=[], metavar="ROLE=FILE")
+    p.add_argument("--constraint", action="append", default=[], metavar="'NAME >= NUMBER'")
+    p.add_argument("--objective")
+    p.add_argument("--seed", type=int)
+    p.add_argument("--max-iterations", type=int, default=5)
+    p.add_argument("--time-limit", type=float, default=60.0, help="seconds one round of solving may take")
+    p.add_argument("--no-verify", action="store_true", help="skip the checks; the result is then marked unverified")
+    p.add_argument("--out", help="folder for the run, or none (default: mycel-runs/...)")
+    p.add_argument("--json", action="store_true")
+    p = command("verify", lambda a: 0 if _checks(reverify(a.run_folder)) else 2, "Check a saved solution again without solving.")
+    p.add_argument("run_folder")
+    p = command("replay", lambda a: 0 if _checks(replay(a.run_folder)) else 2, "Solve a saved problem again and compare.")
+    p.add_argument("run_folder")
+    p = command("benchmark", _benchmark, "Run a solver's benchmark.")
+    p.add_argument("solver", choices=[read_manifest(f).name for f in solver_folders() if (f / "bench.py").is_file()])
+    p.add_argument("--quick", action="store_true", help="a smaller run")
+    p.add_argument("--out", help="write the results to this JSON file")
+
+    args = parser.parse_args(argv)
+    try:
+        return args.run(args)
+    except NeedsInput as e:
+        print("\n".join(e.questions), file=sys.stderr)
+    except (LookupError, ModuleNotFoundError, FileNotFoundError, ValueError) as e:
+        print(e, file=sys.stderr)
+    return 1

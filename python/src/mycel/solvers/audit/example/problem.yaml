@@ -1,0 +1,11 @@
+solver: document-audit
+objective: Reconcile supplier invoices with the bank and find what is wrong
+datasets:
+  invoices: invoices.csv
+  payments: payments.csv
+  lines: lines.csv
+  contracts: contracts.csv
+  receipts: receipts.csv
+  documents: documents
+parameters:
+  as_of: 2025-05-31

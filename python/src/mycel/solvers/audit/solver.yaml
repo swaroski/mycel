@@ -1,0 +1,51 @@
+name: document-audit
+version: 1.0.0
+mycel: ">=0.1.0"
+summary: Matches invoices to payments, contracts, receipts and the documents behind them, and reports duplicates, missing or wrong payments, overcharges and arithmetic errors with the exact file, line and value behind each one.
+entry: solver:DocumentAudit
+problem_types: [reconciliation, financial_audit, invoice_matching]
+keywords: [invoice, payment, reconcile, reconciliation, audit, duplicate, receipt, contract, statement, bank, ledger, overcharge]
+objective: Account for every payment once, exactly, and explain every difference
+datasets:
+  invoices:
+    description: The invoice register, one row per invoice as entered.
+    columns: [invoice_id, vendor, date, total]
+    optional_columns: [due_date, currency]
+  payments:
+    description: Money that left the bank, one row per payment. Negative amounts are refunds.
+    columns: [payment_id, date, payee, amount]
+    optional_columns: [reference, currency]
+  lines:
+    required: false
+    description: Invoice lines. `amount` is the line total. A row whose item is tax or shipping needs no quantity.
+    columns: [invoice_id, item, amount]
+    optional_columns: [quantity, unit_price]
+  contracts:
+    required: false
+    description: Agreed prices.
+    columns: [vendor, item, unit_price]
+    optional_columns: [valid_from, valid_to]
+  receipts:
+    required: false
+    description: What was delivered against each invoice.
+    columns: [invoice_id, item, quantity]
+  documents:
+    required: false
+    description: A folder with the invoices themselves, as .txt or .pdf with text in them.
+constraints: {}
+compute: []
+skills: [tables.read, documents.text, documents.invoice]
+verification:
+  - Every quoted value looked up again in its file, row and column
+  - Every payment split across invoices adds up to the cent, and none is used twice
+  - Every finding's arithmetic redone from the files by separate code
+  - Every invoice's paid, open or overpaid status recomputed
+metrics: [findings, certain, payments_matched_value, invoices, payments]
+resources: { memory_mb: 512, seconds: 30 }
+permissions: { network: false, write_files: false }
+agent_brief: Prepare invoices and payments as CSV files with ISO dates and leave amounts exactly as printed. Quote the evidence for each finding. An uncertain finding is a question for a person, never an accusation.
+limitations:
+  - Scanned documents need text recognition first; none is built in.
+  - Document reading handles labelled fields and simple item tables, not every layout.
+  - Amounts in different currencies are reported, never converted.
+  - Credit notes are not matched to the invoices they correct.

@@ -1,0 +1,52 @@
+name: workforce-scheduler
+version: 1.0.0
+mycel: ">=0.1.0"
+summary: Builds staff rosters that cover demand within working-time rules, compares cheap, fair and balanced options, and says exactly which shifts cannot be filled when none works.
+entry: solver:WorkforceScheduler
+problem_types: [workforce_scheduling, nurse_rostering, shift_assignment]
+keywords: [roster, schedule, scheduling, shift, staff, workforce, nurse, employee, timetable, coverage]
+objective: Cover every shift, then minimize labor cost, broken requests and unequal shares of nights and weekends
+datasets:
+  staff:
+    required: false
+    description: One row per person. Hours are for the whole period unless the column says weekly.
+    columns: [name]
+    optional_columns: [skills, hourly_cost, min_hours, max_hours, max_weekly_hours, max_consecutive_days, min_consecutive_days, min_days_off, max_weekends]
+  shifts:
+    required: false
+    description: One row per kind of shift, with times as HH:MM. An end before the start is the next morning.
+    columns: [shift, start, end]
+  demand:
+    required: false
+    description: How many people each shift needs on each date, by skill where that matters.
+    columns: [date, shift, needed]
+    optional_columns: [skill]
+  requests:
+    required: false
+    description: Days or shifts people want or cannot work. `want` is on, off or unavailable; no shift means the whole day.
+    columns: [name, date, want]
+    optional_columns: [shift, weight]
+  nrp:
+    required: false
+    description: An instance file from schedulingbenchmarks.org, used instead of the four files above.
+constraints:
+  coverage: Share of the needed places that must be filled, `>=`. 1 when not given.
+  labor_cost: The most the roster may cost, `<=`. Needs hourly_cost for everyone.
+  min_rest_hours: Rest between two shifts, `>=`. 11 when not given.
+  max_consecutive_days: Working days in a row for everyone, `<=`, on top of each person's own.
+compute: [highs]
+optional_compute: [cpsat]
+skills: [tables.read]
+verification:
+  - Every rule recomputed from the input files by code that shares nothing with the optimizer
+  - Coverage, cost and penalty totals recomputed and compared with what the solution claims
+  - The best possible value confirmed by a second engine, when OR-Tools is installed
+metrics: [coverage, labor_cost, request_penalty, unpopular_spread, proven_optimal, gap]
+resources: { memory_mb: 2048, seconds: 180 }
+permissions: { network: false, write_files: false }
+agent_brief: Write staff, shifts and demand as CSV files with ISO dates, then solve. If the answer is infeasible, report which shifts are short and which rule to relax. Never drop a rule yourself.
+limitations:
+  - What people worked before the first date is not known, so rest and consecutive-day rules start fresh there.
+  - One shift per person per day. Breaks and split shifts are not modeled.
+  - School timetables and equipment are not covered.
+  - Rosters beyond about 50 people and 4 weeks may stop on the time limit before the best one is proven.
