@@ -77,6 +77,11 @@ by both would pass. The included solvers keep this code in `check.py`.
 A check that could not run has `passed=None`, which never counts as a pass. Set
 `required=False` for one that informs but should not decide.
 
+## Files and folders
+
+Set `folder: true` on a dataset that takes a folder of files. Put an example in
+`example/problem.yaml`, and the Solve page offers to load it.
+
 ## Before you share one
 
 - Add a `bench.py` with `ABOUT`, `cases(quick)`, `run(case)` and
@@ -85,3 +90,16 @@ A check that could not run has `passed=None`, which never counts as a pass. Set
 - Test the checker by breaking a correct solution in each way it should catch.
 - Fill in `limitations` with what the solver ignores. Agents read them.
 - Pass `problem.seed` to anything random.
+
+## Publishing
+
+Push the solver to a public GitHub repository, with `solver.yaml` at the top or
+in a folder of its own, and add the topic `mycel-solver`. Others can then find it
+with `mycel search <words> --online` and add it with:
+
+```
+$ mycel install github:owner/repo/folder@v1.0.0
+```
+
+The install needs plain files of at most 50 MB in total, a name no built-in solver uses,
+and a `mycel` version that the person already has.

@@ -6,6 +6,7 @@ from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 from decimal import ROUND_HALF_UP, Decimal
 from functools import lru_cache
+from itertools import combinations
 from pathlib import Path
 from typing import Any
 
@@ -69,6 +70,8 @@ class Bill:
     line: int
     paid: Decimal = Decimal(0)
     by: list[str] = field(default_factory=list)
+    # A payment that names no invoice was matched here although its sum does not settle it.
+    guessed: bool = False
 
     @property
     def open(self) -> Decimal:
@@ -213,6 +216,15 @@ class DocumentAudit(Solver):
                     text = f"Payment {p['payment_id']} names {' and '.join(b.id for b in named)}, but its sum is exactly that of {first.id}, so it was matched there"
                     found.append(_finding("reference_mismatch", p["payment_id"], p["amount"], "uncertain", text, [evidence(data.names["payments"], p.line, "reference", p["reference"]), evidence(data.names["invoices"], first.line, "total", money(first.total))]))
                     continue
+                # One number of several was mistyped: the rest of the sum is exactly one other open invoice.
+                rest = p["amount"] - sum((b.open for b in named), Decimal(0))
+                others = [b for b in of.get(company(p["payee"])[:8], []) if same_company(b.vendor, p["payee"]) and b.open == rest and b.date <= p["date"] and b not in named]
+                if rest > 0 and len(others) == 1 and all(b.open > 0 for b in named):
+                    for b in [*named, others[0]]:
+                        give(p, b, b.open, "combination")
+                    text = f"Payment {p['payment_id']} names {' and '.join(b.id for b in named)}, and the rest of its sum is exactly that of {others[0].id}, so it was matched to both"
+                    found.append(_finding("reference_mismatch", p["payment_id"], p["amount"], "uncertain", text, [evidence(data.names["payments"], p.line, "reference", p["reference"]), evidence(data.names["invoices"], others[0].line, "total", money(others[0].total))]))
+                    continue
             if not named:
                 waiting.append(p)
             elif len(named) == 1:
@@ -272,13 +284,33 @@ class DocumentAudit(Solver):
             quoted = [evidence(data.names["payments"], p.line, c, p.raw[c]) for c in ("payee", "amount")]
             repeat = next((b for b in reversed(theirs) if same_company(b.vendor, p["payee"]) and b.total == p["amount"] and b.by and 0 <= (p["date"] - b.date).days <= 120), None)
             if repeat and p["amount"] > 0:
-                text = f"Payment {p['payment_id']} to {p['payee']} repeats the sum of invoice {repeat.id}, which {', '.join(repeat.by)} already paid"
-                found.append(_finding("possible_duplicate_payment", p["payment_id"], p["amount"], "uncertain", text, [*quoted, evidence(data.names["invoices"], repeat.line, "total", money(repeat.total))], other=repeat.id))
+                give(p, repeat, p["amount"], "amount")
+                repeat.guessed = True
                 continue
             short = [b for b in theirs if same_company(b.vendor, p["payee"]) and not b.paid and b.date <= p["date"] and b.total * Decimal("0.8") <= p["amount"] < b.total]
+            if len(short) == 1 and short[0].due < data.as_of:
+                short[0].guessed = True
+                give(p, short[0], p["amount"], "part")
+                continue
             if len(short) == 1:
                 text = f"Payment {p['payment_id']} to {p['payee']} may be for invoice {short[0].id}, {money(short[0].total - p['amount'])} short"
                 found.append(_finding("possible_short_payment", p["payment_id"], p["amount"], "uncertain", text, [*quoted, evidence(data.names["invoices"], short[0].line, "total", money(short[0].total))], other=short[0].id))
+                continue
+            # It may have settled several invoices at once, before someone paid one of them again.
+            before = [b for b in theirs if same_company(b.vendor, p["payee"]) and b.total > 0 and 0 <= (p["date"] - b.date).days <= 120][-12:]
+            sums = [pair for n in (2, 3) for pair in combinations(before, n) if sum(b.total for b in pair) == p["amount"]]
+            if len(sums) == 1 and any(b.by for b in sums[0]):
+                for b in sums[0]:
+                    b.guessed = bool(b.by)
+                    give(p, b, b.total, "combination")
+                continue
+            # A payment processor can hide the payee's name. The sum may still belong to exactly one invoice.
+            alike = [b for b in real if b.open == p["amount"] > 0 and 0 <= (p["date"] - b.date).days <= 120 and not (p["currency"] and b.currency and p["currency"].upper() != b.currency)]
+            if len(alike) == 1:
+                b = alike[0]
+                give(p, b, p["amount"], "amount")
+                text = f"Payment {p['payment_id']} went to {p['payee']}, and its sum is exactly that of invoice {b.id} from {b.vendor}, so it was matched there. Check that the payee is right"
+                found.append(_finding("payee_mismatch", p["payment_id"], p["amount"], "uncertain", text, [*quoted, evidence(data.names["invoices"], b.line, "vendor", b.vendor), evidence(data.names["invoices"], b.line, "total", money(b.total))], other=b.id))
             else:
                 found.append(_finding("payment_without_invoice", p["payment_id"], p["amount"], "certain", f"Payment {p['payment_id']} to {p['payee']} matches no invoice", quoted))
         return splits
@@ -292,7 +324,12 @@ class DocumentAudit(Solver):
                 continue
             proof = [evidence(data.names["invoices"], b.line, "total", money(b.total))]
             proof += [evidence(data.names["payments"], rows[i].line, "amount", rows[i].raw["amount"]) for i in dict.fromkeys(b.by)]
-            if b.open < 0:
+            if b.open < 0 and b.guessed:
+                # Of several payments for one invoice, the latest is the one to question.
+                *before, last = sorted(dict.fromkeys(b.by), key=lambda i: (rows[i]["date"], rows[i].line))
+                text = f"Payment {last} for invoice {b.id} may be a second one: by its sum, {' and '.join(before)} already covered it"
+                found.append(_finding("possible_duplicate_payment", last, -b.open, "uncertain", text, proof, other=b.id))
+            elif b.open < 0:
                 whole = [i for i in b.by if rows[i]["amount"] == b.total]
                 if len(whole) > 1:
                     text = f"Invoice {b.id} was paid in full {len(whole)} times, by {' and '.join(whole)}"
@@ -306,7 +343,10 @@ class DocumentAudit(Solver):
                 sure, unless = ("uncertain", f", unless payment {stray['payment_id']} is for it") if stray else ("certain", "")
                 if stray:
                     proof.append(evidence(data.names["payments"], stray.line, "amount", stray.raw["amount"]))
-                if b.paid:
+                if b.guessed:
+                    text = f"Invoice {b.id} still has {money(b.open)} open, {late} days after it was due, if payment {b.by[-1]}, which does not name it, was meant for it"
+                    found.append(_finding("partly_paid_invoice", b.id, b.open, "uncertain", text, proof))
+                elif b.paid:
                     found.append(_finding("partly_paid_invoice", b.id, b.open, sure, f"Invoice {b.id} still has {money(b.open)} open, {late} days after it was due{unless}", proof))
                 else:
                     found.append(_finding("unpaid_invoice", b.id, b.open, sure, f"Invoice {b.id} from {b.vendor} is unpaid {late} days after it was due{unless}", proof))
@@ -387,7 +427,7 @@ class DocumentAudit(Solver):
         found, m = best.solution["findings"], best.metrics
         kinds = Counter(f["type"].replace("_", " ") for f in found)
         most = ", ".join(f"{n} {k}" for k, n in kinds.most_common(6)) or "none"
-        summary = f"{len(data.bills)} invoices and {len(data.payments)} payments up to {data.as_of}. {m['payments_matched_value']:.1%} of the money paid is matched to invoices; an exact lookup matches {baseline.metrics['payments_matched_value']:.1%}. {len(found)} findings: {most}."
+        summary = f"{len(data.bills)} invoices and {len(data.payments)} payments up to {data.as_of}. {m['payments_matched_value']:.1%} of the money paid is matched to invoices; an exact lookup matches {baseline.metrics['payments_matched_value']:.1%}. {len(found)} findings{', among them' if len(kinds) > 6 else ''}: {most}."
         out = [Finding(status="verified" if f["confidence"] == "certain" else "uncertain", text=f["text"] + ".") for f in found]
         if data.params.as_of is None:
             out.append(Finding(status="assumption", text=f"Overdue is judged on {data.as_of}, the date of the last payment."))

@@ -339,6 +339,9 @@ pub async fn set_stopped(State(state): State<Arc<AppState>>, Json(body): Json<St
         return internal(e);
     }
     state.stopped.store(body.stopped, std::sync::atomic::Ordering::SeqCst);
+    if let (true, Some(solvers)) = (body.stopped, &state.solvers) {
+        solvers.stop_all();
+    }
     StatusCode::NO_CONTENT.into_response()
 }
 

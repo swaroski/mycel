@@ -1,7 +1,7 @@
 import {
   Activity as ActivityIcon, BarChart3, Bot, CalendarClock, Check, ChevronsUpDown, Database, FileText, FlaskConical, FolderKanban,
   Globe, HeartPulse, Home as HomeIcon, Inbox as InboxIcon, LayoutDashboard, ListChecks, PanelLeft, Plug, Puzzle, Search,
-  Settings as SettingsIcon, ShieldCheck, TrendingUp, Users, type LucideIcon,
+  Settings as SettingsIcon, ShieldCheck, Sigma, TrendingUp, Users, type LucideIcon,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { NavLink, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
@@ -14,6 +14,7 @@ import Objective from './Objective';
 import { Automations, Home, Inbox, Projects, Swarms, Work } from './Pages';
 import { Activity, Artifacts, Connections, Evaluations, Learning, Memory, Security, Settings, Skills, Usage } from './More';
 import { Dashboard, External, Fleet, Healing } from './Ops';
+import { SolveRun, Solvers } from './Solve';
 
 type NavItem = [label: string, to: string, icon: LucideIcon, key?: string];
 const NAV: [section: string, items: NavItem[]][] = [
@@ -24,6 +25,7 @@ const NAV: [section: string, items: NavItem[]][] = [
   ]],
   ['Work', [
     ['Work', 'work', ListChecks, 'w'],
+    ['Solve', 'solve', Sigma, 'o'],
     ['Projects', 'projects', FolderKanban, 'p'],
     ['Automations', 'automations', CalendarClock, 'a'],
     ['Artifacts', 'artifacts', FileText, 'f'],
@@ -366,6 +368,8 @@ function Shell() {
             <Route index element={<Home />} />
             <Route path="objective/:id" element={<Objective />} />
             <Route path="work" element={<Work />} />
+            <Route path="solve" element={<Solvers />} />
+            <Route path="solve/:id" element={<SolveRun />} />
             <Route path="projects" element={<Projects />} />
             <Route path="swarms" element={<Swarms />} />
             <Route path="automations" element={<Automations />} />

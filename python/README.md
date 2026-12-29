@@ -5,13 +5,14 @@ solution with an ordinary algorithm, then a separate piece of code reads your
 input files again and decides whether the solution holds. No language model is
 involved, so a run costs no tokens.
 
-Three are included:
+Four are included:
 
 | solver | what it does | method |
 |---|---|---|
 | `document-audit` | matches invoices to payments, contracts, receipts and the documents behind them, and quotes the file, line and value behind every finding | rule-based matching in exact decimal arithmetic |
 | `inventory-optimizer` | sets a reorder point and an order-up-to level per product for a target service level | forecasting, simulation and integer programming |
 | `workforce-scheduler` | builds rosters within working-time rules, or says which rule makes them impossible | integer programming (HiGHS, and OR-Tools CP-SAT if installed) |
+| `vehicle-router` | plans which vehicle visits which stop, within capacities, delivery windows and shifts | genetic search (PyVRP) |
 
 ## Try it
 
@@ -24,11 +25,13 @@ $ pip install -e '.[all]'
 $ mycel solve document-audit --config src/mycel/solvers/audit/example/problem.yaml
 $ mycel solve inventory-optimizer --config src/mycel/solvers/inventory/example/problem.yaml
 $ mycel solve workforce-scheduler --config src/mycel/solvers/workforce/example/problem.yaml
+$ mycel solve vehicle-router --config src/mycel/solvers/routing/example/problem.yaml
 ```
 
 `pip install -e .` alone is enough for `document-audit`. The `optimize` extra
-adds NumPy and SciPy for the other two, `cpsat` adds OR-Tools, and `pdf` reads
-invoices that are PDF files with text in them.
+adds NumPy and SciPy for `inventory-optimizer` and `workforce-scheduler`,
+`cpsat` adds OR-Tools, `routing` adds PyVRP for `vehicle-router`, and `pdf`
+reads invoices that are PDF files with text in them.
 
 ## What a problem looks like
 
@@ -84,6 +87,7 @@ time. The result then says `time_limited: true`.
 $ mycel benchmark document-audit
 $ mycel benchmark inventory-optimizer
 $ mycel benchmark workforce-scheduler    # about 4 minutes, downloads 7 public instances
+$ mycel benchmark vehicle-router         # under a minute, downloads 7 public instances
 ```
 
 [benchmarks/README.md](benchmarks/README.md) has the results, including the
@@ -97,6 +101,19 @@ from mycel import Problem, Solver
 result = Solver.load("document-audit").solve(Problem.from_file("problem.yaml"))
 print(result.status, result.summary)
 ```
+
+## Solvers from GitHub
+
+```
+$ mycel search routing --online                # public repositories with the topic mycel-solver
+$ mycel install github:owner/repo              # or github:owner/repo/folder@tag
+$ mycel uninstall <name>
+```
+
+A solver runs with your permissions when you use it from the command line, so
+read it first. `install` shows the exact commit and asks before it adds
+anything. If a file changes afterwards, the solver no longer loads. Nobody
+reviews what is published under the topic.
 
 To add a solver of your own, see [writing a solver](../docs/writing-a-solver.md).
 
@@ -121,4 +138,5 @@ The inventory example uses weekly sales of 60 products from
 `tools/prepare_online_retail.py`. Its stock levels, costs and lead times are
 invented. The roster benchmark downloads its instances from
 [schedulingbenchmarks.org](https://schedulingbenchmarks.org) and does not
-redistribute them. The other examples are invented.
+redistribute them. The routing benchmark downloads its instances from the PyVRP
+project on GitHub. The other examples are invented.

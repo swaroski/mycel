@@ -72,16 +72,6 @@ class Roster:
         return round(person.cents_per_hour * self.kinds[kind].minutes / 60)
 
 
-def clock(raw: str) -> int:
-    try:
-        hours, minutes = (int(p) for p in raw.split(":")[:2])
-    except ValueError:
-        hours = minutes = -1
-    if not (0 <= hours < 24 and 0 <= minutes < 60):
-        raise ValueError(f"{raw!r} is not a time like 07:30")
-    return hours * 60 + minutes
-
-
 def _want(raw: str) -> str:
     if raw.lower() not in ("on", "off", "unavailable"):
         raise ValueError(f"{raw!r} is not on, off or unavailable")
@@ -103,7 +93,7 @@ def read(problem: Problem) -> Roster:
         "max_weekly_hours": tables.positive, "max_consecutive_days": tables.whole, "min_consecutive_days": tables.whole,
         "min_days_off": tables.whole, "max_weekends": tables.whole,
     })
-    shifts = tables.read(problem.datasets["shifts"], {"shift": tables.text, "start": clock, "end": clock})
+    shifts = tables.read(problem.datasets["shifts"], {"shift": tables.text, "start": tables.clock, "end": tables.clock})
     demand = tables.read(problem.datasets["demand"], {"date": tables.date, "shift": tables.text, "needed": tables.whole}, {"skill": tables.text})
     wishes = tables.read(problem.datasets["requests"], {"name": tables.text, "date": tables.date, "want": _want}, {"shift": tables.text, "weight": tables.whole}) if "requests" in problem.datasets else []
 

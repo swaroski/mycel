@@ -16,7 +16,7 @@ import re
 import sys
 import time
 from abc import ABC, abstractmethod
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from importlib import metadata
 from pathlib import Path
 from typing import Any, ClassVar, Literal
@@ -213,6 +213,7 @@ class DatasetSpec(Strict):
     description: str
     columns: list[str] = Field(default_factory=list)
     optional_columns: list[str] = Field(default_factory=list)
+    folder: bool = Field(False, description="Takes a folder of files instead of one file")
 
 
 class Manifest(Strict):
@@ -255,14 +256,45 @@ def read_manifest(folder: Path) -> Manifest:
         raise ValueError(f"{folder / 'solver.yaml'} is not a valid solver manifest: {e}") from e
 
 
+def installed_root() -> Path:
+    """Where `mycel install` keeps solvers."""
+    return Path(os.environ.get("MYCEL_HOME") or Path.home() / ".local" / "share" / "mycel") / "solvers"
+
+
+def solver_roots() -> list[Path]:
+    """Folders of solver folders: the installed ones, then `MYCEL_SOLVERS`."""
+    extra = [Path(p).resolve() for p in os.environ.get("MYCEL_SOLVERS", "").split(os.pathsep) if p]
+    return [r for r in dict.fromkeys([installed_root(), *extra]) if r.is_dir()]
+
+
 def solver_folders() -> list[Path]:
-    """Built-in solvers, then those under `MYCEL_SOLVERS` (a folder of folders)."""
-    roots = [BUILTIN] + [Path(p) for p in os.environ.get("MYCEL_SOLVERS", "").split(os.pathsep) if p]
+    """Built-in solvers first, so nothing installed later can take their names."""
+    roots = [BUILTIN, *solver_roots()]
     return [f.parent for root in roots for f in sorted(root.glob("*/solver.yaml"))]
 
 
 def catalogue() -> list[Manifest]:
     return [read_manifest(f) for f in solver_folders()]
+
+
+def listing() -> list[dict[str, Any]]:
+    """Every solver as a program needs it: the manifest, the parameters as JSON
+    schema, the example problem, and what is missing if it cannot run here."""
+    out = []
+    for folder in solver_folders():
+        manifest = read_manifest(folder)
+        row = {**manifest.model_dump(), "parameters": {}, "missing": None, "example": None}
+        try:
+            row["parameters"] = Solver.load(manifest.name).Params.model_json_schema().get("properties", {})
+        except Exception as e:  # noqa: BLE001  one broken solver must not hide the others
+            row["missing"] = str(e)
+        example = folder / "example" / "problem.yaml"
+        if example.is_file():
+            problem = Problem.from_file(example)
+            files = {r: str(Path(p).resolve().relative_to(example.parent.resolve())) for r, p in problem.datasets.items()}
+            row["example"] = {"folder": str(example.parent.resolve()), "problem": {**problem.model_dump(), "datasets": files}}
+        out.append(row)
+    return out
 
 
 def digest(value: Any) -> str:
@@ -274,6 +306,11 @@ def file_digest(path: Path) -> str:
     if path.is_dir():
         return digest({p.name: file_digest(p) for p in sorted(path.iterdir()) if p.is_file()})
     return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def tree_digest(folder: Path) -> str:
+    """Of everything in a folder, except what Python leaves there."""
+    return digest({str(p.relative_to(folder)): file_digest(p) for p in sorted(folder.rglob("*")) if p.is_file() and "__pycache__" not in p.parts})
 
 
 class Solver(ABC):
@@ -293,6 +330,9 @@ class Solver(ABC):
         manifest = read_manifest(folder)
         if _version(manifest.mycel) > _version(__version__):
             raise LookupError(f"{manifest.name} needs mycel {manifest.mycel}, and this is {__version__}")
+        origin = folder.parent / f"{folder.name}.json"
+        if folder.parent == installed_root() and json.loads(origin.read_text("utf-8"))["sha256"] != tree_digest(folder):
+            raise LookupError(f"{manifest.name} was changed since it was installed. Install it again")
         module, cls = manifest.entry.split(":")
         # Each solver folder is imported as a package, so its files can import each other.
         package = "mycel_solver_" + manifest.name.replace("-", "_") + "_" + digest(str(folder.resolve()))[:8]
@@ -357,12 +397,15 @@ class Solver(ABC):
             raise NeedsInput(ask)
         return self.params(problem)
 
-    def solve(self, problem: Problem, verify: bool = True, max_iterations: int = 5, time_limit: float = 60.0) -> Result:
-        """Runs the whole lifecycle. `time_limit` is what one round of proposing may take."""
+    def solve(self, problem: Problem, verify: bool = True, max_iterations: int = 5, time_limit: float = 60.0, on_step: Callable[[dict[str, Any]], None] | None = None) -> Result:
+        """Runs the whole lifecycle. `time_limit` is what one round of proposing may
+        take, and `on_step` hears of each step as it is finished."""
         started, trace = time.perf_counter(), []
 
         def note(step: str, detail: str) -> None:
             trace.append({"step": step, "at_seconds": round(time.perf_counter() - started, 3), "detail": detail})
+            if on_step:
+                on_step(trace[-1])
 
         def finish(status: Status, summary: str, **rest: Any) -> Result:
             result = Result(status=status, solver=self.manifest.name, summary=summary, **rest)
@@ -371,7 +414,7 @@ class Solver(ABC):
 
         try:
             params = self._accept(problem)
-            note("understand", f"{len(problem.datasets)} datasets, {len(problem.constraints)} constraints")
+            note("understand", f"datasets: {len(problem.datasets)}, constraints: {len(problem.constraints)}")
             data = self.prepare(problem, params)
             note("inspect", "inputs read and validated")
             baseline = self.baseline(data)
@@ -430,7 +473,7 @@ class Solver(ABC):
 
     def _record(self, problem: Problem, result: Result, trace: list, seconds: float, iterations: int, time_limit: float) -> dict[str, Any]:
         versions = {}
-        for package in ("numpy", "scipy", "ortools", "pydantic", "pypdf"):
+        for package in ("numpy", "scipy", "ortools", "pyvrp", "pydantic", "pypdf"):
             try:
                 versions[package] = metadata.version(package)
             except metadata.PackageNotFoundError:

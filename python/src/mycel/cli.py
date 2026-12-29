@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 from . import __version__, compute
-from .core import NeedsInput, Problem, Result, Solver, catalogue, classify, replay, reverify, solver_folders, read_manifest
+from .core import NeedsInput, Problem, Result, Solver, catalogue, classify, listing, replay, reverify, solver_folders, read_manifest
 from .skills import skills
 
 MARKS = {True: "pass", False: "FAIL", None: "not run"}
@@ -62,7 +62,8 @@ def _solve(args) -> int:
         if not ranked:
             raise NeedsInput("No installed solver suits this problem. Describe the objective or add datasets.")
         name = ranked[0][0]
-    result = Solver.load(name).solve(problem, verify=not args.no_verify, max_iterations=args.max_iterations, time_limit=args.time_limit)
+    on_step = (lambda step: print(json.dumps(step), file=sys.stderr, flush=True)) if args.progress else None
+    result = Solver.load(name).solve(problem, verify=not args.no_verify, max_iterations=args.max_iterations, time_limit=args.time_limit, on_step=on_step)
     if args.json:
         print(result.model_dump_json())
     else:
@@ -75,11 +76,55 @@ def _solve(args) -> int:
     return 0 if result.status == "solved" else 2
 
 
+def _again(run):
+    def command(args) -> int:
+        checks = run(args.run_folder)
+        if args.json:
+            print(json.dumps([c.model_dump() for c in checks]))
+        else:
+            _checks(checks)
+        return 0 if all(c.passed for c in checks if c.required) else 2
+
+    return command
+
+
+def _install(args) -> int:
+    from .registry import install
+
+    def agree(manifest, origin, files) -> bool:
+        print(f"{manifest.name} {manifest.version} ({manifest.license}) from {origin['source']}, commit {origin['commit'][:12]}\n  {manifest.summary}")
+        print(f"  asks for: {', '.join(k.replace('_', ' ') for k, v in manifest.permissions.items() if v) or 'no permissions'}\n  {len(files)} files: {', '.join(files[:12])}{' ...' if len(files) > 12 else ''}")
+        missing = [e for e in manifest.compute if not compute.available(e)]
+        if missing:
+            print(f"  it also needs {', '.join(missing)}, which is not installed")
+        print("  Its code runs with your permissions when you use it from this command. Nobody has reviewed it for you.")
+        return args.yes or input("Install it? [y/N] ").strip().lower() == "y"
+
+    done = install(args.source, agree)
+    print(f"Installed {done[0].name} {done[0].version}" if done else "Nothing was installed.")
+    return 0 if done else 1
+
+
+def _uninstall(args) -> int:
+    from .registry import uninstall
+
+    uninstall(args.name)
+    print(f"Removed {args.name}")
+    return 0
+
+
 def _list(args) -> int:
     needle = " ".join(getattr(args, "words", []) or []).lower()
+    if getattr(args, "online", False):
+        from .registry import online
+
+        repos = online(args.words)
+        print(json.dumps(repos) if args.json else "\n".join(f"{r['source']} ({r['stars']} stars)\n  {r['about']}" for r in repos) or "No public repository matches.")
+        return 0 if repos else 1
     found = [m for m in catalogue() if needle in f"{m.name} {m.summary} {' '.join(m.keywords)}".lower()]
     if args.json:
-        print(json.dumps([m.model_dump() for m in found]))
+        names = {m.name for m in found}
+        print(json.dumps([s for s in listing() if s["name"] in names]))
     else:
         for m in found:
             print(f"{m.name} {m.version}\n  {m.summary}")
@@ -140,7 +185,13 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--json", action="store_true")
     p = command("search", _list, "Find an installed solver by word.")
     p.add_argument("words", nargs="+")
+    p.add_argument("--online", action="store_true", help="look on GitHub for repositories with the topic mycel-solver")
     p.add_argument("--json", action="store_true")
+    p = command("install", _install, "Install a solver from GitHub.")
+    p.add_argument("source", help="github:owner/repository, then /folder and @version if needed")
+    p.add_argument("--yes", action="store_true", help="do not ask first")
+    p = command("uninstall", _uninstall, "Remove an installed solver.")
+    p.add_argument("name")
     p = command("inspect", _inspect, "Show what a solver takes, does and cannot do.")
     p.add_argument("solver")
     p.add_argument("--json", action="store_true")
@@ -157,10 +208,13 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--no-verify", action="store_true", help="skip the checks; the result is then marked unverified")
     p.add_argument("--out", help="folder for the run, or none (default: mycel-runs/...)")
     p.add_argument("--json", action="store_true")
-    p = command("verify", lambda a: 0 if _checks(reverify(a.run_folder)) else 2, "Check a saved solution again without solving.")
+    p.add_argument("--progress", action="store_true", help="write each finished step to stderr as JSON")
+    p = command("verify", _again(reverify), "Check a saved solution again without solving.")
     p.add_argument("run_folder")
-    p = command("replay", lambda a: 0 if _checks(replay(a.run_folder)) else 2, "Solve a saved problem again and compare.")
+    p.add_argument("--json", action="store_true")
+    p = command("replay", _again(replay), "Solve a saved problem again and compare.")
     p.add_argument("run_folder")
+    p.add_argument("--json", action="store_true")
     p = command("benchmark", _benchmark, "Run a solver's benchmark.")
     p.add_argument("solver", choices=[read_manifest(f).name for f in solver_folders() if (f / "bench.py").is_file()])
     p.add_argument("--quick", action="store_true", help="a smaller run")
@@ -171,6 +225,6 @@ def main(argv: list[str] | None = None) -> int:
         return args.run(args)
     except NeedsInput as e:
         print("\n".join(e.questions), file=sys.stderr)
-    except (LookupError, ModuleNotFoundError, FileNotFoundError, ValueError) as e:
+    except (LookupError, ModuleNotFoundError, FileNotFoundError, ValueError, OSError, EOFError) as e:
         print(e, file=sys.stderr)
     return 1

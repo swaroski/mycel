@@ -1,0 +1,3 @@
+vehicle,count,capacity,start,end,cost_per_km,fixed_cost
+Van,4,60,08:00,16:00,0.35,60
+Truck,1,110,08:00,16:00,0.8,120

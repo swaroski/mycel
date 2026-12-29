@@ -1,0 +1,7 @@
+solver: vehicle-router
+objective: Deliver to 24 shops inside their delivery windows at the lowest cost
+datasets:
+  stops: stops.csv
+  vehicles: vehicles.csv
+constraints:
+  - max_route_minutes <= 420

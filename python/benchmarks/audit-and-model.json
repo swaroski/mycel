@@ -1,0 +1,334 @@
+{
+  "measured": "2026-12-29",
+  "max_output_tokens": {
+    "80": 24000,
+    "400": 64000
+  },
+  "runs": [
+    {
+      "ledgers": [
+        201,
+        202,
+        203,
+        204,
+        205
+      ],
+      "invoices_each": 80,
+      "mean": [
+        {
+          "by": "document-audit",
+          "precision": 1.0,
+          "recall": 1.0,
+          "seconds": 0.3,
+          "tokens": 0.0,
+          "cost_usd": 0.0,
+          "answered": 5
+        },
+        {
+          "by": "anthropic/claude-haiku-5.5",
+          "precision": 1.0,
+          "recall": 1.0,
+          "seconds": 70.1,
+          "tokens": 37162.2,
+          "cost_usd": 0.0123,
+          "answered": 5
+        }
+      ],
+      "cases": [
+        {
+          "by": "document-audit",
+          "ledger": 201,
+          "planted": 16,
+          "reported": 16,
+          "precision": 1.0,
+          "recall": 1.0,
+          "answered": true,
+          "ended": "",
+          "seconds": 0.3,
+          "tokens": 0,
+          "cost_usd": 0
+        },
+        {
+          "by": "document-audit",
+          "ledger": 202,
+          "planted": 15,
+          "reported": 16,
+          "precision": 1.0,
+          "recall": 1.0,
+          "answered": true,
+          "ended": "",
+          "seconds": 0.3,
+          "tokens": 0,
+          "cost_usd": 0
+        },
+        {
+          "by": "document-audit",
+          "ledger": 203,
+          "planted": 23,
+          "reported": 23,
+          "precision": 1.0,
+          "recall": 1.0,
+          "answered": true,
+          "ended": "",
+          "seconds": 0.3,
+          "tokens": 0,
+          "cost_usd": 0
+        },
+        {
+          "by": "document-audit",
+          "ledger": 204,
+          "planted": 19,
+          "reported": 19,
+          "precision": 1.0,
+          "recall": 1.0,
+          "answered": true,
+          "ended": "",
+          "seconds": 0.3,
+          "tokens": 0,
+          "cost_usd": 0
+        },
+        {
+          "by": "document-audit",
+          "ledger": 205,
+          "planted": 17,
+          "reported": 17,
+          "precision": 1.0,
+          "recall": 1.0,
+          "answered": true,
+          "ended": "",
+          "seconds": 0.3,
+          "tokens": 0,
+          "cost_usd": 0
+        },
+        {
+          "by": "anthropic/claude-haiku-5.5",
+          "ledger": 201,
+          "planted": 16,
+          "reported": 16,
+          "precision": 1.0,
+          "recall": 1.0,
+          "answered": true,
+          "ended": "stop",
+          "seconds": 68.0,
+          "tokens": 35827,
+          "cost_usd": 0.0116
+        },
+        {
+          "by": "anthropic/claude-haiku-5.5",
+          "ledger": 202,
+          "planted": 15,
+          "reported": 15,
+          "precision": 1.0,
+          "recall": 1.0,
+          "answered": true,
+          "ended": "stop",
+          "seconds": 79.2,
+          "tokens": 39833,
+          "cost_usd": 0.0136
+        },
+        {
+          "by": "anthropic/claude-haiku-5.5",
+          "ledger": 203,
+          "planted": 23,
+          "reported": 23,
+          "precision": 1.0,
+          "recall": 1.0,
+          "answered": true,
+          "ended": "stop",
+          "seconds": 68.4,
+          "tokens": 37367,
+          "cost_usd": 0.0122
+        },
+        {
+          "by": "anthropic/claude-haiku-5.5",
+          "ledger": 204,
+          "planted": 19,
+          "reported": 19,
+          "precision": 1.0,
+          "recall": 1.0,
+          "answered": true,
+          "ended": "stop",
+          "seconds": 62.9,
+          "tokens": 35833,
+          "cost_usd": 0.0115
+        },
+        {
+          "by": "anthropic/claude-haiku-5.5",
+          "ledger": 205,
+          "planted": 17,
+          "reported": 17,
+          "precision": 1.0,
+          "recall": 1.0,
+          "answered": true,
+          "ended": "stop",
+          "seconds": 72.0,
+          "tokens": 36951,
+          "cost_usd": 0.0124
+        }
+      ]
+    },
+    {
+      "ledgers": [
+        201,
+        202,
+        203,
+        204,
+        205
+      ],
+      "invoices_each": 400,
+      "mean": [
+        {
+          "by": "document-audit",
+          "precision": 0.9702,
+          "recall": 0.9974,
+          "seconds": 1.0,
+          "tokens": 0.0,
+          "cost_usd": 0.0,
+          "answered": 5
+        },
+        {
+          "by": "anthropic/claude-haiku-5.5",
+          "precision": null,
+          "recall": null,
+          "seconds": 206.9,
+          "tokens": 129155.4,
+          "cost_usd": 0.0385,
+          "answered": 0
+        }
+      ],
+      "cases": [
+        {
+          "by": "document-audit",
+          "ledger": 201,
+          "planted": 77,
+          "reported": 80,
+          "precision": 0.95,
+          "recall": 0.987,
+          "answered": true,
+          "ended": "",
+          "seconds": 1.0,
+          "tokens": 0,
+          "cost_usd": 0
+        },
+        {
+          "by": "document-audit",
+          "ledger": 202,
+          "planted": 90,
+          "reported": 92,
+          "precision": 1.0,
+          "recall": 1.0,
+          "answered": true,
+          "ended": "",
+          "seconds": 1.0,
+          "tokens": 0,
+          "cost_usd": 0
+        },
+        {
+          "by": "document-audit",
+          "ledger": 203,
+          "planted": 79,
+          "reported": 83,
+          "precision": 0.952,
+          "recall": 1.0,
+          "answered": true,
+          "ended": "",
+          "seconds": 1.0,
+          "tokens": 0,
+          "cost_usd": 0
+        },
+        {
+          "by": "document-audit",
+          "ledger": 204,
+          "planted": 73,
+          "reported": 73,
+          "precision": 1.0,
+          "recall": 1.0,
+          "answered": true,
+          "ended": "",
+          "seconds": 1.0,
+          "tokens": 0,
+          "cost_usd": 0
+        },
+        {
+          "by": "document-audit",
+          "ledger": 205,
+          "planted": 74,
+          "reported": 78,
+          "precision": 0.949,
+          "recall": 1.0,
+          "answered": true,
+          "ended": "",
+          "seconds": 1.0,
+          "tokens": 0,
+          "cost_usd": 0
+        },
+        {
+          "by": "anthropic/claude-haiku-5.5",
+          "ledger": 201,
+          "planted": 77,
+          "reported": 0,
+          "precision": null,
+          "recall": null,
+          "answered": false,
+          "ended": "length",
+          "seconds": 203.7,
+          "tokens": 129985,
+          "cost_usd": 0.0386
+        },
+        {
+          "by": "anthropic/claude-haiku-5.5",
+          "ledger": 202,
+          "planted": 90,
+          "reported": 0,
+          "precision": null,
+          "recall": null,
+          "answered": false,
+          "ended": "length",
+          "seconds": 212.6,
+          "tokens": 128657,
+          "cost_usd": 0.0385
+        },
+        {
+          "by": "anthropic/claude-haiku-5.5",
+          "ledger": 203,
+          "planted": 79,
+          "reported": 0,
+          "precision": null,
+          "recall": null,
+          "answered": false,
+          "ended": "length",
+          "seconds": 207.1,
+          "tokens": 129422,
+          "cost_usd": 0.0385
+        },
+        {
+          "by": "anthropic/claude-haiku-5.5",
+          "ledger": 204,
+          "planted": 73,
+          "reported": 0,
+          "precision": null,
+          "recall": null,
+          "answered": false,
+          "ended": "length",
+          "seconds": 207.1,
+          "tokens": 128789,
+          "cost_usd": 0.0385
+        },
+        {
+          "by": "anthropic/claude-haiku-5.5",
+          "ledger": 205,
+          "planted": 74,
+          "reported": 0,
+          "precision": null,
+          "recall": null,
+          "answered": false,
+          "ended": "length",
+          "seconds": 204.0,
+          "tokens": 128924,
+          "cost_usd": 0.0385
+        }
+      ]
+    }
+  ],
+  "solver_version": "1.1.0"
+}

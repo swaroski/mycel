@@ -128,7 +128,7 @@ async fn a_person_solves_over_rest_and_another_agent_over_mcp() {
     let http = reqwest::Client::new();
 
     let known: Value = http.get(format!("{base}/api/solvers")).send().await.unwrap().json().await.unwrap();
-    assert_eq!((known["installed"].as_bool(), known["solvers"].as_array().unwrap().len()), (Some(true), 3));
+    assert_eq!((known["installed"].as_bool(), known["solvers"].as_array().unwrap().len()), (Some(true), 4));
 
     let encode = |text: &str| base64::engine::general_purpose::STANDARD.encode(text);
     let post = |body: Value| http.post(format!("{base}/api/solves")).json(&body).send();
@@ -163,7 +163,7 @@ async fn a_person_solves_over_rest_and_another_agent_over_mcp() {
         assert_eq!(reply["result"]["isError"], false, "{reply}");
         serde_json::from_str(reply["result"]["content"][0]["text"].as_str().unwrap()).unwrap()
     };
-    assert_eq!(rpc("mycel_list_solvers", json!({})).await.as_array().unwrap().len(), 3);
+    assert_eq!(rpc("mycel_list_solvers", json!({})).await.as_array().unwrap().len(), 4);
     let asked = rpc("mycel_solve", json!({ "solver": "document-audit", "files": { "i.csv": INVOICES, "p.csv": PAYMENTS }, "datasets": { "invoices": "i.csv", "payments": "p.csv" }, "constraints": ["colour >= 3"] })).await;
     let id = asked["id"].as_str().unwrap().to_string();
     finished(&state, &id).await;
@@ -176,6 +176,73 @@ async fn a_person_solves_over_rest_and_another_agent_over_mcp() {
     assert_eq!(started, 2);
     state.stopped.store(true, std::sync::atomic::Ordering::SeqCst);
     assert!(solvers::start(&state, Request { solver: "document-audit".into(), problem: json!({ "datasets": {} }), files: vec![] }).await.is_err());
+}
+
+#[tokio::test]
+#[ignore = "needs MYCEL_TEST_PYTHON"]
+async fn a_solve_can_be_followed_reopened_checked_saved_cancelled_and_removed() {
+    let state = server("").await;
+    let start = async |mut asked: Value| {
+        let files = asked["files"].as_array().unwrap().iter().map(|f| (f["name"].as_str().unwrap().to_string(), base64::engine::general_purpose::STANDARD.decode(f["content"].as_str().unwrap()).unwrap())).collect();
+        solvers::start(&state, Request { solver: asked["solver"].as_str().unwrap().into(), problem: asked["problem"].take(), files }).await.unwrap()
+    };
+    // A solver's own example, with a folder of documents in it, runs as it comes.
+    let example = solvers::example(&state, "document-audit").await.unwrap();
+    assert_eq!(example["problem"]["datasets"]["documents"].as_array().unwrap().len(), 2);
+    let id = start(example.clone()).await;
+    assert_eq!(finished(&state, &id).await["status"], "solved");
+    // What it was given can be opened again, exactly.
+    let again = solvers::request(&state, &id).await.unwrap();
+    assert_eq!((&again["problem"]["datasets"], &again["files"]), (&example["problem"]["datasets"], &example["files"]));
+    for how in ["verify", "replay"] {
+        let checks = solvers::again(&state, &id, how).await.unwrap();
+        assert!(checks.as_array().unwrap().len() >= 2 && checks.as_array().unwrap().iter().all(|c| c["passed"] == true), "{how}: {checks}");
+    }
+    let saved = solvers::bundle(&state, &id).await.unwrap();
+    assert!(saved.starts_with(&[0x1f, 0x8b]) && saved.len() > 1000);
+    // A link a solver left in place of a file is not followed out of its folder.
+    let place = find_request(&id).with_file_name("invoices.csv");
+    std::fs::remove_file(&place).unwrap();
+    std::os::unix::fs::symlink("/etc/hostname", &place).unwrap();
+    assert!(solvers::request(&state, &id).await.is_err());
+    solvers::delete(&state, &id).await.unwrap();
+    assert!(!place.parent().unwrap().exists() && solvers::get(&state, id).await.unwrap().is_none());
+
+    // A long one: its steps show while it runs, and it can be ended.
+    let long = solvers::example(&state, "workforce-scheduler").await.unwrap();
+    let id = start(long.clone()).await;
+    let mut steps = vec![];
+    for _ in 0..200 {
+        steps = solvers::get(&state, id.clone()).await.unwrap().unwrap()["steps"].as_array().unwrap().clone();
+        if steps.len() >= 3 {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    assert_eq!(steps.iter().take(3).map(|s| s["step"].as_str().unwrap()).collect::<Vec<_>>(), ["understand", "inspect", "baseline"]);
+    assert!(solvers::delete(&state, &id).await.is_err(), "not while it runs");
+    assert!(solvers::cancel(&state, &id).await.unwrap() && !solvers::cancel(&state, &id).await.unwrap());
+    assert_eq!(finished(&state, &id).await["status"], "cancelled");
+    // The stop switch ends the rest.
+    let id = start(long).await;
+    tokio::time::sleep(Duration::from_millis(1500)).await;
+    let began = std::time::Instant::now();
+    routes_stop(&state).await;
+    let ended = finished(&state, &id).await;
+    assert!(ended["status"] == "failed" && ended["error"].as_str().unwrap().contains("stopped by the operator") && began.elapsed() < Duration::from_secs(3), "{ended}");
+}
+
+/// The request file of a solve, wherever this server's folder for them is.
+fn find_request(id: &str) -> std::path::PathBuf {
+    std::fs::read_dir(std::env::temp_dir()).unwrap().flatten().map(|e| e.path().join(id).join("request.json")).find(|p| p.exists()).unwrap()
+}
+
+async fn routes_stop(state: &Arc<AppState>) {
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let base = format!("http://{}", listener.local_addr().unwrap());
+    let app = routes::router(state.clone());
+    tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+    assert!(reqwest::Client::new().put(format!("{base}/api/system/stopped")).json(&json!({ "stopped": true })).send().await.unwrap().status().is_success());
 }
 
 #[tokio::test]

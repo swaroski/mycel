@@ -8,7 +8,7 @@ import os
 from dataclasses import dataclass, field
 
 # engine -> (module it needs, extra that installs it)
-ENGINES = {"highs": ("scipy", "optimize"), "cpsat": ("ortools", "cpsat")}
+ENGINES = {"highs": ("scipy", "optimize"), "cpsat": ("ortools", "cpsat"), "pyvrp": ("pyvrp", "routing")}
 INF = float("inf")
 
 

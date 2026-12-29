@@ -33,7 +33,7 @@ verification:
 metrics: [service_level, annual_cost, stock_value_max, backtest_service_level, backtest_cost]
 resources: { memory_mb: 2048, seconds: 180 }
 permissions: { network: false, write_files: false }
-agent_brief: Prepare sales and inventory as CSV files with ISO dates. Report the backtest beside the plan, and pass on every assumption the result lists.
+agent_brief: Prepare sales and inventory as CSV files with ISO dates. Report the backtest beside the plan, and pass on every assumption the result lists. A target such as 95% of demand is service_level. Set item_service_level only when asked for a level on every single product.
 limitations:
   - Stock is reviewed once a week, and demand that cannot be met is counted as lost.
   - Past sales stand in for demand, so weeks that were out of stock understate it.

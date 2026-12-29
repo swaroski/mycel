@@ -1,0 +1,42 @@
+name: vehicle-router
+version: 1.0.0
+mycel: ">=0.1.0"
+summary: Plans which vehicle visits which stop and in what order, within capacities, delivery windows and shifts, and compares the cheapest plan with the one that uses the fewest vehicles.
+entry: solver:VehicleRouter
+problem_types: [vehicle_routing, delivery_planning, route_optimization]
+keywords: [route, routing, delivery, deliveries, vehicle, van, truck, driver, stop, logistics, fleet, dispatch]
+objective: Visit every stop at the lowest cost of distance and vehicles
+datasets:
+  stops:
+    required: false
+    description: One row per stop, and one called depot where every vehicle starts and ends. Times are HH:MM on one day, and service must begin inside the window.
+    columns: [stop]
+    optional_columns: [lat, lon, demand, earliest, latest, service_minutes]
+  vehicles:
+    required: false
+    description: One row per vehicle, or per group of equal vehicles with a count.
+    columns: [vehicle, capacity]
+    optional_columns: [count, start, end, cost_per_km, fixed_cost]
+  distances:
+    required: false
+    description: Road distances and driving times for every ordered pair of places, the depot included. Without this file they are estimated from lat and lon.
+    columns: [from, to, km, minutes]
+  vrplib:
+    required: false
+    description: A public benchmark instance in VRPLIB format, used instead of the files above.
+constraints:
+  max_route_minutes: The longest any vehicle may be out, from leaving the depot to coming back, `<=`.
+compute: [pyvrp]
+skills: [tables.read]
+verification:
+  - Every stop, load, window, shift and route length recomputed from the input files by code that shares nothing with the optimizer
+  - Distance and cost totals recomputed and compared with what the plan claims
+metrics: [cost, distance_km, vehicles_used, stops_served, longest_route_minutes]
+resources: { memory_mb: 1024, seconds: 120 }
+permissions: { network: false, write_files: false }
+agent_brief: Write stops and vehicles as CSV files, with one stop called depot, then solve. Give distances when you have real road distances. If stops are left out, report which ones. Never drop a stop yourself.
+limitations:
+  - It searches and does not prove that no better plan exists.
+  - Without a distances file, distance is the straight line times a road factor, and one speed is used all day. Traffic is not modeled.
+  - One depot, one trip per vehicle and one day. Pickups, driver breaks and vehicles that only suit some stops are not modeled.
+  - At most 500 stops.

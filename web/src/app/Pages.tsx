@@ -34,7 +34,7 @@ export function Seg<T extends string>({ value, onChange, options, label }: { val
 }
 
 /** Bytes as base64, in pieces small enough to spread into one call. */
-function base64(bytes: Uint8Array) {
+export function base64(bytes: Uint8Array) {
   let text = '';
   for (let i = 0; i < bytes.length; i += 0x8000) text += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
   return btoa(text);

@@ -75,7 +75,7 @@ def check(problem: Problem, solution: dict[str, Any], terms: int) -> list[Check]
         split_by_payment[s["payment_id"]] += _cents(s["amount"])
         split_by_bill[int(s["line"])] += _cents(s["amount"])
         bases[s["basis"]] += 1
-    explained = {f["subject"] for f in found if f["type"] in ("ambiguous_payment", "currency_mismatch", "possible_duplicate_payment", "possible_short_payment", "payment_without_invoice")}
+    explained = {f["subject"] for f in found if f["type"] in ("ambiguous_payment", "currency_mismatch", "possible_short_payment", "payment_without_invoice")}
     wrong = [f"{p} is {money.get(p, 0) / 100:.2f} and {c / 100:.2f} of it is split" for p, c in split_by_payment.items() if money.get(p) != c]
     wrong += [f"{p} is neither matched nor explained" for p in money if p not in split_by_payment and p not in explained]
     wrong += [f"{p} is both matched and reported as unmatched" for p in explained if p in split_by_payment]
@@ -103,7 +103,7 @@ def check(problem: Problem, solution: dict[str, Any], terms: int) -> list[Check]
         due = dt.date.fromisoformat(row["due_date"][:10]) if row.get("due_date") else dt.date.fromisoformat(row["date"][:10]) + dt.timedelta(days=terms)
         if left > 0 and due < as_of and not {("unpaid_invoice", i), ("partly_paid_invoice", i)} & said:
             wrong.append(f"{i} is overdue and not reported")
-        if left < 0 and not {("overpaid_invoice", i), ("duplicate_payment", i)} & said:
+        if left < 0 and not {("overpaid_invoice", i), ("duplicate_payment", i), ("possible_duplicate_payment", i)} & said:
             wrong.append(f"{i} is overpaid and not reported")
     checks.append(result("nothing_left_out", "independent", wrong, f"every invoice open past its due date on {as_of}, or overpaid, is reported"))
 
@@ -129,8 +129,8 @@ def check(problem: Problem, solution: dict[str, Any], terms: int) -> list[Check]
             expected = cents((one("lines.unit_price") - one("contracts.unit_price")) * one("lines.quantity"))
         elif kind == "billed_not_received":
             expected = cents((one("lines.quantity") - sum(values["receipts.quantity"])) * (values["lines.unit_price"] or [Decimal(0)])[0])
-        elif kind in ("unpaid_invoice", "partly_paid_invoice", "overpaid_invoice", "duplicate_payment"):
-            line, row = by_id[f["other"] if kind == "duplicate_payment" else f["subject"]]
+        elif kind in ("unpaid_invoice", "partly_paid_invoice", "overpaid_invoice", "duplicate_payment", "possible_duplicate_payment"):
+            line, row = by_id[f["other"] if kind.endswith("duplicate_payment") else f["subject"]]
             expected = abs(_cents(row["total"]) - split_by_bill[line])
         elif kind in ("duplicate_invoice", "possible_duplicate_invoice"):
             expected = _cents(bills[f["line"]]["total"])

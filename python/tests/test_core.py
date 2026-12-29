@@ -6,7 +6,7 @@ import pytest
 from mycel import NeedsInput, Problem, Solver, classify
 from mycel.cli import main
 from mycel.compute import LinearModel
-from mycel.core import BUILTIN, Constraint, catalogue, replay, reverify
+from mycel.core import BUILTIN, Constraint, catalogue, listing, replay, reverify
 from mycel.skills import skills, tables
 
 AUDIT = BUILTIN / "audit" / "example" / "problem.yaml"
@@ -86,8 +86,8 @@ def test_a_saved_run_can_be_replayed_and_an_edit_is_noticed(tmp_path):
 
 
 def test_every_builtin_solver_is_described_and_found_by_its_problem():
-    assert {m.name for m in catalogue()} == {"document-audit", "inventory-optimizer", "workforce-scheduler"}
-    for folder in ("audit", "inventory", "workforce"):
+    assert {m.name for m in catalogue()} == {"document-audit", "inventory-optimizer", "vehicle-router", "workforce-scheduler"}
+    for folder in ("audit", "inventory", "routing", "workforce"):
         problem = Problem.from_file(BUILTIN / folder / "example" / "problem.yaml")
         name = next(m.name for m in catalogue() if Solver.load(m.name).folder.name == folder)
         assert classify(problem)[0][0] == name
@@ -117,6 +117,19 @@ def test_engines_agree_on_a_small_model(engine):
     assert (found.status, found.objective, found.values) == ("optimal", -19, [3, 5])
     m.add({x: 1}, low=11)
     assert m.solve(engine).status == "infeasible"
+
+
+def test_a_program_can_list_solvers_and_follow_a_run(tiny, capfd):
+    listed = {s["name"]: s for s in listing()}
+    audit = listed["document-audit"]
+    assert audit["missing"] is None and audit["parameters"]["payment_terms_days"]["default"] == 30
+    assert audit["example"]["problem"]["datasets"]["documents"] == "documents"
+    steps = []
+    done = tiny.solve(Problem(constraints=["at_least >= 7"]), on_step=steps.append)
+    assert steps == done.record["trace"] and steps[-1]["step"] == "select"
+    assert main(["solve", "document-audit", "--config", str(AUDIT), "--json", "--progress", "--out", "none"]) == 0
+    out, err = capfd.readouterr()
+    assert json.loads(out)["status"] == "solved" and [json.loads(line)["step"] for line in err.splitlines()][0] == "understand"
 
 
 def test_command_line(tmp_path, capsys, monkeypatch):

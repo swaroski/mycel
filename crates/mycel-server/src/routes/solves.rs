@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use axum::Json;
 use axum::extract::{Path, State};
-use axum::http::StatusCode;
+use axum::http::{StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use base64::Engine as _;
 use serde::Deserialize;
@@ -53,5 +53,55 @@ pub async fn get_one(State(state): State<Arc<AppState>>, Path(id): Path<String>)
         Ok(Some(solve)) => Json(solve).into_response(),
         Ok(None) => (StatusCode::NOT_FOUND, "no solve has that id").into_response(),
         Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()).into_response(),
+    }
+}
+
+fn reply(done: Result<Value, String>) -> Response {
+    match done {
+        Ok(value) => Json(value).into_response(),
+        Err(why) => (StatusCode::CONFLICT, why).into_response(),
+    }
+}
+
+/// The solver's own example, in the shape `create` takes.
+pub async fn example(State(state): State<Arc<AppState>>, Path(name): Path<String>) -> Response {
+    reply(solvers::example(&state, &name).await)
+}
+
+/// What a solve was given, in the shape `create` takes.
+pub async fn request(State(state): State<Arc<AppState>>, Path(id): Path<String>) -> Response {
+    reply(solvers::request(&state, &id).await)
+}
+
+pub async fn verify(State(state): State<Arc<AppState>>, Path(id): Path<String>) -> Response {
+    reply(solvers::again(&state, &id, "verify").await)
+}
+
+pub async fn replay(State(state): State<Arc<AppState>>, Path(id): Path<String>) -> Response {
+    reply(solvers::again(&state, &id, "replay").await)
+}
+
+pub async fn bundle(State(state): State<Arc<AppState>>, Path(id): Path<String>) -> Response {
+    match solvers::bundle(&state, &id).await {
+        Ok(bytes) => {
+            let name = format!("attachment; filename=\"solve-{id}.tar.gz\"");
+            ([(header::CONTENT_TYPE, "application/gzip".to_string()), (header::CONTENT_DISPOSITION, name)], bytes).into_response()
+        }
+        Err(why) => (StatusCode::CONFLICT, why).into_response(),
+    }
+}
+
+pub async fn cancel(State(state): State<Arc<AppState>>, Path(id): Path<String>) -> Response {
+    match solvers::cancel(&state, &id).await {
+        Ok(true) => StatusCode::NO_CONTENT.into_response(),
+        Ok(false) => (StatusCode::NOT_FOUND, "that solve is not running").into_response(),
+        Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()).into_response(),
+    }
+}
+
+pub async fn remove(State(state): State<Arc<AppState>>, Path(id): Path<String>) -> Response {
+    match solvers::delete(&state, &id).await {
+        Ok(()) => StatusCode::NO_CONTENT.into_response(),
+        Err(why) => (StatusCode::CONFLICT, why).into_response(),
     }
 }

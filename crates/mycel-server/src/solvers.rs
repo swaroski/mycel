@@ -5,19 +5,23 @@
 //! under the same grant, policy and audit steps as any call. A person or
 //! another agent reaches them through `/api/solves` and `/mcp`.
 
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
 use async_trait::async_trait;
+use base64::Engine as _;
 use chrono::Utc;
 use mycel_audit::AuditRecord;
 use mycel_core::Outcome;
 use rusqlite::OptionalExtension;
 use serde::Deserialize;
 use serde_json::{Value, json};
-use tokio::sync::Semaphore;
+use tokio::io::{AsyncBufReadExt, AsyncReadExt, BufReader};
+use tokio::sync::{Notify, Semaphore};
+use tokio::task::AbortHandle;
 use uuid::Uuid;
 
 use crate::state::{AppState, org};
@@ -34,20 +38,34 @@ const AT_ONCE: usize = 2;
 pub const MAX_FILES: usize = 50;
 pub const MAX_BYTES: usize = 24 << 20;
 const MAX_PROBLEM_BYTES: usize = 64 * 1024;
+const MAX_STEPS: usize = 500;
+/// The file that keeps what a solve was asked.
+const REQUEST: &str = "request.json";
 
 /// Prints what the server needs to know to run mycel's solvers later: the
 /// interpreter, the folders it loads code from and the solvers there are.
 const PROBE: &str = "import json, os, sys\n\
-from mycel.core import catalogue\n\
+from mycel.core import installed_root, listing, solver_roots\n\
 paths = [p for p in sys.path if os.path.isdir(p) and not p.startswith(('/usr/', '/lib/'))]\n\
-print(json.dumps({'python': sys.executable, 'prefix': sys.prefix, 'paths': paths, 'solvers': [m.model_dump() for m in catalogue()]}))";
+print(json.dumps({'python': sys.executable, 'prefix': sys.prefix, 'paths': paths, 'home': str(installed_root().parent), 'roots': [str(r) for r in solver_roots()], 'solvers': listing()}))";
 
 #[derive(Debug, Deserialize)]
 struct Probe {
     python: String,
     prefix: String,
     paths: Vec<String>,
+    /// Where `mycel install` keeps its solvers, and every folder of solvers
+    /// besides the ones in the package.
+    home: String,
+    roots: Vec<String>,
     solvers: Vec<Value>,
+}
+
+/// A solve on its way: the steps it has finished, and how to end it.
+#[derive(Debug)]
+struct Running {
+    steps: Arc<Mutex<Vec<Value>>>,
+    task: AbortHandle,
 }
 
 #[derive(Debug)]
@@ -57,6 +75,13 @@ pub struct Solvers {
     /// Where solves that belong to no agent keep their files.
     root: PathBuf,
     slots: Semaphore,
+    running: Mutex<HashMap<String, Running>>,
+    /// Rung when the operator stops everything.
+    stop: Notify,
+}
+
+fn held<T>(lock: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
+    lock.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 impl Solvers {
@@ -72,7 +97,7 @@ impl Solvers {
             Err(e) => Err(e.to_string()),
         };
         match (probe, python) {
-            (Ok(probe), _) => Ok(Some(Self { probe, sandbox, root, slots: Semaphore::new(AT_ONCE) })),
+            (Ok(probe), _) => Ok(Some(Self { probe, sandbox, root, slots: Semaphore::new(AT_ONCE), running: Mutex::default(), stop: Notify::new() })),
             (Err(why), Some(python)) => anyhow::bail!("MYCEL_PYTHON={python} cannot run mycel's solvers: {why}"),
             (Err(_), None) => Ok(None),
         }
@@ -82,38 +107,82 @@ impl Solvers {
         &self.probe.solvers
     }
 
+    /// Those that can run here: nothing they need is missing.
+    fn ready(&self) -> impl Iterator<Item = &Value> {
+        self.probe.solvers.iter().filter(|s| s["missing"].is_null())
+    }
+
     fn known(&self, name: &str) -> bool {
-        self.probe.solvers.iter().any(|s| s["name"] == name)
+        self.ready().any(|s| s["name"] == name)
+    }
+
+    /// Ends every solve now, the ones agents started included.
+    pub fn stop_all(&self) {
+        self.stop.notify_waiters();
     }
 
     /// Solves `problem` with its files taken from `dir`, and returns the
     /// result. The full run is kept in `dir`, in `solves/<id>`.
-    async fn run(&self, dir: &Path, id: &str, name: &str, problem: &Value) -> Result<Value, ToolError> {
+    /// `steps` is filled in as the solver finishes each one.
+    async fn run(&self, dir: &Path, id: &str, name: &str, problem: &Value, steps: &Mutex<Vec<Value>>) -> Result<Value, ToolError> {
         if !self.known(name) {
-            let names: Vec<&str> = self.probe.solvers.iter().filter_map(|s| s["name"].as_str()).collect();
+            let names: Vec<&str> = self.ready().filter_map(|s| s["name"].as_str()).collect();
             return Err(ToolError::Refused(format!("there is no solver called {name:?}; there are {}", names.join(", "))));
         }
         let text = problem.to_string();
         if !problem.is_object() || text.len() > MAX_PROBLEM_BYTES {
             return Err(ToolError::Refused(format!("a problem is a JSON object of at most {} KB", MAX_PROBLEM_BYTES >> 10)));
         }
-        let _slot = self.slots.acquire().await.map_err(std::io::Error::other)?;
+        let _slot = tokio::select! {
+            slot = self.slots.acquire() => slot.map_err(std::io::Error::other)?,
+            () = self.stop.notified() => return Err(ToolError::Refused("stopped by the operator".into())),
+        };
         // A fresh random name opened as new: an agent cannot have left a link there.
         let file = format!(".problem-{id}.json");
         let mut handle = tokio::fs::OpenOptions::new().write(true).create_new(true).open(dir.join(&file)).await?;
         tokio::io::AsyncWriteExt::write_all(&mut handle, text.as_bytes()).await?;
         tokio::io::AsyncWriteExt::flush(&mut handle).await?;
-        let args = ["-m", "mycel", "solve", name, "--config", &file, "--json", "--time-limit", ROUND_SECONDS, "--out", &format!("solves/{id}")].map(String::from);
-        let done = tokio::time::timeout(TIMEOUT, self.command(dir, &args)?.output()).await;
+        let args = ["-m", "mycel", "solve", name, "--config", &file, "--json", "--progress", "--time-limit", ROUND_SECONDS, "--out", &format!("solves/{id}")].map(String::from);
+        let done = self.python(dir, &args, Some(steps)).await;
         let _ = tokio::fs::remove_file(dir.join(&file)).await;
-        let output = done.map_err(|_| ToolError::Timeout)??;
-        // 0 is a solution that passed its checks and 2 any other verdict. Both print a result.
-        match output.status.code() {
-            Some(0 | 2) => serde_json::from_slice(&output.stdout).map_err(|e| ToolError::Io(std::io::Error::other(e))),
-            _ => {
-                let why = String::from_utf8_lossy(&output.stderr);
-                Err(ToolError::Refused(format!("the solver stopped: {}", crate::tool::clip(why.lines().last().unwrap_or("no reason given")))))
-            }
+        serde_json::from_slice(&done?).map_err(|e| ToolError::Io(std::io::Error::other(e)))
+    }
+
+    /// Runs mycel's Python in the sandbox and returns what it printed. It ends
+    /// with 0 for a solution that passed its checks and 2 for any other
+    /// verdict; anything else is an error.
+    async fn python(&self, dir: &Path, args: &[String], steps: Option<&Mutex<Vec<Value>>>) -> Result<Vec<u8>, ToolError> {
+        let mut child = self.command(dir, args)?.spawn()?;
+        let (mut stdout, stderr) = (child.stdout.take().expect("piped"), child.stderr.take().expect("piped"));
+        let mut printed = Vec::new();
+        let work = async {
+            // Steps arrive one JSON line each. The last other line says what went wrong.
+            let listen = async {
+                let (mut lines, mut last) = (BufReader::new(stderr).lines(), String::new());
+                while let Some(line) = lines.next_line().await? {
+                    match (steps, serde_json::from_str::<Value>(&line)) {
+                        (Some(steps), Ok(step)) if step["step"].is_string() => {
+                            let mut steps = held(steps);
+                            if steps.len() < MAX_STEPS {
+                                steps.push(step);
+                            }
+                        }
+                        _ => last = line,
+                    }
+                }
+                Ok::<_, std::io::Error>(last)
+            };
+            let (read, last) = tokio::join!(stdout.read_to_end(&mut printed), listen);
+            read?;
+            Ok::<_, std::io::Error>((child.wait().await?, last?))
+        };
+        let (status, last) = tokio::select! {
+            done = tokio::time::timeout(TIMEOUT, work) => done.map_err(|_| ToolError::Timeout)??,
+            () = self.stop.notified() => return Err(ToolError::Refused("stopped by the operator".into())),
+        };
+        match status.code() {
+            Some(0 | 2) => Ok(printed),
+            _ => Err(ToolError::Refused(format!("the solver stopped: {}", crate::tool::clip(if last.is_empty() { "no reason given" } else { &last })))),
         }
     }
 
@@ -122,10 +191,11 @@ impl Solvers {
         let line = std::iter::once(&self.probe.python).chain(args).map(|a| quoted(a)).collect::<Vec<_>>().join(" ");
         // One thread for matrix work: the searches below it use their own.
         let paths = self.probe.paths.join(":");
-        let env = [("PYTHONPATH", paths.as_str()), ("PYTHONDONTWRITEBYTECODE", "1"), ("PYTHONSAFEPATH", "1"), ("OPENBLAS_NUM_THREADS", "1")];
+        let roots = self.probe.roots.join(":");
+        let env = [("PYTHONPATH", paths.as_str()), ("MYCEL_HOME", self.probe.home.as_str()), ("MYCEL_SOLVERS", roots.as_str()), ("PYTHONDONTWRITEBYTECODE", "1"), ("PYTHONSAFEPATH", "1"), ("OPENBLAS_NUM_THREADS", "1")];
         let mut cmd = match &self.sandbox {
             Sandbox::Bubblewrap => {
-                let code: Vec<&str> = std::iter::once(&self.probe.prefix).chain(&self.probe.paths).map(String::as_str).filter(|p| !Path::new("/usr").starts_with(p)).collect();
+                let code: Vec<&str> = std::iter::once(&self.probe.prefix).chain(&self.probe.paths).chain(&self.probe.roots).map(String::as_str).filter(|p| !Path::new("/usr").starts_with(p)).collect();
                 bwrap_with(dir, &code, &env, &format!("{LIMITS}\nexec {line}"))
             }
             Sandbox::None => {
@@ -178,8 +248,7 @@ impl Tool for Solve {
     fn usage(&self) -> String {
         let each: Vec<String> = self
             .solvers
-            .list()
-            .iter()
+            .ready()
             .map(|s| {
                 let files: Vec<String> = s["datasets"].as_object().into_iter().flatten().map(|(role, d)| {
                     let columns: Vec<&str> = d["columns"].as_array().into_iter().flatten().filter_map(Value::as_str).collect();
@@ -221,7 +290,7 @@ impl Tool for Solve {
         let dir = self.shell.root.join(agent);
         tokio::fs::create_dir_all(&dir).await?;
         let id = Uuid::now_v7().to_string();
-        let result = self.solvers.run(&dir, &id, name, &problem).await?;
+        let result = self.solvers.run(&dir, &id, name, &problem, &Mutex::default()).await?;
         Ok(crate::tool::clip(&digest(&result, &id).to_string()))
     }
 }
@@ -291,6 +360,9 @@ pub async fn start(state: &Arc<AppState>, mut request: Request) -> Result<String
         .map_err(|e| e.to_string())?
     };
     let request = placed?;
+    // Kept beside the files, so the same problem can be opened again.
+    let kept = json!({ "solver": request.solver, "problem": request.problem }).to_string();
+    tokio::fs::write(dir.join(REQUEST), kept).await.map_err(|e| e.to_string())?;
     let record = AuditRecord {
         organization: Some(org().into()),
         action: Some(SOLVER_RUN.into()),
@@ -304,18 +376,124 @@ pub async fn start(state: &Arc<AppState>, mut request: Request) -> Result<String
     let row = (id.clone(), request.solver.clone(), request.problem["objective"].as_str().unwrap_or_default().to_string(), Utc::now().to_rfc3339());
     state.db.run(move |conn| conn.execute("INSERT INTO solves (id, solver, objective, status, created_at) VALUES (?1, ?2, ?3, 'running', ?4)", row)).await.map_err(|e| e.to_string())?;
 
-    let (state, solve) = (state.clone(), id.clone());
-    tokio::spawn(async move {
-        let (status, result, error) = match solvers.run(&dir, &solve, &request.solver, &request.problem).await {
+    let (state, solve, steps) = (state.clone(), id.clone(), Arc::new(Mutex::default()));
+    let shared = solvers.clone();
+    // Held until the entry is in, so that a quick solve cannot look for it before that.
+    let mut running = held(&shared.running);
+    let mine = steps.clone();
+    let task = tokio::spawn(async move {
+        let (status, result, error) = match solvers.run(&dir, &solve, &request.solver, &request.problem, &mine).await {
             Ok(result) => (result["status"].as_str().unwrap_or("failed").to_string(), Some(result.to_string()), None),
             Err(e) => ("failed".to_string(), None, Some(e.to_string())),
         };
         let row = (status, result, error, Utc::now().to_rfc3339(), solve.clone());
-        if let Err(e) = state.db.run(move |conn| conn.execute("UPDATE solves SET status = ?1, result = ?2, error = ?3, finished_at = ?4 WHERE id = ?5", row)).await {
+        if let Err(e) = state.db.run(move |conn| conn.execute("UPDATE solves SET status = ?1, result = ?2, error = ?3, finished_at = ?4 WHERE id = ?5 AND status = 'running'", row)).await {
             tracing::error!(%solve, error = %e, "could not save a solve");
         }
+        held(&solvers.running).remove(&solve);
     });
+    running.insert(id.clone(), Running { steps, task: task.abort_handle() });
     Ok(id)
+}
+
+/// Ends one running solve. False when it is not running.
+pub async fn cancel(state: &AppState, id: &str) -> anyhow::Result<bool> {
+    let Some(solve) = state.solvers.as_ref().and_then(|s| held(&s.running).remove(id)) else { return Ok(false) };
+    // Dropping the task drops its process, and the sandbox goes with it.
+    solve.task.abort();
+    let row = (Utc::now().to_rfc3339(), id.to_string());
+    state.db.run(move |conn| conn.execute("UPDATE solves SET status = 'cancelled', finished_at = ?1 WHERE id = ?2 AND status = 'running'", row)).await?;
+    Ok(true)
+}
+
+/// Where a finished solve keeps its files. `Err` is a message for the caller.
+async fn folder(state: &AppState, id: &str) -> Result<(Arc<Solvers>, PathBuf), String> {
+    let solve = get(state, id.into()).await.map_err(|e| e.to_string())?.ok_or("no solve has that id")?;
+    if solve["status"] == "running" {
+        return Err("that solve is still running".into());
+    }
+    let solvers = state.solvers.clone().ok_or("this server has no solvers")?;
+    // The id is one from the database here, so it is a plain name.
+    let dir = solvers.root.join(id);
+    Ok((solvers, dir))
+}
+
+/// Checks a finished solve again (`verify`), or solves its problem again and
+/// compares (`replay`). Returns the checks.
+pub async fn again(state: &AppState, id: &str, how: &str) -> Result<Value, String> {
+    state.ensure_running().map_err(|e| e.to_string())?;
+    let (solvers, dir) = folder(state, id).await?;
+    let _slot = solvers.slots.acquire().await.map_err(|e| e.to_string())?;
+    let args = ["-m", "mycel", how, &format!("solves/{id}"), "--json"].map(String::from);
+    let printed = solvers.python(&dir, &args, None).await.map_err(|e| e.to_string())?;
+    serde_json::from_slice(&printed).map_err(|e| e.to_string())
+}
+
+/// The saved run as a .tar.gz: the problem, copies of its files and the
+/// result. `mycel verify` and `mycel replay` take the folder inside it.
+pub async fn bundle(state: &AppState, id: &str) -> Result<Vec<u8>, String> {
+    const PACK: &str = "import sys, tarfile\nwith tarfile.open(fileobj=sys.stdout.buffer, mode='w|gz') as t: t.add(sys.argv[1], sys.argv[2])";
+    let (solvers, dir) = folder(state, id).await?;
+    let args = ["-c", PACK, &format!("solves/{id}"), &format!("solve-{id}")].map(String::from);
+    solvers.python(&dir, &args, None).await.map_err(|_| "that solve left no result to save".into())
+}
+
+/// A problem with its files, as `POST /api/solves` takes them.
+fn packed(dir: &Path, solver: &Value, problem: &Value) -> std::io::Result<Value> {
+    let top = dir.canonicalize()?;
+    let mut files = Vec::new();
+    let mut read = |path: PathBuf| -> std::io::Result<String> {
+        // A solver could have left a link here to a file that is not its own.
+        let path = path.canonicalize()?;
+        if !path.starts_with(&top) {
+            return Err(std::io::Error::other("a file is outside its folder"));
+        }
+        let name = path.file_name().unwrap_or_default().to_string_lossy().into_owned();
+        files.push(json!({ "name": name, "content": base64::engine::general_purpose::STANDARD.encode(std::fs::read(path)?) }));
+        Ok(name)
+    };
+    let mut problem = problem.clone();
+    for (role, place) in problem["datasets"].as_object_mut().into_iter().flatten() {
+        let path = dir.join(place.as_str().unwrap_or(role));
+        *place = if path.is_dir() {
+            let mut inside: Vec<PathBuf> = std::fs::read_dir(path)?.map(|e| e.map(|e| e.path())).collect::<Result<_, _>>()?;
+            inside.sort();
+            inside.into_iter().map(&mut read).collect::<Result<Vec<_>, _>>()?.into()
+        } else {
+            read(path)?.into()
+        };
+    }
+    Ok(json!({ "solver": solver, "problem": problem, "files": files }))
+}
+
+/// What a finished solve was given, to change and run again.
+pub async fn request(state: &AppState, id: &str) -> Result<Value, String> {
+    let (_, dir) = folder(state, id).await?;
+    tokio::task::spawn_blocking(move || {
+        let kept: Value = serde_json::from_slice(&std::fs::read(dir.join(REQUEST))?)?;
+        packed(&dir, &kept["solver"], &kept["problem"])
+    })
+    .await
+    .map_err(|e| e.to_string())?
+    .map_err(|_| "its files are no longer there".into())
+}
+
+/// The example a solver comes with.
+pub async fn example(state: &AppState, name: &str) -> Result<Value, String> {
+    let found = state.solvers.as_ref().and_then(|s| s.list().iter().find(|s| s["name"] == name).cloned()).ok_or("there is no solver with that name")?;
+    let dir = PathBuf::from(found["example"]["folder"].as_str().ok_or("that solver has no example")?);
+    tokio::task::spawn_blocking(move || packed(&dir, &found["name"], &found["example"]["problem"])).await.map_err(|e| e.to_string())?.map_err(|e| e.to_string())
+}
+
+/// Removes a finished solve and its files.
+pub async fn delete(state: &AppState, id: &str) -> Result<(), String> {
+    let (_, dir) = folder(state, id).await?;
+    match tokio::fs::remove_dir_all(&dir).await {
+        Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(e.to_string()),
+        _ => {}
+    }
+    let row = id.to_string();
+    state.db.run(move |conn| conn.execute("DELETE FROM solves WHERE id = ?1", [row])).await.map(|_| ()).map_err(|e| e.to_string())
 }
 
 fn row(r: &rusqlite::Row<'_>) -> rusqlite::Result<Value> {
@@ -328,14 +506,16 @@ pub async fn recent(state: &AppState) -> anyhow::Result<Vec<Value>> {
     state.db.run(|conn| conn.prepare(&format!("SELECT {COLUMNS} FROM solves ORDER BY created_at DESC LIMIT 100"))?.query_map([], row)?.collect()).await
 }
 
-/// One, with its whole result once it has one.
+/// One, with its whole result once it has one, and its steps until then.
 pub async fn get(state: &AppState, id: String) -> anyhow::Result<Option<Value>> {
+    let steps = state.solvers.as_ref().and_then(|s| held(&s.running).get(&id).map(|r| held(&r.steps).clone())).unwrap_or_default();
     let found = state
         .db
         .run(move |conn| conn.query_row(&format!("SELECT {COLUMNS}, result FROM solves WHERE id = ?1"), [&id], |r| Ok((row(r)?, r.get::<_, Option<String>>(7)?))).optional())
         .await?;
     found
         .map(|(mut solve, result)| {
+            solve["steps"] = steps.into();
             solve["result"] = result.map_or(Ok(Value::Null), |r| serde_json::from_str(&r))?;
             Ok(solve)
         })

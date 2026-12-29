@@ -49,7 +49,7 @@ def test_a_mistyped_reference_loses_to_the_exact_sum_and_is_questioned(tmp_path)
 
 
 def test_unpaid_is_only_a_question_while_a_payment_is_unexplained(tmp_path):
-    found, _ = audit(tmp_path, "A-1001,Acme Ltd,2025-01-01,500.00\n", "P1,2025-01-20,Payflow 7,500.00,\n", as_of="2025-06-01")
+    found, _ = audit(tmp_path, "A-1001,Acme Ltd,2025-01-01,500.00\n", "P1,2025-01-20,Acme Ltd,123.00,\n", as_of="2025-06-01")
     assert ("unpaid_invoice", "A-1001", "500.00", "uncertain") in found
 
 
@@ -91,3 +91,38 @@ def test_benchmark_ledger_is_scored_against_what_was_planted(tmp_path):
     assert {s for k, s in truth if k == "duplicate_payment"} <= paid
     row = bench.run("ledger-3")
     assert row["status"] == "solved" and row["recall"] > 0.9 and row["precision"] > row["lookup_precision"] and row["reproduced"]
+
+
+def test_a_joint_payment_followed_by_a_second_one_is_questioned(tmp_path):
+    found, _ = audit(tmp_path, "A-1001,Acme Ltd,2025-01-01,100.10\nA-1002,Acme Ltd,2025-01-02,200.20\n",
+                     "P1,2025-01-20,Acme Ltd,300.30,\nP2,2025-03-20,Acme Ltd,200.20,A-1002\n", as_of="2025-03-25")
+    assert found == {("possible_duplicate_payment", "P2", "200.20", "uncertain")}
+
+
+def test_the_later_of_two_payments_is_the_one_questioned(tmp_path):
+    bills = "A-1001,Acme Ltd,2025-01-01,100.10\n"
+    found, _ = audit(tmp_path, bills, "P1,2025-01-20,Acme Ltd,100.10,\nP2,2025-02-01,Acme Ltd,100.10,A-1001\n")
+    assert found == {("possible_duplicate_payment", "P2", "100.10", "uncertain")}
+
+
+def test_a_hidden_payee_is_one_question_and_never_certain(tmp_path):
+    bills = "A-1001,Acme Ltd,2025-01-01,100.10\nB-7,Birch Co,2025-01-01,55.00\n"
+    found, _ = audit(tmp_path, bills, "P1,2025-01-20,PAYFLOW 77,100.10,\nP2,2025-01-20,Birch Co,55.00,B-7\n", as_of="2025-04-01")
+    assert found == {("payee_mismatch", "P1", "100.10", "uncertain")}
+    # Two invoices for that sum: nothing says which, so neither is settled.
+    found, _ = audit(tmp_path, bills + "C-3,Cedar Inc,2025-01-01,100.10\n", "P1,2025-01-20,PAYFLOW 77,100.10,\nP2,2025-01-20,Birch Co,55.00,B-7\n", as_of="2025-04-01")
+    assert ("payment_without_invoice", "P1", "100.10", "certain") in found
+
+
+def test_one_mistyped_number_of_two_is_completed_by_the_sum(tmp_path):
+    bills = "A-1001,Acme Ltd,2025-01-01,100.10\nA-1002,Acme Ltd,2025-01-02,200.25\n"
+    found, splits = audit(tmp_path, bills, "P1,2025-01-20,Acme Ltd,300.35,A-1001 A-1009\n", as_of="2025-04-01")
+    assert found == {("reference_mismatch", "P1", "300.35", "uncertain")}
+    assert {(s["invoice_id"], s["amount"]) for s in splits} == {("A-1001", "100.10"), ("A-1002", "200.25")}
+
+
+def test_a_part_payment_without_a_reference_is_one_question(tmp_path):
+    bill, paid = "A-1001,Acme Ltd,2025-01-01,100.00\n", "P1,2025-01-20,Acme Ltd,90.00,thank you\n"
+    assert audit(tmp_path, bill, paid, as_of="2025-04-01")[0] == {("partly_paid_invoice", "A-1001", "10.00", "uncertain")}
+    # Before the due date nothing is late, and the payment still needs its question.
+    assert audit(tmp_path, bill, paid, as_of="2025-01-25")[0] == {("possible_short_payment", "P1", "90.00", "uncertain")}

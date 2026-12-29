@@ -394,14 +394,15 @@ across its own restarts too.
 ### §09 solvers
 
 Some problems have an answer a program can check. `python/` holds solvers for
-three of them, and each run ends in a verdict from separate code that reads
+four of them, and each run ends in a verdict from separate code that reads
 the input files again. They use no language model.
 
 | solver | measured on | result |
 |---|---|---|
-| `document-audit` | 20 invented ledgers of 400 invoices with planted errors | finds 99% of the errors, and 90% of what it reports is a planted error |
+| `document-audit` | 20 invented ledgers of 400 invoices with planted errors | finds 99.7% of the errors, and 96% of what it reports is a planted error |
 | `inventory-optimizer` | real weekly sales of 60 products, four quarters in turn | meets the 95% target in 3 quarters, as the textbook method does, at 6% lower cost overall and slightly lower service. It refuses to sign off the one that missed. |
 | `workforce-scheduler` | 7 public nurse rostering instances | keeps every rule in all 7 and equals the best published value in 3. The other 4 ended 0.2% to 17% above it after 50 seconds each. |
+| `vehicle-router` | 7 public vehicle routing instances | passes every check in all 7. Costs average 0.24% above the best published ones, equal the best in 1, and are 0.56% above it at worst. |
 
 ```
 $ cd python && python3 -m venv .venv && .venv/bin/pip install -e '.[all]'
@@ -409,7 +410,9 @@ $ .venv/bin/mycel solve workforce-scheduler --config src/mycel/solvers/workforce
 $ cd .. && MYCEL_PYTHON=$PWD/python/.venv/bin/python cargo run -p mycel-server
 ```
 
-With `MYCEL_PYTHON` set, agents can solve the files in their own directory.
+With `MYCEL_PYTHON` set, the Solve page in the web app runs any of them on your
+files, or on its example. It shows the answer with its checks, and can check it
+again, solve it again or save it with its inputs. Agents can solve the files in their own directory.
 Each solve runs in the same sandbox as their terminal, without a network, and
 goes through the same grant, policy and audit steps.
 

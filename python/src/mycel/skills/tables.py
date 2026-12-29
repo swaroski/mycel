@@ -59,6 +59,17 @@ def date(raw: str) -> dt.date:
         raise ValueError(f"{raw!r} is not a date like 2025-03-31") from None
 
 
+def clock(raw: str) -> int:
+    """Minutes since midnight."""
+    try:
+        hours, minutes = (int(p) for p in raw.split(":")[:2])
+    except ValueError:
+        hours = minutes = -1
+    if not (0 <= hours < 24 and 0 <= minutes < 60):
+        raise ValueError(f"{raw!r} is not a time like 07:30")
+    return hours * 60 + minutes
+
+
 @dataclass(frozen=True)
 class Row:
     line: int

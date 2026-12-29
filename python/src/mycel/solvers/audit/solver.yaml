@@ -1,5 +1,5 @@
 name: document-audit
-version: 1.0.0
+version: 1.1.0
 mycel: ">=0.1.0"
 summary: Matches invoices to payments, contracts, receipts and the documents behind them, and reports duplicates, missing or wrong payments, overcharges and arithmetic errors with the exact file, line and value behind each one.
 entry: solver:DocumentAudit
@@ -31,6 +31,7 @@ datasets:
     columns: [invoice_id, item, quantity]
   documents:
     required: false
+    folder: true
     description: A folder with the invoices themselves, as .txt or .pdf with text in them.
 constraints: {}
 compute: []

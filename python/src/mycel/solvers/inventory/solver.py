@@ -198,7 +198,7 @@ class InventoryOptimizer(Solver):
         m, b, s = best.metrics, baseline.metrics, best.solution
         orders = sum(1 for p in s["policies"] if p["order_now"])
         summary = (
-            f"Levels for {len(s['policies'])} products, planned to meet {m['service_level']:.1%} of demand at {m['annual_cost']:,.0f} a year in holding and ordering. {orders} products need an order now. "
+            f"Levels for {len(s['policies'])} products, planned to meet {m['service_level']:.1%} of demand at {m['annual_cost']:,.0f} a year in holding and ordering. Products to order now: {orders}. "
             f"Set 13 weeks earlier, the same method would have met {m['backtest_service_level']:.1%} of what was then sold at a cost of {m['backtest_cost']:,.0f}; textbook safety stock would have met {b['backtest_service_level']:.1%} at {b['backtest_cost']:,.0f}."
         )
         findings = [
@@ -218,5 +218,5 @@ class InventoryOptimizer(Solver):
             findings.append(Finding(status="assumption", text=f"{data.stock.returns} rows with negative quantities were treated as returns and left out of demand."))
         idle = sum(1 for p in s["policies"] if p["order_up_to"] == 0)
         if idle:
-            findings.append(Finding(status="uncertain", text=f"{idle} products sold nothing in 26 weeks, so no stock is planned for them. Check whether they are discontinued."))
+            findings.append(Finding(status="uncertain", text=f"Products that sold nothing in 26 weeks: {idle}. No stock is planned for them; check whether they are discontinued."))
         return summary, findings

@@ -10,12 +10,14 @@ way they are. [solver-progress.md](solver-progress.md) says what is done.
 | needed | before | now |
 |---|---|---|
 | a definition of a problem, a solution and a check | objectives were text, and results were text | `Problem`, `Candidate`, `Check`, `Finding` and `Result` in `python/src/mycel/core.py` |
-| solvers | none | three, as folders with a manifest |
-| optimization engines | none | one linear model that runs on HiGHS or CP-SAT (`compute.py`) |
+| solvers | none | four, as folders with a manifest |
+| optimization engines | none | one linear model that runs on HiGHS or CP-SAT (`compute.py`), and PyVRP for routes |
 | verification without a language model | a model reviewed another model's work | a separate `check` step that reads only the input files and the solution |
 | reproducible runs | event history of an objective | saved runs with input hashes, versions and seed, plus `verify` and `replay` |
 | benchmarks | tests only | `mycel benchmark`, against published values or a held-out period |
 | access for agents | terminal, web, browser, mail, connected services | a `solve` tool, `/api/solves` and three MCP tools |
+| a way to use it without code | none | the Solve page in the web app |
+| solvers by other people | none | `mycel install github:owner/repo` |
 
 The swarm runtime already had what running solvers safely needs (identity,
 policy, approval, audit, sandbox, stop switch), and none of that was rebuilt.
@@ -30,7 +32,7 @@ flowchart LR
     C[mycel command] --> L
     S -->|sandbox, no network| L[Solver lifecycle]
     L --> P[prepare and propose]
-    P --> E[HiGHS or CP-SAT]
+    P --> E[HiGHS, CP-SAT or PyVRP]
     P --> K[check]
     K -->|failed| P
     K -->|passed| R[Result and saved run]
@@ -47,7 +49,14 @@ address space, 100 MB per file, and two solves at a time.
 | `GET /api/solvers` | the installed solvers with their manifests |
 | `POST /api/solves` | starts a solve from `solver`, `problem` and `files` (base64), up to 50 files and 24 MB; returns an id |
 | `GET /api/solves` | the latest 100 |
-| `GET /api/solves/{id}` | one, with its full result |
+| `GET /api/solves/{id}` | one, with its steps so far and its full result |
+| `DELETE /api/solves/{id}` | removes it and its files |
+| `POST /api/solves/{id}/cancel` | stops it |
+| `POST /api/solves/{id}/verify` | checks the saved answer again |
+| `POST /api/solves/{id}/replay` | solves it again and compares |
+| `GET /api/solves/{id}/request` | the problem and files it was started with |
+| `GET /api/solves/{id}/bundle` | everything saved, as a .tar.gz |
+| `GET /api/solvers/{name}/example` | a solver's example problem and files |
 
 Over MCP the same things are `mycel_list_solvers`, `mycel_solve` and
 `mycel_solve_result`. Partner organizations do not get them.
@@ -69,6 +78,10 @@ HiGHS by default, CP-SAT as an option. HiGHS gives the same roster on each
 run. CP-SAT is faster on large rosters, and serves as a second opinion when a
 roster is called impossible or optimal.
 
+PyVRP for routes. OR-Tools' routing engine was tried first and ended 5% to
+15% above the best known cost on three public instances after 25 seconds. PyVRP
+came within 0.6% on the same three, and gives the same plan on each run.
+
 Unknown constraints stop the run. Leaving one out would return an answer to
 a different problem.
 
@@ -82,10 +95,12 @@ of them.
 ## Open questions
 
 - How should solvers written by others be trusted? Loading one runs its code.
-  Installing from a registry needs signatures or a sandbox around the command
-  line too.
+  `mycel install` pins a commit and a hash, which shows that the code has not
+  changed and says nothing about whether it is safe. The server runs solvers in
+  its sandbox, and the command line does not.
 - Should an agent on a runner machine be able to solve there? For now the server
   refuses, because the files are on the other machine.
-- How long should solves be kept? Nothing removes old ones yet.
+- How long should solves be kept? A person can delete one, and nothing removes
+  old ones by itself.
 - Would several agents do better than one on these problems? That has not been
   measured, so nothing here claims it.

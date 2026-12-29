@@ -423,3 +423,105 @@ export interface Episode {
   recorded_at: string;
 }
 export const listEpisodes = () => getJson<Episode[]>('/api/memory');
+
+/* Solvers. */
+
+export interface SolverInfo {
+  name: string;
+  version: string;
+  summary: string;
+  objective: string;
+  license: string;
+  datasets: Record<string, { required: boolean; description: string; columns: string[]; optional_columns: string[]; folder?: boolean }>;
+  constraints: Record<string, string>;
+  /** Each as JSON schema. */
+  parameters: Record<string, { type?: string; format?: string; enum?: string[]; anyOf?: { type?: string; format?: string }[]; default?: unknown; description?: string }>;
+  limitations: string[];
+  /** Why it cannot run on this server, if it cannot. */
+  missing: string | null;
+  example: unknown;
+}
+
+export interface Problem {
+  objective: string;
+  datasets: Record<string, string | string[]>;
+  constraints: string[];
+  parameters: Record<string, unknown>;
+  seed: number;
+}
+
+export interface SolveRequest {
+  solver: string;
+  problem: Problem;
+  /** Content as base64. */
+  files: { name: string; content: string }[];
+}
+
+export interface SolveCheck {
+  name: string;
+  kind: string;
+  passed: boolean | null;
+  detail: string;
+  required: boolean;
+}
+
+export type Metrics = Record<string, string | number | boolean | null>;
+
+export interface SolveResult {
+  status: string;
+  summary: string;
+  solution: Record<string, unknown>;
+  metrics: Metrics;
+  baseline: Metrics;
+  verification: SolveCheck[];
+  findings: { status: 'verified' | 'estimate' | 'assumption' | 'uncertain' | 'unverified'; text: string }[];
+  alternatives: { name: string; metrics: Metrics; checks: SolveCheck[] }[];
+  questions: string[];
+  record: {
+    solver_version: string;
+    mycel_version: string;
+    python: string;
+    libraries: Record<string, string>;
+    problem: Problem;
+    inputs: Record<string, { path: string; sha256: string }>;
+    solution_sha256: string;
+    trace: SolveStep[];
+    seconds: number;
+    model_tokens: number;
+  };
+}
+
+export interface SolveStep {
+  step: string;
+  at_seconds: number;
+  detail: string;
+}
+
+export interface Solve {
+  id: string;
+  solver: string;
+  objective: string;
+  /** running, failed, cancelled, or the solver's own verdict. */
+  status: string;
+  error: string | null;
+  created_at: string;
+  finished_at: string | null;
+}
+export type FullSolve = Solve & { steps: SolveStep[]; result: SolveResult | null };
+
+export const listSolvers = () => getJson<{ installed: boolean; solvers: SolverInfo[] }>('/api/solvers');
+export const solverExample = (name: string) => getJson<SolveRequest>(`/api/solvers/${encodeURIComponent(name)}/example`);
+export const listSolves = () => getJson<Solve[]>('/api/solves');
+export const getSolve = (id: string) => getJson<FullSolve>(`/api/solves/${id}`);
+export const solveRequest = (id: string) => getJson<SolveRequest>(`/api/solves/${id}/request`);
+
+async function send(url: string, method: string, body?: unknown): Promise<Response> {
+  const res = await fetch(url, body === undefined ? { method } : { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  if (!res.ok) throw new Error(await res.text());
+  return res;
+}
+export const createSolve = (body: SolveRequest): Promise<{ id: string }> => send('/api/solves', 'POST', body).then((r) => r.json());
+export const cancelSolve = (id: string) => send(`/api/solves/${id}/cancel`, 'POST');
+export const deleteSolve = (id: string) => send(`/api/solves/${id}`, 'DELETE');
+/** Checks a finished solve again, or solves its problem again and compares. */
+export const recheckSolve = (id: string, how: 'verify' | 'replay'): Promise<SolveCheck[]> => send(`/api/solves/${id}/${how}`, 'POST').then((r) => r.json());

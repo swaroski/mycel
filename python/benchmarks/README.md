@@ -1,6 +1,6 @@
 # Benchmark results
 
-Measured on 2026-12-28 with Python 3.10 on a 12-core WSL2 machine with 9 GB of
+Measured on 2026-12-28 and 2026-12-29 with Python 3.10 on a 12-core WSL2 machine with 9 GB of
 memory. The JSON files beside this page hold the same rows. Run
 `mycel benchmark <solver>` to repeat them. No language model was used.
 
@@ -29,6 +29,29 @@ two columns cannot be compared.
 These searches stop on a time limit, so the larger instances change from run to
 run. An earlier run the same day gave 1721, 1238, 2139 and 1082 for instances
 4 to 7.
+
+## vehicle-router
+
+Six capacity instances from Uchoa et al. (2017) with 100 to 199 stops, and
+RC208 from Solomon (1987) with 100 stops and delivery windows. The best known
+costs are the ones published with the files in the PyVRP project. The nearest
+stop columns are for a vehicle that always drives to the closest stop it can
+still serve.
+
+| case | status | cost | best known | above best | nearest stop cost | nearest stop above best | stopped on time | seconds |
+|---|---|---|---|---|---|---|---|---|
+| RC208 | solved | 776 | 776 | 0 | 1,392 | 0.7929 | no | 8.6 |
+| X-n101-k25 | solved | 27,610 | 27591 | 0.0007 | 41,944 | 0.5202 | no | 8.4 |
+| X-n120-k6 | solved | 13,333 | 13332 | 0.0001 | 15,889 | 0.1918 | no | 15.6 |
+| X-n143-k7 | solved | 15,780 | 15700 | 0.0051 | 22,533 | 0.4352 | no | 19.5 |
+| X-n162-k11 | solved | 14,148 | 14138 | 0.0007 | 17,889 | 0.2653 | no | 19.9 |
+| X-n181-k23 | solved | 25,712 | 25569 | 0.0056 | 27,718 | 0.084 | no | 22.1 |
+| X-n200-k36 | solved | 58,864 | 58578 | 0.0049 | 69,192 | 0.1812 | no | 30.3 |
+
+All seven plans pass every check. RC208 equals the best known cost, and the
+others end 0.01% to 0.56% above it. The search is PyVRP's, which was developed
+on instances like these, so expect less on data that looks different. Each
+search ended after its 1,000 rounds and not on the clock, so it repeats.
 
 ## inventory-optimizer
 
@@ -59,28 +82,51 @@ on reference and amount.
 
 | case | status | planted | precision | recall | lookup precision | lookup recall | matched value | reproduced | seconds |
 |---|---|---|---|---|---|---|---|---|---|
-| ledger-101 | solved | 80 | 0.953 | 1 | 0.056 | 0.312 | 0.9917 | yes | 2.09 |
-| ledger-102 | solved | 76 | 0.987 | 1 | 0.05 | 0.263 | 0.9942 | yes | 2.6 |
-| ledger-103 | solved | 85 | 0.923 | 0.988 | 0.067 | 0.318 | 0.9827 | yes | 2.19 |
-| ledger-104 | solved | 64 | 0.836 | 0.953 | 0.051 | 0.297 | 0.9819 | yes | 2.67 |
-| ledger-105 | solved | 75 | 0.893 | 1 | 0.056 | 0.293 | 0.983 | yes | 2.61 |
-| ledger-106 | solved | 67 | 0.932 | 1 | 0.025 | 0.149 | 0.9843 | yes | 2.86 |
-| ledger-107 | solved | 60 | 0.87 | 1 | 0.043 | 0.283 | 0.988 | yes | 1.8 |
-| ledger-108 | solved | 89 | 0.888 | 0.966 | 0.067 | 0.315 | 0.9858 | yes | 1.92 |
-| ledger-109 | solved | 86 | 0.956 | 1 | 0.068 | 0.279 | 0.99 | yes | 1.74 |
-| ledger-110 | solved | 75 | 0.893 | 1 | 0.046 | 0.253 | 0.9907 | yes | 1.54 |
-| ledger-111 | solved | 68 | 0.825 | 0.971 | 0.048 | 0.294 | 0.9711 | yes | 2.29 |
-| ledger-112 | solved | 81 | 0.931 | 0.988 | 0.072 | 0.358 | 0.9823 | yes | 1.92 |
-| ledger-113 | solved | 74 | 0.869 | 0.986 | 0.041 | 0.23 | 0.9702 | yes | 2.19 |
-| ledger-114 | solved | 79 | 0.874 | 0.962 | 0.075 | 0.354 | 0.9852 | yes | 1.68 |
-| ledger-115 | solved | 81 | 0.953 | 1 | 0.055 | 0.284 | 0.9834 | yes | 1.15 |
-| ledger-116 | solved | 78 | 0.917 | 0.974 | 0.063 | 0.295 | 0.9858 | yes | 0.45 |
-| ledger-117 | solved | 69 | 0.872 | 0.986 | 0.043 | 0.261 | 0.9885 | yes | 0.39 |
-| ledger-118 | solved | 75 | 0.915 | 1 | 0.061 | 0.293 | 0.9938 | yes | 0.35 |
-| ledger-119 | solved | 83 | 0.902 | 1 | 0.051 | 0.253 | 0.9858 | yes | 0.39 |
-| ledger-120 | solved | 78 | 0.872 | 0.949 | 0.053 | 0.269 | 0.9615 | yes | 0.43 |
+| ledger-101 | solved | 80 | 0.988 | 1 | 0.056 | 0.312 | 0.9984 | yes | 0.22 |
+| ledger-102 | solved | 76 | 1 | 1 | 0.05 | 0.263 | 0.9975 | yes | 0.25 |
+| ledger-103 | solved | 85 | 0.944 | 0.988 | 0.067 | 0.318 | 0.9962 | yes | 0.24 |
+| ledger-104 | solved | 64 | 0.926 | 0.984 | 0.051 | 0.297 | 0.9971 | yes | 0.23 |
+| ledger-105 | solved | 75 | 0.938 | 1 | 0.056 | 0.293 | 0.9924 | yes | 0.21 |
+| ledger-106 | solved | 67 | 0.971 | 1 | 0.025 | 0.149 | 0.9984 | yes | 0.24 |
+| ledger-107 | solved | 60 | 0.968 | 1 | 0.043 | 0.283 | 0.9975 | yes | 0.18 |
+| ledger-108 | solved | 89 | 0.937 | 0.989 | 0.067 | 0.315 | 0.997 | yes | 0.21 |
+| ledger-109 | solved | 86 | 0.989 | 1 | 0.068 | 0.279 | 0.9978 | yes | 0.2 |
+| ledger-110 | solved | 75 | 0.962 | 1 | 0.046 | 0.253 | 0.9972 | yes | 0.22 |
+| ledger-111 | solved | 68 | 0.932 | 1 | 0.048 | 0.294 | 0.9983 | yes | 0.23 |
+| ledger-112 | solved | 81 | 1 | 1 | 0.072 | 0.358 | 0.9983 | yes | 0.23 |
+| ledger-113 | solved | 74 | 0.949 | 1 | 0.041 | 0.23 | 0.9984 | yes | 0.22 |
+| ledger-114 | solved | 79 | 0.963 | 1 | 0.075 | 0.354 | 0.9981 | yes | 0.22 |
+| ledger-115 | solved | 81 | 0.976 | 1 | 0.055 | 0.284 | 0.9983 | yes | 0.22 |
+| ledger-116 | solved | 78 | 0.963 | 1 | 0.063 | 0.295 | 0.9986 | yes | 0.18 |
+| ledger-117 | solved | 69 | 0.907 | 0.986 | 0.043 | 0.261 | 0.9971 | yes | 0.19 |
+| ledger-118 | solved | 75 | 0.962 | 1 | 0.061 | 0.293 | 0.9976 | yes | 0.25 |
+| ledger-119 | solved | 83 | 0.943 | 1 | 0.051 | 0.253 | 0.9935 | yes | 0.25 |
+| ledger-120 | solved | 78 | 0.975 | 1 | 0.053 | 0.269 | 0.9982 | yes | 0.24 |
 
-On average 90% of what it reports is a planted error, and it finds 99% of them.
+On average 96% of what it reports is a planted error, and it finds 99.7% of them.
+Most of the rest are questions, such as whether a payment through a processor was
+meant for the invoice with the same sum.
 Generated ledgers test the matching and the arithmetic. They are tidier than
-real ones. The matching rules were written against ten other ledgers from the
+real ones. The matching rules were written against twenty other ledgers from the
 same generator, which scored about the same.
+
+## document-audit and a language model working alone
+
+Claude Haiku 5.5 got every file of a ledger in one prompt with the rules in
+words, and no tools. Both sides had the same five ledgers at each size.
+`tools/compare_with_models.py` repeats it and needs an OpenRouter key.
+
+| invoices | by | answered | precision | recall | seconds each | cost each |
+|---|---|---|---|---|---|---|
+| 80 | `document-audit` | 5 of 5 | 1 | 1 | 0.3 | none |
+| 80 | Claude Haiku 5.5 | 5 of 5 | 1 | 1 | 70 | $0.012 |
+| 400 | `document-audit` | 5 of 5 | 0.97 | 0.997 | 1 | none |
+| 400 | Claude Haiku 5.5 | 0 of 5 | - | - | 207 | $0.039 |
+
+On small ledgers neither made a mistake. Version 1.0.0 of the solver had made a
+few there (precision 0.97, recall 0.99), and its matching rules were improved
+afterwards on other ledgers. At
+400 invoices the model used up its 64,000 tokens of output before it gave an
+answer, so its accuracy at that size is unknown. A larger limit, a larger model,
+or a model that may run code could do better. The solver's findings also quote
+the file and line behind each one, which was not asked of the model.
