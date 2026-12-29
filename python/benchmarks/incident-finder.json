@@ -2,7 +2,7 @@
   "solver": "incident-finder",
   "version": "1.0.0",
   "mycel": "0.1.0",
-  "about": "310 failures caused on purpose in two microservice systems, Sock Shop (ss) and Train Ticket (tt), from RCAEval (Pham et al., 2025). The method was adjusted on a third system, Online Boutique, which is not measured here. Higher is better.",
+  "about": "310 failures caused on purpose in two microservice systems, Sock Shop (ss) and Train Ticket (tt), from RCAEval (Pham et al., 2025). The method was adjusted on a third system, Online Boutique (ob). Its 30 faults in the code are listed because only its traces say which calls failed, and they are left out of the totals. Higher is better.",
   "python": "3.10.12",
   "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
   "quick": false,
@@ -12,7 +12,8 @@
     "first_guess_right": "240 of 310",
     "in_first_three": "268 of 310",
     "highest_peak_right": "149 of 310",
-    "first_right_without_the_start": "239 of 310"
+    "first_right_without_the_start": "239 of 310",
+    "tuning_system_first_right_with_traces_and_without": "30 and 25 of 30"
   },
   "cases": [
     {
@@ -24,8 +25,9 @@
       "in_first_three": 25,
       "highest_peak_right": 24,
       "first_right_without_start": 25,
+      "first_right_without_traces": 25,
       "start_off_minutes": 0.4,
-      "seconds": 26.8
+      "seconds": 23.7
     },
     {
       "case": "re1ss mem",
@@ -36,8 +38,9 @@
       "in_first_three": 25,
       "highest_peak_right": 23,
       "first_right_without_start": 25,
+      "first_right_without_traces": 25,
       "start_off_minutes": 0.4,
-      "seconds": 26.3
+      "seconds": 23.0
     },
     {
       "case": "re1ss disk",
@@ -48,8 +51,9 @@
       "in_first_three": 25,
       "highest_peak_right": 19,
       "first_right_without_start": 24,
+      "first_right_without_traces": 25,
       "start_off_minutes": 0.4,
-      "seconds": 26.4
+      "seconds": 23.4
     },
     {
       "case": "re1ss delay",
@@ -60,8 +64,9 @@
       "in_first_three": 25,
       "highest_peak_right": 25,
       "first_right_without_start": 24,
+      "first_right_without_traces": 23,
       "start_off_minutes": 0.4,
-      "seconds": 25.2
+      "seconds": 23.8
     },
     {
       "case": "re1ss loss",
@@ -72,8 +77,9 @@
       "in_first_three": 25,
       "highest_peak_right": 18,
       "first_right_without_start": 21,
+      "first_right_without_traces": 21,
       "start_off_minutes": 0.4,
-      "seconds": 25.9
+      "seconds": 24.4
     },
     {
       "case": "re1tt cpu",
@@ -84,8 +90,9 @@
       "in_first_three": 25,
       "highest_peak_right": 9,
       "first_right_without_start": 25,
+      "first_right_without_traces": 25,
       "start_off_minutes": 0.3,
-      "seconds": 129.9
+      "seconds": 115.7
     },
     {
       "case": "re1tt mem",
@@ -96,8 +103,9 @@
       "in_first_three": 25,
       "highest_peak_right": 5,
       "first_right_without_start": 25,
+      "first_right_without_traces": 25,
       "start_off_minutes": 0.3,
-      "seconds": 127.3
+      "seconds": 110.4
     },
     {
       "case": "re1tt disk",
@@ -108,8 +116,9 @@
       "in_first_three": 25,
       "highest_peak_right": 0,
       "first_right_without_start": 24,
+      "first_right_without_traces": 25,
       "start_off_minutes": 0.4,
-      "seconds": 109.0
+      "seconds": 94.3
     },
     {
       "case": "re1tt delay",
@@ -120,8 +129,9 @@
       "in_first_three": 24,
       "highest_peak_right": 4,
       "first_right_without_start": 19,
+      "first_right_without_traces": 19,
       "start_off_minutes": 0.3,
-      "seconds": 119.1
+      "seconds": 112.6
     },
     {
       "case": "re1tt loss",
@@ -132,8 +142,9 @@
       "in_first_three": 21,
       "highest_peak_right": 4,
       "first_right_without_start": 15,
+      "first_right_without_traces": 16,
       "start_off_minutes": 0.3,
-      "seconds": 117.6
+      "seconds": 112.0
     },
     {
       "case": "re3ss f1",
@@ -144,8 +155,9 @@
       "in_first_three": 10,
       "highest_peak_right": 7,
       "first_right_without_start": 8,
+      "first_right_without_traces": 8,
       "start_off_minutes": 0.8,
-      "seconds": 88.5
+      "seconds": 97.7
     },
     {
       "case": "re3ss f2",
@@ -156,8 +168,9 @@
       "in_first_three": 3,
       "highest_peak_right": 0,
       "first_right_without_start": 2,
+      "first_right_without_traces": 2,
       "start_off_minutes": 0.8,
-      "seconds": 25.5
+      "seconds": 28.4
     },
     {
       "case": "re3ss f3",
@@ -168,8 +181,9 @@
       "in_first_three": 9,
       "highest_peak_right": 5,
       "first_right_without_start": 2,
+      "first_right_without_traces": 1,
       "start_off_minutes": 1.2,
-      "seconds": 75.7
+      "seconds": 86.0
     },
     {
       "case": "re3ss f4",
@@ -180,8 +194,9 @@
       "in_first_three": 1,
       "highest_peak_right": 3,
       "first_right_without_start": 0,
+      "first_right_without_traces": 0,
       "start_off_minutes": 2.4,
-      "seconds": 50.4
+      "seconds": 57.2
     },
     {
       "case": "re3tt f1",
@@ -192,8 +207,9 @@
       "in_first_three": 0,
       "highest_peak_right": 3,
       "first_right_without_start": 0,
+      "first_right_without_traces": 0,
       "start_off_minutes": 1.5,
-      "seconds": 138.6
+      "seconds": 144.0
     },
     {
       "case": "re3tt f2",
@@ -204,8 +220,9 @@
       "in_first_three": 0,
       "highest_peak_right": 0,
       "first_right_without_start": 0,
+      "first_right_without_traces": 0,
       "start_off_minutes": 1.5,
-      "seconds": 145.4
+      "seconds": 148.1
     },
     {
       "case": "re3tt f3",
@@ -216,8 +233,9 @@
       "in_first_three": 0,
       "highest_peak_right": 0,
       "first_right_without_start": 0,
+      "first_right_without_traces": 0,
       "start_off_minutes": 1.5,
-      "seconds": 265.9
+      "seconds": 245.2
     },
     {
       "case": "re3tt f4",
@@ -228,8 +246,74 @@
       "in_first_three": 0,
       "highest_peak_right": 0,
       "first_right_without_start": 0,
+      "first_right_without_traces": 0,
       "start_off_minutes": 1.0,
-      "seconds": 157.7
+      "seconds": 139.1
+    },
+    {
+      "case": "re3ob f1",
+      "failures": 9,
+      "services": 12,
+      "checked": 9,
+      "first_guess_right": 9,
+      "in_first_three": 9,
+      "highest_peak_right": 2,
+      "first_right_without_start": 9,
+      "first_right_without_traces": 6,
+      "start_off_minutes": 0.8,
+      "seconds": 93.3
+    },
+    {
+      "case": "re3ob f2",
+      "failures": 3,
+      "services": 12,
+      "checked": 3,
+      "first_guess_right": 3,
+      "in_first_three": 3,
+      "highest_peak_right": 1,
+      "first_right_without_start": 3,
+      "first_right_without_traces": 3,
+      "start_off_minutes": 2.8,
+      "seconds": 33.5
+    },
+    {
+      "case": "re3ob f3",
+      "failures": 6,
+      "services": 28,
+      "checked": 6,
+      "first_guess_right": 6,
+      "in_first_three": 6,
+      "highest_peak_right": 3,
+      "first_right_without_start": 6,
+      "first_right_without_traces": 6,
+      "start_off_minutes": 4.8,
+      "seconds": 68.8
+    },
+    {
+      "case": "re3ob f4",
+      "failures": 6,
+      "services": 12,
+      "checked": 6,
+      "first_guess_right": 6,
+      "in_first_three": 6,
+      "highest_peak_right": 3,
+      "first_right_without_start": 5,
+      "first_right_without_traces": 4,
+      "start_off_minutes": 4.8,
+      "seconds": 69.9
+    },
+    {
+      "case": "re3ob f5",
+      "failures": 6,
+      "services": 12,
+      "checked": 6,
+      "first_guess_right": 6,
+      "in_first_three": 6,
+      "highest_peak_right": 3,
+      "first_right_without_start": 6,
+      "first_right_without_traces": 6,
+      "start_off_minutes": 2.0,
+      "seconds": 65.2
     }
   ]
 }

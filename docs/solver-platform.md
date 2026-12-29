@@ -11,7 +11,7 @@ way they are. [solver-progress.md](solver-progress.md) says what is done.
 |---|---|---|
 | a definition of a problem, a solution and a check | objectives were text, and results were text | `Problem`, `Candidate`, `Check`, `Finding` and `Result` in `python/src/mycel/core.py` |
 | solvers | none | twelve, as folders with a manifest, and flows that join them |
-| optimization engines | none | one linear model that runs on HiGHS or CP-SAT (`compute.py`), CP-SAT directly for projects and timetables, and PyVRP for routes |
+| optimization engines | none | one linear model that runs on HiGHS or CP-SAT (`compute.py`), CP-SAT directly for projects and timetables, annealing in plain Python for large timetables, and PyVRP for routes |
 | verification without a language model | a model reviewed another model's work | a separate `check` step that reads only the input files and the solution |
 | reproducible runs | event history of an objective | saved runs with input hashes, versions and seed, plus `verify` and `replay` |
 | benchmarks | tests only | `mycel benchmark`, against published values or a held-out period |
@@ -60,6 +60,9 @@ machine solves there, in the same sandbox, under the grant its runner checks.
 | `GET /api/solvers/{name}/example` | a solver's example problem and files |
 | `PUT /api/flows/{name}` | saves a solver made of other solvers, or changes it |
 | `DELETE /api/flows/{name}` | removes it |
+| `PUT /api/solvers/{name}` | saves a solver with its code, or changes it |
+| `GET /api/solvers/{name}/source` | gives that code back |
+| `DELETE /api/solvers/{name}` | removes it |
 
 Over MCP the same things are `mycel_list_solvers`, `mycel_solve` and
 `mycel_solve_result`. Partner organizations do not get them.
@@ -99,6 +102,11 @@ having to trust new code. A flow cannot contain a flow, so none can contain itse
 A review is tied to the content of the files. A new version of a reviewed solver
 counts as unreviewed until somebody reads it.
 
+A solver written in the web app is code, so only the operator can save one, and
+agents cannot. The server loads and lists all solvers inside the sandbox. A solver
+that does not load, or that keeps the others from being listed, never takes
+the place of the one it was meant to replace.
+
 No plugin framework. A solver is a folder, and `MYCEL_SOLVERS` points to more
 of them.
 
@@ -107,6 +115,7 @@ of them.
 - How should solvers written by others be trusted? Loading one runs its code.
   `mycel install` pins a commit and a hash, and the list of reviewed solvers says
   who read which version. It is as good as its reviewers, and nobody is on it yet.
+  A signature says who published the files. Whether their code is safe is left open.
   The server runs solvers in
   its sandbox, and the command line does not.
 - How long should solves be kept? A person can delete one, and nothing removes

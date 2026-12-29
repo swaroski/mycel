@@ -14,11 +14,11 @@ Twelve are included:
 | `workforce-scheduler` | builds rosters within working-time rules, or says which rule makes them impossible | integer programming (HiGHS, and OR-Tools CP-SAT if installed) |
 | `vehicle-router` | plans which vehicle visits which stop, within capacities, delivery windows and shifts | genetic search (PyVRP) |
 | `project-planner` | schedules tasks around shared crews, a deadline and a budget, chooses between quotes, and simulates delays | constraint programming (OR-Tools CP-SAT) |
-| `timetable-planner` | builds a school's week for classes, teachers and rooms | constraint programming (OR-Tools CP-SAT) |
+| `timetable-planner` | builds a school's week for classes, teachers and rooms | constraint programming (OR-Tools CP-SAT) and simulated annealing |
 | `data-quality` | finds spoiled cells, gaps, duplicates and drift in a CSV file, and proposes repairs that can be undone | rules learned from the table |
 | `energy-saver` | finds hours of unusual use in meter readings, compares tariffs and picks savings measures within a budget | least squares, and trying every combination |
 | `site-planner` | chooses which sites to open so that people have the shortest way, within a budget or a number of sites | local search, a bound from Lagrangian relaxation, and integer programming (HiGHS) |
-| `incident-finder` | ranks the services of a software system by how much their measurements and logs changed when an incident began | robust statistics, and the list of who calls whom |
+| `incident-finder` | ranks the services of a software system by how much their measurements, logs and traces changed when an incident began | robust statistics, and the list of who calls whom |
 | `experiment-analyst` | compares the groups of an experiment, corrects for the number of comparisons and pools the result with earlier studies | Welch intervals, permutation tests, Holm's correction and random-effects pooling |
 | `spending-review` | goes through contracts and projects for overruns, delays, split purchases, repeats and single bids, and words each as a question | rules in exact decimal arithmetic |
 
@@ -112,7 +112,7 @@ $ mycel benchmark timetable-planner      # about 5 minutes, downloads 7 public i
 $ mycel benchmark data-quality           # about a minute, downloads 40 MB of public tables
 $ mycel benchmark energy-saver           # about a minute, downloads 90 MB of meter readings
 $ mycel benchmark site-planner           # about 2 minutes, downloads 20 public instances
-$ mycel benchmark incident-finder        # about 10 minutes and 4 GB of memory, downloads 130 MB
+$ mycel benchmark incident-finder        # about 12 minutes and 4 GB of memory, downloads 270 MB
 $ mycel benchmark experiment-analyst     # about a minute, downloads 5 public datasets
 $ mycel benchmark spending-review        # under a minute, downloads 5 years of city contracts
 ```
@@ -176,6 +176,12 @@ A solver runs with your permissions when you use it from the command line, so
 read it first. `install` shows the exact commit and asks before it adds
 anything. If a file changes afterwards, the solver no longer loads. Anyone can
 publish under the topic.
+
+`install` also says who signed the solver, or that nobody did. It checks
+the signature against the SSH keys that GitHub lists for that person, and
+refuses one that does not hold. A signed solver is only replaced by one from the
+same signer. To take another, uninstall yours first. Somebody who has taken over a
+GitHub account can add a key to it, and a signature does not protect against that.
 
 `src/mycel/reviewed.json` lists the solvers that somebody has read, with the hash
 of what they read. `mycel install <name>` finds a listed solver without its

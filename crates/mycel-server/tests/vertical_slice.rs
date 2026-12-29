@@ -548,6 +548,17 @@ async fn agents(state: &Arc<mycel_server::state::AppState>) -> Value {
 }
 
 #[tokio::test]
+async fn one_agent_can_be_given_the_whole_objective() {
+    let state = build_app(open_db(":memory:").unwrap(), Arc::new(EchoProvider)).await.unwrap();
+    let request = mycel_server::orchestrate::ObjectiveRequest { objective: "list files; count lines; show the date".into(), one_agent: true, ..Default::default() };
+    let ws = mycel_server::orchestrate::submit_in(&state, None, request).await.unwrap();
+    let events = wait_for_terminal_event(&state, &ws).await;
+    assert_eq!(kinds(&events).last(), Some(&"objective.completed"), "{:?}", events.last());
+    assert_eq!(of_kind(&events, "agent.spawned").len(), 2);
+    assert_eq!(of_kind(&events, "objective.decomposed")[0]["tasks"], serde_json::json!(["list files; count lines; show the date"]));
+}
+
+#[tokio::test]
 async fn several_workers_share_one_objective_each_under_its_own_grant() {
     let state = build_app(open_db(":memory:").unwrap(), Arc::new(EchoProvider)).await.unwrap();
     let ws = mycel_server::orchestrate::submit(&state, "list files; count lines; show the date".into(), false, false, false).await.unwrap();

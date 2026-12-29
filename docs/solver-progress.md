@@ -20,8 +20,11 @@ Last updated 2026-12-29.
 - [x] The Solve page: choose a solver, load its example or your own files, follow
   the run, read the answer, compare two runs, check or solve again, save, delete
 - [x] Flows that join solvers, with a visual builder on the Solve page
+- [x] Writing a new solver in the web app: its tables and limits as fields, its code,
+  and an example to try it on. The code only ever runs in the sandbox.
 - [x] Installing solvers from GitHub, pinned to a commit and a hash, with a list of
   reviewed ones and `mycel review` to add to it
+- [x] Signatures on published solvers, checked against the SSH keys GitHub lists
 - [x] Solving on an agent's own runner machine
 - [x] A trial with a real model, Claude Haiku 5.5. Seven agent jobs on the first
   four examples each picked the right solver. Six finished, and passed on the
@@ -33,11 +36,19 @@ Last updated 2026-12-29.
   with the solver's. The reviewing agent rejected the eighth, a correct one, and
   accepted it on a second try. One agent worked its incident out by hand and named
   the right service.
+- [x] Three small cases of every other solver given to Claude Haiku 5.5 alone. It did as
+  well as eight of the eleven solvers, and was never ahead where both kept the rules.
+- [x] The same jobs given to one agent and to several. One agent was cheaper and faster
+  on jobs of under half a minute, and splitting did not make the answers better.
 - [x] A CI workflow for Rust, Python and the web app. It has not run on GitHub
   yet.
 
 ## Known weaknesses
 
+- On small cases a language model alone does as well as most of the solvers. What
+  they add there is speed, no cost per run, and an answer that was checked.
+- Stock levels are set from one year of sales. In 2 of 30 invented cases
+  the levels met only 92% and 94% of later demand, where 95% was asked for.
 - The inventory solver missed its 95% target in the Christmas quarter of 2011,
   reaching 82.5%. The textbook method reached 83.8% at a slightly lower cost.
 - Inventory costs, stock and lead times in the example are invented, so its cost
@@ -53,16 +64,17 @@ Last updated 2026-12-29.
   processor, the audit matches it by its sum and asks a person to confirm.
 - Poor scans at 120 dpi are misread often: the invoice number was right on 17 of
   40 pages, and the total on 34. Findings that rest on a scan are never certain.
-- The timetable solver is far from the best known penalty on large university
-  instances after 45 seconds.
+- The timetable solver ends above the best known penalty on 4 of 7 university
+  instances after 45 seconds, at 258 in all against 184.
 - `data-quality` was adjusted on the tables it is measured on. It takes the
   majority to be right, which failed for one in six repairs where websites
   disagree about flight times.
 - `energy-saver` takes the savings of a measure as given, and waste that lasts
   for weeks starts to look normal to it.
 - `incident-finder` names the faulty service first in 11 of 60 faults in the code,
-  fewer than looking for the highest peak does. It reads no traces or cloud bills
-  and changes no code.
+  fewer than looking for the highest peak does. Traces with a status for each call
+  help, but no public failures were left to measure that on fairly. It reads no
+  cloud bills and changes no code.
 - `experiment-analyst` covers the statistics. Searching the literature and
   proposing hypotheses are left to agents, and it checks neither.
 - `spending-review` finds what its rules describe. How many of its questions a
@@ -75,8 +87,4 @@ Last updated 2026-12-29.
 
 ## Not built
 
-- [ ] Signatures on published solvers
-- [ ] Writing a new solver's code in the visual builder. It joins existing ones.
-- [ ] An experiment comparing one agent with several
-- [ ] A comparison with a language model alone for the other eleven solvers
 - [ ] Engines beyond HiGHS, CP-SAT and PyVRP

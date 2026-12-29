@@ -105,9 +105,9 @@ again each time its chain is verified.
 | `mycel-learning` | live | 6 | evaluator-gated promotion pipeline, rollback on regression |
 | `mycel-examples` | live | 1 | reference swarm scenario wiring every crate into one flow |
 | `mycel-trading` | live | 1 | trading swarm scenario, a second consumer of the platform |
-| `mycel-server` | live | 73 | the crates above as one process: swarm runs, per-call grant checks, sandboxed tools, connected services, partner organizations, web workspace |
+| `mycel-server` | live | 76 | the crates above as one process: swarm runs, per-call grant checks, sandboxed tools, connected services, partner organizations, web workspace |
 
-`cargo test --workspace` runs 184 tests. Two more need the internet and six need a Python with the solvers, named in `MYCEL_TEST_PYTHON`. Both kinds run with `cargo test --workspace -- --include-ignored`.
+`cargo test --workspace` runs 186 tests. Two more need the internet and seven need a Python with the solvers, named in `MYCEL_TEST_PYTHON`. Both kinds run with `cargo test --workspace -- --include-ignored`.
 
 ### §04 roadmap
 
@@ -405,7 +405,7 @@ the input files again. They use no language model.
 | `workforce-scheduler` | 7 public nurse rostering instances | keeps every rule in all 7 and equals the best published value in 3. The other 4 ended 0.2% to 17% above it after 50 seconds each. |
 | `vehicle-router` | 7 public vehicle routing instances | passes every check in all 7. Costs average 0.24% above the best published ones, equal the best in 1, and are 0.56% above it at worst. |
 | `project-planner` | 16 public project scheduling instances of 90 tasks | passes every check in all 16, and finishes as early as the best known plan in 13. The other 3 are 1% to 6% later. |
-| `timetable-planner` | 7 public university timetables | keeps every rule in all 7 and reaches the best known penalty in 2. The penalties add up to 472 after 45 seconds each, against 184 for the best known. |
+| `timetable-planner` | 7 public university timetables | keeps every rule in all 7 and reaches the best known penalty in 3. The penalties add up to 258 after 45 seconds each, against 184 for the best known. |
 | `data-quality` | 6 public tables with known corrections | 85% to 100% of its repairs are right in 5 tables. In the sixth none matches the corrected version, which is damaged itself. |
 | `energy-saver` | a year of readings from 20 real buildings | predicts an hour with a median error of 15.5%, against 21.1% for the average of that hour, and finds 178 of 200 faults added to the readings |
 | `site-planner` | 20 public location problems of 100 to 900 places | reaches the proven best total in all 20, at up to 30 seconds each |
@@ -422,7 +422,7 @@ $ cd .. && MYCEL_PYTHON=$PWD/python/.venv/bin/python cargo run -p mycel-server
 With `MYCEL_PYTHON` set, the Solve page in the web app runs any of them on your
 files, or on its example. It shows the answer with its checks, and can check it
 again, solve it again or save it with its inputs. The flow builder on the same page joins solvers, so
-that one takes the table another made. Agents can solve the files in their own directory, on their
+that one takes the table another made, and an editor lets you write a new one. Agents can solve the files in their own directory, on their
 own machine if they have one. Each solve runs in the same sandbox as their terminal, without a network, and
 goes through the same grant, policy and audit steps.
 

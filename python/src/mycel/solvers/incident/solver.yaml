@@ -1,10 +1,10 @@
 name: incident-finder
 version: 1.0.0
 mycel: ">=0.1.0"
-summary: Compares the measurements and logs of every service before and after an incident began, and ranks the services by how likely each is to be where it started.
+summary: Compares the measurements, logs and traces of every service before and after an incident began, and ranks the services by how likely each is to be where it started.
 entry: solver:IncidentFinder
 problem_types: [root_cause_analysis, incident_diagnosis, log_analysis]
-keywords: [incident, outage, failure, root cause, logs, metrics, latency, cpu, memory, crash, microservice, server, slow, monitoring, debug]
+keywords: [incident, traces, spans, outage, failure, root cause, logs, metrics, latency, cpu, memory, crash, microservice, server, slow, monitoring, debug]
 objective: Find the service in which a failure began
 datasets:
   metrics:
@@ -18,6 +18,11 @@ datasets:
     required: false
     description: Which service calls which. A fault in a called service then counts less against its callers.
     columns: [caller, callee]
+  traces:
+    required: false
+    description: One row per span, as tracing tools export them. `status` is an HTTP or gRPC code, or OK or ERROR, and it is what this file is read for. `parent` is the span that made the call.
+    columns: [time, service, operation, span]
+    optional_columns: [parent, status]
 constraints: {}
 outputs:
   suspects:
@@ -28,14 +33,16 @@ skills: [tables.read]
 verification:
   - The middle value of every signal shown, before and after the start, computed again from the file
   - Every log line shown counted again before and after the start
+  - Failed calls in the traces counted again, and the service that answers them looked up again
   - The score of every service computed again, and the order of the suspects with it
   - The same comparison made inside the quiet time, to see how much the signals move without an incident
 metrics: [suspects, lead, start_given]
 resources: { memory_mb: 4096, seconds: 60 }
 permissions: { network: false, write_files: false }
-agent_brief: Export the measurements in long form and keep service names the same in all three files. Give `started` if you know it. The first suspect is where to look first. Say so, and confirm it in the code or the configuration before you change anything.
+agent_brief: Export the measurements in long form and keep service names the same in all files. Send traces when you have them with a status, because a fault in the code often shows nowhere else. Give `started` if you know it. The first suspect is where to look first. Say so, and confirm it in the code or the configuration before you change anything.
 limitations:
   - It finds what changed most, and where. That is evidence, and the cause still has to be confirmed.
-  - A service with no measurements of its own cannot be a suspect, except through its log.
+  - A service with no measurements of its own cannot be a suspect, except through its log or the traces.
+  - A fault in the code that returns wrong data without an error is mostly missed. The services that use the data are named in its place.
   - Two unrelated incidents in one file are treated as one.
   - A fault that was there from the first row cannot be seen.

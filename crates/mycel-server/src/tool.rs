@@ -238,7 +238,7 @@ impl Tool for Shell {
         "a terminal in the agent's own sandboxed directory"
     }
     fn usage(&self) -> String {
-        "a single shell command, which runs in your own sandboxed directory (files you write stay there, there is no network)".into()
+        "a shell command, or a script of several lines in a ```sh fence, which runs in your own sandboxed directory (files you write stay there, there is no network)".into()
     }
     fn providers(&self) -> &'static [&'static str] {
         &["executor-primary", "executor-backup"]

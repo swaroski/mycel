@@ -311,6 +311,62 @@ async fn an_agent_with_its_own_machine_solves_there() {
 
 #[tokio::test]
 #[ignore = "needs MYCEL_TEST_PYTHON"]
+async fn a_solver_can_be_written_solved_changed_and_removed() {
+    let state = server("").await;
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let base = format!("http://{}", listener.local_addr().unwrap());
+    let app = routes::router(state.clone());
+    tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+    let http = reqwest::Client::new();
+    let save = async |name: &str, body: &Value| {
+        let answer = http.put(format!("{base}/api/solvers/{name}")).json(body).send().await.unwrap();
+        (answer.status().as_u16(), answer.text().await.unwrap())
+    };
+    let get = async |path: &str| http.get(format!("{base}/api/solvers/{path}")).send().await.unwrap().json::<Value>().await.unwrap();
+    let listed = |state: &AppState| state.solvers.as_ref().unwrap().list().into_iter().find(|s| s["name"] == "my-solver");
+    // The solver the editor in the web app starts with.
+    let template: Value = serde_json::from_str(include_str!("../../../web/src/app/solver.template.json")).unwrap();
+    assert_eq!(save("my-solver", &template).await, (204, String::new()));
+    assert!(listed(&state).unwrap()["missing"].is_null());
+    let source = get("my-solver/source").await;
+    assert_eq!(source["files"], template["files"]);
+
+    let example = get("my-solver/example").await;
+    let answer: Value = http.post(format!("{base}/api/solves")).json(&example).send().await.unwrap().json().await.unwrap();
+    let done = finished(&state, answer["id"].as_str().unwrap()).await;
+    assert_eq!((done["status"].as_str(), done["result"]["metrics"]["value"].as_f64()), (Some("solved"), Some(155.0)), "{done}");
+
+    // Its code runs in the sandbox while it is loaded and listed: it sees neither the home folder nor the network, and changes nothing outside.
+    let mark = std::env::temp_dir().join(format!("mycel-mark-{}", uuid::Uuid::now_v7()));
+    let mut nosy = source.clone();
+    let code = nosy["files"]["solver.py"].as_str().unwrap();
+    let home = std::env::var("HOME").unwrap();
+    let probing = format!("import os, socket\nopen({:?}, 'w').write('x')\nassert not os.path.exists({:?})\ntry:\n    socket.create_connection(('1.1.1.1', 53), 1)\nexcept OSError:\n    pass\nelse:\n    raise RuntimeError('there is a network')\n{code}", mark.display().to_string(), format!("{home}/.bashrc"));
+    nosy["files"]["solver.py"] = probing.into();
+    assert_eq!(save("my-solver", &nosy).await, (204, String::new()));
+    assert!(!mark.exists());
+
+    // What does not load, ends the listing, never ends, or takes another name leaves the saved one as it was.
+    for (code, why) in [("def (", "line 1"), ("raise RuntimeError('no luck')\nclass Picker: pass", "no luck"), ("import os\nos._exit(0)\nclass Picker: pass", "")] {
+        let mut broken = source.clone();
+        broken["files"]["solver.py"] = code.into();
+        let (status, said) = save("my-solver", &broken).await;
+        assert!(status == 400 && said.contains(why), "{status} {said}");
+    }
+    let mut taken = source.clone();
+    taken["manifest"]["name"] = "site-planner".into();
+    assert!(save("site-planner", &taken).await.1.contains("another solver"));
+    assert_eq!((save("other", &source).await.0, save("..%2Fx", &source).await.0), (400, 400));
+    assert_eq!(get("my-solver/source").await["files"], nosy["files"]);
+    assert!(state.solvers.as_ref().unwrap().list().len() == 13 && listed(&state).unwrap()["missing"].is_null());
+
+    let remove = async |name: &str| http.delete(format!("{base}/api/solvers/{name}")).send().await.unwrap().status().as_u16();
+    assert_eq!((remove("site-planner").await, remove("my-solver").await, remove("my-solver").await), (400, 204, 400));
+    assert!(listed(&state).is_none() && state.solvers.as_ref().unwrap().list().len() == 12);
+}
+
+#[tokio::test]
+#[ignore = "needs MYCEL_TEST_PYTHON"]
 async fn a_flow_can_be_saved_solved_changed_and_removed() {
     let state = server("").await;
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();

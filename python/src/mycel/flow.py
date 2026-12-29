@@ -15,6 +15,7 @@ import yaml
 from pydantic import Field, ValidationError, field_validator
 
 from .core import Candidate, Check, Constraint, DatasetSpec, Finding, Infeasible, Manifest, NeedsInput, Problem, Solver, Strict, TooLarge, _explain, raw_manifest, read_manifest, solver_folders
+from .written import free
 
 NAME = r"^[a-z][a-z0-9]{0,20}$"
 
@@ -123,11 +124,7 @@ def save(raw: dict[str, Any], into: Path) -> Path:
     manifest(d)
     folder = into / d.name
     into.mkdir(parents=True, exist_ok=True)
-    for other in solver_folders():
-        # The sandbox shows one folder under two paths, so the folders are compared and not their names.
-        itself = other.name == d.name and other.parent.samefile(into)
-        if not itself and raw_manifest(other).get("name") == d.name:
-            raise ValueError(f"{d.name} is the name of another solver")
+    free(d.name, into, True)
     folder.mkdir(exist_ok=True)
     part = folder / ".solver.part"
     part.write_text(json.dumps(d.model_dump(), indent=2) + "\n", "utf-8")

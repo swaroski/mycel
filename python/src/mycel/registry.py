@@ -10,6 +10,7 @@ import io
 import json
 import re
 import shutil
+import subprocess
 import tarfile
 import tempfile
 import urllib.parse
@@ -20,7 +21,7 @@ from typing import Any
 from pydantic import Field
 
 from . import __version__
-from .core import BUILTIN, Manifest, Strict, installed_root, read_manifest, tree_digest, _version
+from .core import BUILTIN, Manifest, Strict, digest, file_digest, installed_root, read_manifest, _version, tree_digest
 
 TOPIC = "mycel-solver"
 REVIEWED = Path(__file__).with_name("reviewed.json")
@@ -101,6 +102,65 @@ def review(source: str, into: Path, get=_get) -> tuple[dict[str, Any], list[str]
     return {"name": m.name, "version": m.version, "source": origin["source"], "commit": origin["commit"], "sha256": tree_digest(folder), "reviewer": "", "reviewed_on": "", "notes": ""}, to_read(folder)
 
 
+SIGNATURE, _SPACE = "solver.sig", "mycel-solver"
+_COMPILED = (".pyc", ".pyo", ".so", ".pyd")
+_PERSON = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})")
+_KEY = re.compile(r"(?:ssh|ecdsa|sk-ssh|sk-ecdsa)[\w@.-]* [A-Za-z0-9+/=]+")
+
+
+def _signed_text(folder: Path) -> tuple[bytes, list[str]]:
+    """What a signature covers: the name, the version and every file that an install would fetch."""
+    m = read_manifest(folder)
+    files = {p.relative_to(folder).as_posix(): p for p in sorted(folder.rglob("*")) if p.is_file() and "__pycache__" not in p.parts and p.suffix not in _COMPILED}
+    files.pop(SIGNATURE, None)
+    return json.dumps({"name": m.name, "version": m.version, "sha256": digest({n: file_digest(p) for n, p in files.items()})}).encode(), list(files)
+
+
+def _ssh(*args: str, text: bytes) -> subprocess.CompletedProcess[bytes]:
+    try:
+        return subprocess.run(["ssh-keygen", *args], input=text, capture_output=True, timeout=120)
+    except FileNotFoundError:
+        raise ValueError("signatures need ssh-keygen, which comes with OpenSSH") from None
+
+
+def sign(folder: Path, signer: str, key: Path) -> list[str]:
+    """Signs a solver with an SSH key that GitHub lists for `signer`, and returns the files it covers."""
+    if not _PERSON.fullmatch(signer):
+        raise ValueError(f"{signer!r} is not a GitHub name")
+    text, files = _signed_text(folder)
+    done = _ssh("-Y", "sign", "-q", "-f", str(key), "-n", _SPACE, text=text)
+    if done.returncode:
+        raise ValueError(f"ssh-keygen could not sign with {key}: {done.stderr.decode(errors='replace').strip()}")
+    (folder / SIGNATURE).write_text(json.dumps({"signer": signer, "signature": done.stdout.decode()}, indent=2) + "\n", "utf-8")
+    return files
+
+
+def signer(folder: Path, get=_get) -> str:
+    """Who signed these files, by the keys GitHub lists for them, or "" when
+    nobody did. A signature that does not hold is an error: someone changed
+    the files, or was not who they say."""
+    path = folder / SIGNATURE
+    if not path.is_file():
+        return ""
+    try:
+        said = json.loads(path.read_text("utf-8"))
+        name, signature = said["signer"], said["signature"]
+        if not _PERSON.fullmatch(name) or not isinstance(signature, str):
+            raise ValueError
+    except (ValueError, KeyError, TypeError):
+        raise ValueError(f"{SIGNATURE} cannot be read") from None
+    lines = (" ".join(k.split()[:2]) for k in get(f"https://github.com/{name}.keys").decode("utf-8", "replace").splitlines())
+    keys = [k for k in lines if _KEY.fullmatch(k)]
+    if not keys:
+        raise ValueError(f"it says {name} signed it, and GitHub lists no keys for {name}")
+    with tempfile.TemporaryDirectory() as scratch:
+        (known := Path(scratch) / "keys").write_text("".join(f"{name} {k}\n" for k in keys), "utf-8")
+        (proof := Path(scratch) / "proof").write_text(signature, "utf-8")
+        if _ssh("-Y", "verify", "-f", str(known), "-I", name, "-n", _SPACE, "-s", str(proof), text=_signed_text(folder)[0]).returncode:
+            raise ValueError(f"its signature does not hold. The files are not the ones {name} signed, or the key is not one GitHub lists for {name}")
+    return name
+
+
 def online(words: list[str], get=_get) -> list[dict[str, Any]]:
     """Public repositories that say they hold a solver."""
     query = urllib.parse.quote(" ".join([*words, f"topic:{TOPIC}"]))
@@ -126,7 +186,7 @@ def fetch(source: str, into: Path, get=_get) -> tuple[Path, dict[str, str]]:
             inside = PurePosixPath(*PurePosixPath(member.name).parts[1:])
             # Only plain files: a link could point outside the folder.
             # Compiled code is left out: Python would run it in place of the source that people read.
-            if not member.isfile() or ".." in inside.parts or inside.is_absolute() or not inside.is_relative_to(wanted) or "__pycache__" in inside.parts or inside.suffix in (".pyc", ".pyo", ".so", ".pyd"):
+            if not member.isfile() or ".." in inside.parts or inside.is_absolute() or not inside.is_relative_to(wanted) or "__pycache__" in inside.parts or inside.suffix in _COMPILED:
                 continue
             size += member.size
             if size > MAX_BYTES:
@@ -158,13 +218,18 @@ def install(source: str, agree, get=_get) -> tuple[Manifest, dict[str, str]] | N
         if _version(manifest.mycel) > _version(__version__):
             raise ValueError(f"{manifest.name} needs mycel {manifest.mycel}, and this is {__version__}")
         origin["sha256"] = tree_digest(folder)
+        origin["signer"] = signer(folder, get)
+        record = root / f"{manifest.name}.json"
+        before = json.loads(record.read_text("utf-8")).get("signer", "") if record.is_file() else ""
+        if before and origin["signer"] != before:
+            raise ValueError(f"{before} signed the version of {manifest.name} you have, and this one is {'signed by ' + origin['signer'] if origin['signer'] else 'not signed'}. If that is right, uninstall yours first")
         if not agree(manifest, origin, sorted(str(p.relative_to(folder)) for p in folder.rglob("*") if p.is_file())):
             return None
         target, old = root / manifest.name, Path(scratch) / "old"
         if target.exists():
             target.rename(old)
         folder.rename(target)
-        (root / f"{manifest.name}.json").write_text(json.dumps(origin, indent=2) + "\n", "utf-8")
+        record.write_text(json.dumps(origin, indent=2) + "\n", "utf-8")
     return manifest, origin
 
 

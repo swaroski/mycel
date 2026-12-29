@@ -58,6 +58,42 @@ def _crash_weight(text: str, before: int, after: int) -> float:
     return grown * (1 if any(w in low for w in _CALLS) else 2)
 
 
+def _is_failure(raw: str) -> bool:
+    raw = raw.upper().replace("STATUS_CODE_", "")
+    if raw.replace(".", "", 1).isdigit():
+        return 0 < int(float(raw)) < 100 or int(float(raw)) >= 400
+    return raw in ("ERROR", "FAILED", "FAILURE") or raw.startswith("-")
+
+
+def _failures(path: str, start: float, known: set[str]) -> dict[tuple[str, str], tuple[str, list[int]]]:
+    """Kinds of calls that fail more since the start: who answers them, and failures and calls before and after."""
+    rows = list(_rows(path))
+    known = known | {r["service"] for r in rows}
+    came_up, answered = set(), defaultdict(list)
+    for r in rows:
+        if r.get("parent"):
+            answered[r["parent"]].append(r["service"])
+            if _is_failure(r.get("status", "")):
+                came_up.add(r["parent"])
+    kinds, who = defaultdict(lambda: [0, 0, 0, 0]), defaultdict(list)
+    for r in rows:
+        kind, side = (r["service"], r["operation"]), 2 if _seconds(r["time"]) >= start else 0
+        kinds[kind][side + 1] += 1
+        if _is_failure(r.get("status", "")) and r["span"] not in came_up:
+            kinds[kind][side] += 1
+        who[kind] += [s for s in answered.get(r["span"], []) if s != r["service"]]
+    out = {}
+    for (service, operation), n in kinds.items():
+        if n[1] < 5 or n[2] < 5 or (1 + n[2]) / (1 + n[0] * n[3] / n[1]) <= math.e:
+            continue
+        letters = "".join(c for c in operation.lower() if c.isascii() and c.isalnum())
+        told = [(-len(p), p, k) for k in known if k != service and len(p := "".join(c for c in k.lower() if c.isascii() and c.isalnum())) > 3 and p in letters]
+        seen = who[service, operation]
+        name = min(set(seen), key=lambda s: (-seen.count(s), s)) if seen else min(told)[2] if told else service
+        out[service, operation] = name, n
+    return out
+
+
 def _tenths(values: list[float]) -> tuple[float, float]:
     cuts = statistics.quantiles(values, n=10, method="inclusive")
     return cuts[0], cuts[-1]
@@ -107,6 +143,14 @@ def check(problem: Problem, solution: dict[str, Any]) -> list[Check]:
             crash[service] = max(crash[service], weight)
     for service, weight in crash.items():
         scores[service] += weight
+    failures = _failures(problem.datasets["traces"], start, set(scores) | {s for s, _ in counts}) if "traces" in problem.datasets else {}
+    extra: dict[str, list[float]] = defaultdict(lambda: [0.0, 0.0])
+    for name, (b, b_of, a, a_of) in failures.values():
+        extra[name][0] += a
+        extra[name][1] += b * a_of / b_of
+    more = sum(a - b for a, b in extra.values())
+    for name, (a, b) in extra.items():
+        scores[name] += 2 * math.log((1 + a) / (1 + b)) * (a - b) / more
     alone = dict(scores)
     if "calls" in problem.datasets:
         called = defaultdict(set)
@@ -130,6 +174,15 @@ def check(problem: Problem, solution: dict[str, Any]) -> list[Check]:
     elif said:
         checks.append(_check("log lines", ["there is no log to take these lines from"], "", "evidence"))
 
+    if "traces" in problem.datasets or any(s.get("failing") for s in solution["suspects"]):
+        broken = []
+        for s in solution["suspects"]:
+            f = s.get("failing")
+            true = failures.get((f["caller"], f["operation"])) if f else None
+            if bool(f) != (s["service"] in extra) or f and true != (s["service"], [f["before"], f["before_of"], f["after"], f["after_of"]]):
+                broken.append(f"the failed calls to {s['service']} were counted wrongly")
+        checks.append(_check("failed calls", broken, f"{len(failures)} kinds of call fail more often since the start, counted again", "evidence"))
+
     right = sorted(scores, key=lambda s: (-scores[s], s))
     broken = [f"{s['service']} scores {scores.get(s['service'], 0):.3f}, not {s['score']}" for s in solution["suspects"] if abs(scores.get(s["service"], -1e9) - s["score"]) > 1e-3]
     if solution["services"] != len(right) or len({s["service"] for s in solution["suspects"]}) != min(len(right), _SHOWN):
@@ -150,6 +203,6 @@ def check(problem: Problem, solution: dict[str, Any]) -> list[Check]:
     lead = max((abs(b - a) / u for (s, m), (a, b, u) in changes.items() if s == top and not _demand(m)), default=0.0)
     if calm:
         usual = sorted(calm)[int(0.95 * (len(calm) - 1))]
-        ok = lead > usual or crash.get(top, 0) > 0
+        ok = lead > usual or crash.get(top, 0) > 0 or top in extra
         checks.append(_check("quiet time", [] if ok else [f"signals move as much without an incident ({usual:.3g} times their range, against {lead:.3g})"], f"the leading signal of {top} moved {lead:.3g} times its usual range, and 95% of all signals moved less than {usual:.3g} in the quiet time", "backtest", required=False))
     return checks

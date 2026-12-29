@@ -319,26 +319,27 @@ def catalogue() -> list[Manifest]:
     return [manifest for _, manifest, wrong in _read() if not wrong]
 
 
-def listing() -> list[dict[str, Any]]:
-    """Every solver as a program needs it: the manifest, the parameters as JSON
-    schema, the example problem, and what is missing if it cannot run here."""
-    out = []
-    for folder, manifest, wrong in _read():
-        row = {**manifest.model_dump(), "parameters": {}, "missing": wrong, "example": None}
-        if wrong:
-            out.append(row)
-            continue
-        try:
-            row["parameters"] = Solver.load(manifest.name).Params.model_json_schema().get("properties", {})
-        except Exception as e:  # noqa: BLE001  one broken solver must not hide the others
-            row["missing"] = str(e)
+def described(folder: Path, manifest: Manifest, wrong: str | None = None) -> dict[str, Any]:
+    """A solver as a program needs it: the manifest, the parameters as JSON schema, the
+    example problem, and what is missing if it cannot run here. Runs the solver's code."""
+    row = {**manifest.model_dump(), "parameters": {}, "missing": wrong, "example": None}
+    if wrong:
+        return row
+    try:
+        row["parameters"] = Solver.load(str(folder)).Params.model_json_schema().get("properties", {})
         example = folder / "example" / "problem.yaml"
         if example.is_file():
             problem = Problem.from_file(example)
             files = {r: str(Path(p).resolve().relative_to(example.parent.resolve())) for r, p in problem.datasets.items()}
             row["example"] = {"folder": str(example.parent.resolve()), "problem": {**problem.model_dump(), "datasets": files}}
-        out.append(row)
-    return out
+    except (Exception, SystemExit) as e:  # noqa: BLE001  one broken solver must not hide the others
+        row["missing"] = str(e) or type(e).__name__
+    return row
+
+
+def listing() -> list[dict[str, Any]]:
+    """Every solver, as `described` tells it."""
+    return [described(*row) for row in _read()]
 
 
 def digest(value: Any) -> str:

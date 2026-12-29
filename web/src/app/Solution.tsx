@@ -369,6 +369,7 @@ function Suspects({ solution }: { solution: Row }) {
           {suspects.map((s, i) => {
             const signals = rowsOf(s.signals).filter((m) => Number(m.times_usual) >= 1);
             const crash = s.crash as Row | null;
+            const failing = s.failing as Row | null | undefined;
             return (
               <li key={String(s.service)} className="border-b border-line py-2.5 last:border-0">
                 <div className="grid grid-cols-[8.5rem_1fr_3rem] items-center gap-3">
@@ -376,9 +377,10 @@ function Suspects({ solution }: { solution: Row }) {
                   <span aria-hidden className={'h-4 rounded-r-[4px] ' + (i ? 'bg-ink/30' : 'bg-brand')} style={{ width: `${Math.max(0, 100 * Number(s.score)) / top}%` }} />
                   <span className="num text-right">{metricText('score', s.score)}</span>
                 </div>
-                {i < 3 && (signals.length > 0 || crash) && (
+                {i < 3 && (signals.length > 0 || crash || failing) && (
                   <ul className="mt-1 space-y-0.5 text-[12.5px] text-ink-2">
                     {signals.map((m) => <li key={String(m.metric)}>{title(String(m.metric))} went from <span className="num">{metricText('v', m.before)}</span> to <span className="num">{metricText('v', m.after)}</span></li>)}
+                    {failing && <li><span className="num">{metricText('n', failing.after)}</span> of <span className="num">{metricText('n', failing.after_of)}</span> calls that {String(failing.caller)} recorded as {String(failing.operation)} failed since the start, <span className="num">{metricText('n', failing.before)}</span> of <span className="num">{metricText('n', failing.before_of)}</span> before</li>}
                     {crash && <li><pre className="mt-1 max-h-28 overflow-auto rounded-[4px] border border-line bg-sunk p-2 font-mono text-[11.5px] whitespace-pre-wrap">{String(crash.text)}</pre>{String(crash.after)} times since the start, {String(crash.before)} before</li>}
                   </ul>
                 )}

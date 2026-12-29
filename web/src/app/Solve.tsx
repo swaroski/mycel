@@ -1,4 +1,4 @@
-import { Check, CircleHelp, Download, FileUp, RotateCw, Square, Trash2, Workflow, X } from 'lucide-react';
+import { Check, CircleHelp, Download, FilePen, FileUp, RotateCw, Square, Trash2, Workflow, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Button, DemoNote, Empty, Loading, Status } from '../components/ui';
@@ -61,13 +61,13 @@ export function Solvers() {
                           <span className="serif text-[19px] leading-tight">{title(s.name)}</span>
                           <span className="text-[13px]">{s.summary}{s.missing && <span className="mt-1 block font-mono text-[11.5px]">Cannot run here: {s.missing}</span>}</span>
                         </button>
-                        {s.missing && s.saved_here && <Link to={'/app/solve/build?flow=' + s.name} className="block px-4 pb-3 text-[12.5px] font-semibold underline">Open the flow to delete it</Link>}
+                        {s.missing && s.saved_here && <Link to={(s.written_here ? '/app/solve/write?solver=' : '/app/solve/build?flow=') + s.name} className="block px-4 pb-3 text-[12.5px] font-semibold underline">{s.written_here ? 'Open it to repair or delete it' : 'Open the flow to delete it'}</Link>}
                       </li>
                     ))}
                   </ul>
                   <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
                     <Button variant="outline" to="/app/solve/build"><Workflow size={15} /> Join solvers into a flow</Button>
-                    <span className="text-[12.5px] text-muted">What one makes can be what the next one takes.</span>
+                    <Button variant="outline" to="/app/solve/write"><FilePen size={15} /> Write a solver</Button>
                   </div>
                   {(current || from) && <Form key={(from ?? '') + (current?.name ?? '')} solvers={found.solvers} picked={current} from={from} />}
                   <History />
@@ -204,6 +204,7 @@ function Form({ solvers, picked, from }: { solvers: SolverInfo[]; picked?: Solve
       <div className="flex flex-wrap items-center gap-3 border-b-[1.5px] border-ink px-4 py-3">
         <h3 className="serif grow text-[21px]">{title(solver.name)}</h3>
         {solver.steps.length > 0 && <Button size="sm" variant="outline" to={'/app/solve/build?flow=' + solver.name}>{solver.saved_here ? 'Change the flow' : 'Open the flow'}</Button>}
+        {solver.written_here && <Button size="sm" variant="outline" to={'/app/solve/write?solver=' + solver.name}>Change the code</Button>}
         {!!solver.example && <Button size="sm" variant="outline" disabled={!!busy} onClick={() => load('example', () => solverExample(solver.name))}>{busy === 'example' ? 'Loading' : 'Load the example'}</Button>}
       </div>
       <label className="block border-b border-line px-4 py-3">

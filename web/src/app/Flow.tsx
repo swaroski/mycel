@@ -3,7 +3,7 @@ import { Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Button, Empty } from '../components/ui';
-import { listSolvers, removeFlow, saveFlow, type FlowStep, type SolverInfo } from '../lib/api';
+import { listSolvers, removeSaved, saveFlow, type FlowStep, type SolverInfo } from '../lib/api';
 import { useRemote } from '../lib/hooks';
 import { useOrg } from './data';
 import { Page, Remote } from './Pages';
@@ -76,7 +76,7 @@ function Editor({ solvers, old }: { solvers: SolverInfo[]; old?: SolverInfo }) {
   async function remove() {
     if (!old || !window.confirm(`Delete the flow ${title(old.name)}? Solves made with it stay, but cannot be checked again.`)) return;
     try {
-      await removeFlow(old.name);
+      await removeSaved(old.name);
       navigate('/app/solve');
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));

@@ -94,6 +94,15 @@ with a description and their columns. A flow can then take them.
 - Fill in `limitations` with what the solver ignores. Agents read them.
 - Pass `problem.seed` to anything random.
 
+## In the web app
+
+`Write a solver` on the Solve page opens the same solver as a form: its tables and
+limits as fields, `solver.py` and `check.py` as code, and an example to run it on.
+It starts from one that works. Saving loads the solver once in the server's
+sandbox, and shows the line of a mistake. What you save is an ordinary solver
+folder, in the folder next to the server's database whose name ends in
+`-solves-flows`.
+
 ## Publishing
 
 Push the solver to a public GitHub repository, with `solver.yaml` at the top or
@@ -104,6 +113,15 @@ the list of reviewed solvers, ask somebody to run `mycel review` on it.
 ```
 $ mycel install github:owner/repo/folder@v1.0.0
 ```
+
+Sign it before you publish, with an SSH key that your GitHub account lists:
+
+```
+$ mycel sign ./tiny --as your-github-name        # --key if it is not ~/.ssh/id_ed25519
+```
+
+This writes `solver.sig`, which covers the name, the version and every file. Sign
+again after a change, because `install` refuses files that no longer match.
 
 The install needs plain files of at most 50 MB in total, a name no built-in solver uses,
 and a `mycel` version that the person already has.

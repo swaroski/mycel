@@ -40,20 +40,22 @@ in the first period that fits.
 
 | case | status | penalty | best known | proven here | by hand penalty | by hand left out | lessons | seconds |
 |---|---|---|---|---|---|---|---|---|
-| comp01 | solved | 5 | 5 | yes | 590 | 1 | 160 | 38.3 |
-| comp04 | solved | 35 | 35 | yes | 1,200 | 4 | 286 | 39.1 |
-| comp07 | solved | 165 | 6 | no | 1,072 | 9 | 434 | 45.3 |
-| comp10 | solved | 47 | 4 | no | 585 | 8 | 370 | 44.4 |
-| comp13 | solved | 82 | 59 | no | 1,514 | 1 | 308 | 44.1 |
-| comp16 | solved | 53 | 18 | no | 686 | 12 | 366 | 45.7 |
-| comp19 | solved | 85 | 57 | no | 630 | 26 | 277 | 44.4 |
+| comp01 | solved | 5 | 5 | no | 590 | 1 | 160 | 45.2 |
+| comp04 | solved | 35 | 35 | yes | 1,200 | 4 | 286 | 24.6 |
+| comp07 | solved | 29 | 6 | no | 1,072 | 9 | 434 | 44.1 |
+| comp10 | solved | 4 | 4 | yes | 585 | 8 | 370 | 44.0 |
+| comp13 | solved | 77 | 59 | no | 1,514 | 1 | 308 | 44.1 |
+| comp16 | solved | 37 | 18 | no | 686 | 12 | 366 | 45.3 |
+| comp19 | solved | 71 | 57 | no | 630 | 26 | 277 | 44.7 |
 
-All seven timetables keep every rule, and 2 reach the best known penalty. The
-penalties add up to 472, against 184 for the best known ones, which were found
-over years with much longer searches. Placing by hand leaves lessons out in most
-of them. The searches race each other, so runs differ, most of all on the
-largest: comp07 ended anywhere from 53 to 472 while the method was being
-adjusted, which was done on comp02, comp07 and comp16. A
+All seven timetables keep every rule, and 3 reach the best known penalty. The
+penalties add up to 258, against 184 for the best known ones, which were found
+over years with much longer searches. Before annealing was added they came to
+472. Placing by hand leaves lessons out in all of them. The searches race each
+other, so runs differ by a few points, and comp01 is proven the best in some runs
+and not in others. The annealing was adjusted on comp02, comp03, comp06, comp08,
+comp14 and comp20. The exact search was adjusted earlier on comp02, comp07 and
+comp16, so those two rows here may flatter it. A
 school's timetable differs from these: rooms must be large enough there, and
 free periods count instead of lone lessons.
 
@@ -239,40 +241,58 @@ tests cover on small cases by trying every choice.
 310 failures caused on purpose in Sock Shop (ss) and Train Ticket (tt), two
 microservice systems in
 [RCAEval](https://github.com/phamquiluan/RCAEval) (Pham et al., 2025). The method
-was adjusted on a third system, Online Boutique, which is left out here.
+was adjusted on a third system, Online Boutique (ob). Its 30 faults in the code are
+the last five rows, and no total here includes them.
 
-| case | failures | services | checked | first guess right | in first three | highest peak right | first right without start | start off minutes | seconds |
-|---|---|---|---|---|---|---|---|---|---|
-| re1ss cpu | 25 | 15 | 25 | 25 | 25 | 24 | 25 | 0.4 | 26.8 |
-| re1ss mem | 25 | 15 | 25 | 25 | 25 | 23 | 25 | 0.4 | 26.3 |
-| re1ss disk | 25 | 16 | 25 | 25 | 25 | 19 | 24 | 0.4 | 26.4 |
-| re1ss delay | 25 | 15 | 25 | 23 | 25 | 25 | 24 | 0.4 | 25.2 |
-| re1ss loss | 25 | 15 | 25 | 21 | 25 | 18 | 21 | 0.4 | 25.9 |
-| re1tt cpu | 25 | 64 | 25 | 25 | 25 | 9 | 25 | 0.3 | 130 |
-| re1tt mem | 25 | 64 | 25 | 25 | 25 | 5 | 25 | 0.3 | 127 |
-| re1tt disk | 25 | 64 | 25 | 25 | 25 | 0 | 24 | 0.4 | 109 |
-| re1tt delay | 25 | 64 | 25 | 19 | 24 | 4 | 19 | 0.3 | 119 |
-| re1tt loss | 25 | 64 | 25 | 16 | 21 | 4 | 15 | 0.3 | 118 |
-| re3ss f1 | 10 | 26 | 10 | 8 | 10 | 7 | 8 | 0.8 | 88.5 |
-| re3ss f2 | 3 | 15 | 3 | 2 | 3 | 0 | 2 | 0.8 | 25.5 |
-| re3ss f3 | 10 | 15 | 10 | 1 | 9 | 5 | 2 | 1.2 | 75.7 |
-| re3ss f4 | 7 | 15 | 7 | 0 | 1 | 3 | 0 | 2.4 | 50.4 |
-| re3tt f1 | 7 | 69 | 7 | 0 | 0 | 3 | 0 | 1.5 | 139 |
-| re3tt f2 | 7 | 69 | 7 | 0 | 0 | 0 | 0 | 1.5 | 145 |
-| re3tt f3 | 10 | 69 | 10 | 0 | 0 | 0 | 0 | 1.5 | 266 |
-| re3tt f4 | 6 | 69 | 6 | 0 | 0 | 0 | 0 | 1 | 158 |
+| case | failures | services | checked | first guess right | in first three | highest peak right | first right without start | first right without traces | start off minutes | seconds |
+|---|---|---|---|---|---|---|---|---|---|---|
+| re1ss cpu | 25 | 15 | 25 | 25 | 25 | 24 | 25 | 25 | 0.4 | 23.7 |
+| re1ss mem | 25 | 15 | 25 | 25 | 25 | 23 | 25 | 25 | 0.4 | 23 |
+| re1ss disk | 25 | 16 | 25 | 25 | 25 | 19 | 24 | 25 | 0.4 | 23.4 |
+| re1ss delay | 25 | 15 | 25 | 23 | 25 | 25 | 24 | 23 | 0.4 | 23.8 |
+| re1ss loss | 25 | 15 | 25 | 21 | 25 | 18 | 21 | 21 | 0.4 | 24.4 |
+| re1tt cpu | 25 | 64 | 25 | 25 | 25 | 9 | 25 | 25 | 0.3 | 116 |
+| re1tt mem | 25 | 64 | 25 | 25 | 25 | 5 | 25 | 25 | 0.3 | 110 |
+| re1tt disk | 25 | 64 | 25 | 25 | 25 | 0 | 24 | 25 | 0.4 | 94.3 |
+| re1tt delay | 25 | 64 | 25 | 19 | 24 | 4 | 19 | 19 | 0.3 | 113 |
+| re1tt loss | 25 | 64 | 25 | 16 | 21 | 4 | 15 | 16 | 0.3 | 112 |
+| re3ss f1 | 10 | 26 | 10 | 8 | 10 | 7 | 8 | 8 | 0.8 | 97.7 |
+| re3ss f2 | 3 | 15 | 3 | 2 | 3 | 0 | 2 | 2 | 0.8 | 28.4 |
+| re3ss f3 | 10 | 15 | 10 | 1 | 9 | 5 | 2 | 1 | 1.2 | 86 |
+| re3ss f4 | 7 | 15 | 7 | 0 | 1 | 3 | 0 | 0 | 2.4 | 57.2 |
+| re3tt f1 | 7 | 69 | 7 | 0 | 0 | 3 | 0 | 0 | 1.5 | 144 |
+| re3tt f2 | 7 | 69 | 7 | 0 | 0 | 0 | 0 | 0 | 1.5 | 148 |
+| re3tt f3 | 10 | 69 | 10 | 0 | 0 | 0 | 0 | 0 | 1.5 | 245 |
+| re3tt f4 | 6 | 69 | 6 | 0 | 0 | 0 | 0 | 0 | 1 | 139 |
+| re3ob f1 | 9 | 12 | 9 | 9 | 9 | 2 | 9 | 6 | 0.8 | 93.3 |
+| re3ob f2 | 3 | 12 | 3 | 3 | 3 | 1 | 3 | 3 | 2.8 | 33.5 |
+| re3ob f3 | 6 | 28 | 6 | 6 | 6 | 3 | 6 | 6 | 4.8 | 68.8 |
+| re3ob f4 | 6 | 12 | 6 | 6 | 6 | 3 | 5 | 4 | 4.8 | 69.9 |
+| re3ob f5 | 6 | 12 | 6 | 6 | 6 | 3 | 6 | 6 | 2 | 65.2 |
 
 The first ten rows are services that ran out of processor, memory or disk, or
 whose network was slow or lost packets. The faulty one came first in 229 of 250,
 against 131 for the signal with the highest peak.
 
-The other eight are faults in the code. There it came first in 11 of 60, and the
+The next eight are faults in the code. There it came first in 11 of 60, and the
 highest peak did better with 18. In Train Ticket it never named the right service
 within the first three. Two of those cases were looked at closely. The faulty
 service showed almost no change of its own in either, and in one of them the
 services that called it crashed. The checks passed in all 310, because they confirm the
 measurements and the ranking. They cannot tell whether the first suspect is the
 cause.
+
+Traces help when they say which calls failed. On Online Boutique, reading them
+raised the first guess from 25 to 30 of 30. The method was adjusted on those same
+failures, so expect less elsewhere. The Train Ticket traces hold no status, and
+the solver gets nothing from them.
+
+RCAEval caused its faults in the code by restarting the service with another
+build. For about a minute that service answers nobody, and the new build records
+operations that the old one did not. A method that looks for either would find
+the restarted service and score far higher without having diagnosed anything, so
+the solver looks for neither. With the first two minutes after the start left
+out, it names the right service first in 13 of 30 on Sock Shop, against 11 here.
 
 ## experiment-analyst
 
@@ -399,3 +419,76 @@ afterwards on other ledgers. At
 answer, so its accuracy at that size is unknown. A larger limit, a larger model,
 or a model that may run code could do better. The solver's findings also quote
 the file and line behind each one, which was not asked of the model.
+
+## The other eleven solvers and a language model working alone
+
+Claude Haiku 5.5 got three small invented cases for each solver, with the files
+and the rules in one prompt and no tools. One function judged both answers, by the
+solver's own checker where there are rules to keep, and by the known truth where
+something was planted. `tools/compare_all_with_a_model.py` repeats it, and
+`eleven-and-model.json` has every case. The model's 33 answers cost $0.22.
+
+| solver | measure | solver | model | model kept the rules | model, seconds each |
+|---|---|---|---|---|---|
+| `inventory-optimizer` | cost a quarter, lower is better | 736 | 751 | 2 of 3 | 173 |
+| `workforce-scheduler` | wages, lower is better | 4,043 | 4,043 | 3 of 3 | 36 |
+| `vehicle-router` | km, lower is better | 89.5 | 92.4 | 3 of 3 | 47 |
+| `project-planner` | days, lower is better | 24 | 24 | 3 of 3 | 71 |
+| `timetable-planner` | penalty, lower is better | 0 | 1 | 3 of 3 | 94 |
+| `data-quality` | F1, higher is better | 1 | 1 | 3 of 3 | 5 |
+| `energy-saver` | cost a year, lower is better | 9,423 | 9,423 | 3 of 3 | 71 |
+| `incident-finder` | right service, higher is better | 1 | 1 | 3 of 3 | 6 |
+| `experiment-analyst` | comparisons right, higher is better | 1 | 1 | 3 of 3 | 20 |
+| `site-planner` | average km, lower is better | 13.96 | 13.96 | 3 of 3 | 43 |
+| `spending-review` | F1, higher is better | 1 | 1 | 3 of 3 | 15 |
+
+At this size the model alone is as good for eight of the eleven. It was never
+ahead in a case where both kept the rules. The solvers took less than a second
+each.
+
+The third stock case went to the model. The solver's levels met 91.7% of demand
+there over 400 simulated quarters, below the 95% asked for, although its own test
+on past sales had passed. The model's levels met the target. In the first stock
+case the model used up its 64,000 tokens before it answered. The averages leave
+both cases out.
+
+The cases are small: a week for 7 people, 10 stops, 14 tasks, 20 villages. Larger
+ones were only tried for `document-audit`. Three cases each are too few to tell
+small differences apart.
+
+## One agent and several
+
+The server got the same jobs about invented sales files three ways: whole to one
+agent, to the swarm as it is, and to the swarm with the wish to split. Each job
+asks for four numbers. In `apart` each comes from a file of its own, in `chained`
+each needs the one before, and in `joined` each needs all four files. The agents
+used Claude Haiku 5.5 and a terminal. Five jobs of each kind, with
+`tools/compare_one_agent_with_several.py`. `one-agent-and-several.json` has every
+run.
+
+| job | given to | right answers | agents that worked | tokens | seconds |
+|---|---|---|---|---|---|
+| apart | one agent | 20 of 20 | 1 | 10,535 | 14.6 |
+| apart | the swarm, its own choice | 16 of 20 | 2.2 | 19,147 | 17.5 |
+| apart | the swarm, asked to split | 20 of 20 | 3.4 | 31,005 | 20.3 |
+| chained | one agent | 20 of 20 | 1 | 8,866 | 12.6 |
+| chained | the swarm, its own choice | 20 of 20 | 1 | 11,408 | 14.3 |
+| chained | the swarm, asked to split | 20 of 20 | 1.2 | 15,015 | 18.2 |
+| joined | one agent | 20 of 20 | 1 | 9,884 | 14.5 |
+| joined | the swarm, its own choice | 20 of 20 | 1 | 11,335 | 16.8 |
+| joined | the swarm, asked to split | 20 of 20 | 1.2 | 16,839 | 20.6 |
+
+For jobs this short, one agent is the cheapest and the fastest. Splitting the
+separate files between agents took three times the tokens and did not save
+time, since each agent has to look at its file and have its work checked.
+The four wrong answers are one run in which the swarm had kept to one agent. It
+left out a filter, and its report said that the numbers were not the ones asked for.
+Jobs that take an agent many minutes were not tried, and those are where
+working side by side could pay off.
+
+An earlier run found a bug in the server. When an agent wrote a script of
+several lines, only the first line reached the terminal, which had cut short 51
+of 160 commands. These results are from after the fix. A second run was discarded
+because one question could be read two ways.
+
+`"one_agent": true` in `POST /api/objectives` gives a job to one agent.

@@ -97,6 +97,11 @@ def _install(args) -> int:
         missing = [e for e in manifest.compute if not compute.available(e)]
         if missing:
             print(f"  it also needs {', '.join(missing)}, which is not installed")
+        if signer := origin["signer"]:
+            owns = origin["source"].removeprefix("github:").split("/")[0].lower() == signer.lower()
+            print(f"  Signed by {signer}, {'who owns the repository' if owns else 'who does not own the repository'}.")
+        else:
+            print("  It is not signed.")
         found, same = standing(manifest.name, origin["sha256"])
         if same:
             print(f"  {found.reviewer} read this version on {found.reviewed_on}: {found.notes}")
@@ -122,6 +127,14 @@ def _review(args) -> int:
     return 0
 
 
+def _sign(args) -> int:
+    from .registry import SIGNATURE, sign
+
+    files = sign(Path(args.folder), args.signer, Path(args.key).expanduser())
+    print(f"Signed {len(files)} files as {args.signer}: {', '.join(files)}\nPublish {SIGNATURE} with them. A change to any of them, or a file you do not publish, breaks it.")
+    return 0
+
+
 def _flow(args) -> int:
     import yaml
 
@@ -134,6 +147,14 @@ def _flow(args) -> int:
     if not isinstance(raw, dict):
         raise ValueError(f"{args.definition} does not describe a flow")
     print(f"Saved to {save(raw, Path(args.to))}. Name {Path(args.to).resolve()} in MYCEL_SOLVERS to use it by name.")
+    return 0
+
+
+def _write(args) -> int:
+    from .written import write
+
+    folder = write(json.loads(Path(args.definition).read_text("utf-8")), Path(args.to), Path(args.beside) if args.beside else None)
+    print(f"Saved to {folder}")
     return 0
 
 
@@ -235,11 +256,19 @@ def main(argv: list[str] | None = None) -> int:
     p = command("review", _review, "Download a solver to read it, and get the entry for the list of reviewed solvers.")
     p.add_argument("source", help="github:owner/repository, then /folder and @version if needed")
     p.add_argument("--to", required=True, help="a new folder to put it in")
+    p = command("sign", _sign, "Sign a solver you publish with your SSH key, so that others can tell it is yours.")
+    p.add_argument("folder")
+    p.add_argument("--as", dest="signer", required=True, metavar="NAME", help="your GitHub name. GitHub has to list the key for it")
+    p.add_argument("--key", default="~/.ssh/id_ed25519", help="your private SSH key (default: ~/.ssh/id_ed25519)")
     p = command("uninstall", _uninstall, "Remove an installed solver.")
     p.add_argument("name")
     p = command("flow", _flow, "Make a solver out of other solvers, from a file that lists the steps.")
     p.add_argument("definition")
     p.add_argument("--to", default=".", help="the folder to put it in")
+    p = command("write", _write, "Make a solver folder from the JSON the web app sends, and load it once.")
+    p.add_argument("definition")
+    p.add_argument("--to", default=".", help="the folder to put it in")
+    p.add_argument("--beside", help="the folder it will be moved to, where its name has to be free")
     p = command("inspect", _inspect, "Show what a solver takes, does and cannot do.")
     p.add_argument("solver")
     p.add_argument("--json", action="store_true")

@@ -9,8 +9,8 @@
   "model_tokens": 0,
   "summary": {
     "plans_that_pass_every_check": "7 of 7",
-    "best_known_penalty_reached": "2 of 7",
-    "total_penalty": 472,
+    "best_known_penalty_reached": "3 of 7",
+    "total_penalty": 258,
     "total_best_known": 184
   },
   "cases": [
@@ -19,11 +19,11 @@
       "status": "solved",
       "penalty": 5,
       "best_known": 5,
-      "proven_here": true,
+      "proven_here": false,
       "by_hand_penalty": 590,
       "by_hand_left_out": 1,
       "lessons": 160,
-      "seconds": 38.3
+      "seconds": 45.2
     },
     {
       "case": "comp04",
@@ -34,34 +34,34 @@
       "by_hand_penalty": 1200,
       "by_hand_left_out": 4,
       "lessons": 286,
-      "seconds": 39.1
+      "seconds": 24.6
     },
     {
       "case": "comp07",
       "status": "solved",
-      "penalty": 165,
+      "penalty": 29,
       "best_known": 6,
       "proven_here": false,
       "by_hand_penalty": 1072,
       "by_hand_left_out": 9,
       "lessons": 434,
-      "seconds": 45.3
+      "seconds": 44.1
     },
     {
       "case": "comp10",
       "status": "solved",
-      "penalty": 47,
+      "penalty": 4,
       "best_known": 4,
-      "proven_here": false,
+      "proven_here": true,
       "by_hand_penalty": 585,
       "by_hand_left_out": 8,
       "lessons": 370,
-      "seconds": 44.4
+      "seconds": 44.0
     },
     {
       "case": "comp13",
       "status": "solved",
-      "penalty": 82,
+      "penalty": 77,
       "best_known": 59,
       "proven_here": false,
       "by_hand_penalty": 1514,
@@ -72,24 +72,24 @@
     {
       "case": "comp16",
       "status": "solved",
-      "penalty": 53,
+      "penalty": 37,
       "best_known": 18,
       "proven_here": false,
       "by_hand_penalty": 686,
       "by_hand_left_out": 12,
       "lessons": 366,
-      "seconds": 45.7
+      "seconds": 45.3
     },
     {
       "case": "comp19",
       "status": "solved",
-      "penalty": 85,
+      "penalty": 71,
       "best_known": 57,
       "proven_here": false,
       "by_hand_penalty": 630,
       "by_hand_left_out": 26,
       "lessons": 277,
-      "seconds": 44.4
+      "seconds": 44.7
     }
   ]
 }

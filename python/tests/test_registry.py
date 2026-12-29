@@ -1,5 +1,7 @@
 import io
 import json
+import shutil
+import subprocess
 import tarfile
 
 import pytest
@@ -104,6 +106,41 @@ def test_a_review_counts_for_these_files_only(home, tmp_path, monkeypatch, capsy
     assert told == [("bea", True), ("bea", False)] and registry.standing("other", entry["sha256"]) == (None, False)
     uninstall("tiny")
     assert main(["search", "tiny"]) == 1 and "bea reviewed it" in capsys.readouterr().out
+
+
+def test_a_signature_holds_for_its_files_and_its_signer_only(home, tmp_path):
+    if not shutil.which("ssh-keygen"):
+        pytest.skip("needs ssh-keygen")
+    for who in ("ann", "eve"):
+        subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", tmp_path / who], check=True)
+    folder = tmp_path / "tiny"
+    folder.mkdir()
+    (folder / "solver.yaml").write_text(TINY_YAML)
+    (folder / "solver.py").write_text(TINY)
+
+    def signed(who, key):
+        assert registry.sign(folder, who, tmp_path / key) == ["solver.py", "solver.yaml"]
+        return {**TREE, "tiny/solver.sig": (folder / "solver.sig").read_text()}
+
+    def hub(files):
+        inner = github(files)
+        return lambda url: (tmp_path / "ann.pub").read_bytes() if url == "https://github.com/ann.keys" else b"Not Found" if url.endswith(".keys") else inner(url)
+
+    good, seen = signed("ann", "ann"), []
+    source = "github:ann/tiny/tiny"
+    install(source, lambda m, origin, files: seen.append(origin["signer"]) or True, hub(good))
+    assert seen == ["ann"]
+    wrong = [
+        ({**good, "tiny/solver.py": TINY + "\n# changed"}, "does not hold"), ({**good, "tiny/more.py": "x = 1"}, "does not hold"), ({**good, "tiny/solver.sig": "{}"}, "cannot be read"),
+        (signed("ann", "eve"), "does not hold"), (signed("eve", "eve"), "lists no keys"), (TREE, "not signed"),
+    ]
+    for files, why in wrong:
+        with pytest.raises(ValueError, match=why):
+            install(source, yes, hub(files))
+    uninstall("tiny")
+    assert install(source, yes, hub(TREE))[1]["signer"] == ""
+    with pytest.raises(ValueError, match="not a GitHub name"):
+        registry.sign(folder, "ann --x", tmp_path / "ann")
 
 
 def test_every_entry_in_the_list_is_complete():

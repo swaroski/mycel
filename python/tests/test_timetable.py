@@ -1,6 +1,8 @@
 import copy
+import importlib
 import itertools
 import random
+from collections import Counter
 
 import pytest
 
@@ -80,11 +82,37 @@ def test_matches_every_timetable_tried(tmp_path, seed):
 
 
 def test_large_schools_are_improved_bit_by_bit(tmp_path):
-    """Too large to solve whole, so this goes through the rounds that free a few subjects at a time."""
+    """Too large to solve whole, so this goes through the annealing and the rounds that free a few subjects at a time."""
     r = random.Random(1)
     rows = [f"C{c},s{k},T{r.randrange(26)},3,{r.randint(18, 30)}\n" for c in range(14) for k in range(7)]
-    result = solve(tmp_path, "class,subject,teacher,per_week,students\n" + "".join(rows), "room,seats\n" + "".join(f"R{k},{24 + k % 9}\n" for k in range(16)), seconds=12)
+    absent = "who,day,period\n" + "".join(f"T{t},{day},{p}\n" for t in range(26) for day in ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday") for p in r.sample(range(1, 7), 1))
+    result = solve(tmp_path, "class,subject,teacher,per_week,students\n" + "".join(rows), "room,seats\n" + "".join(f"R{k},{24 + k % 9}\n" for k in range(16)), absent, seconds=12)
     assert result.status == "solved" and result.metrics["lessons"] == 294 and result.metrics["penalty"] < result.baseline["penalty"] + 1e6 * result.baseline["lessons_left_out"]
+    assert not result.metrics["proven_optimal"]  # otherwise it was too easy to get that far
+
+
+@pytest.mark.parametrize("seed", range(4))
+def test_annealing_keeps_the_rules_and_counts_right(seed):
+    """Its running total has to match a full count, after thousands of moves on a school that has every kind of rule."""
+    model, anneal = (importlib.import_module(f"{type(solver).__module__.rsplit('.', 1)[0]}.{m}") for m in ("model", "anneal"))
+    r = random.Random(seed)
+    weights = model.Weights(0, 0, 5, 1, 2, 1) if seed % 2 else model.Weights(alone=1)
+    courses = [model.Course(f"s{i}", [f"C{i % 5}"] + ["C5"] * (i % 7 == 0), f"T{i % 9}", 3, 3, r.randint(15, 30), "lab" * (i % 6 == 0)) for i in range(25)]
+    rooms = [model.Room(f"R{k}", 22 + 4 * k if seed % 2 else 30, "lab" * (k > 3)) for k in range(6)]
+    closed = {i: set(r.sample(range(30), 5)) for i in range(0, 25, 3)}
+    s = model.School(courses, rooms, list("abcde"), 6, weights, closed, {0: {1, 2, 3}, 5: {8}}, 2)
+    start = model._place(s, 5, seed, model.by_hand(s), False).at
+    best, at = anneal.anneal(model._plain(s, start, 0), 1.0, seed)
+    assert best == model.penalty(s, at)["penalty"] < model.penalty(s, start)["penalty"] or best == 0
+    spots = [spot for its in at for spot in its]
+    assert len(set(spots)) == len(spots) == 75 and not any(p in s.shut.get(k, ()) for p, k in spots)
+    for i, its in enumerate(at):
+        assert all(p not in closed.get(i, ()) and rooms[k].kind == courses[i].kind and (seed % 2 or rooms[k].seats >= courses[i].students) for p, k in its)
+        assert max(Counter(p // 6 for p, _ in its).values()) <= 2
+    for teachers in (False, True):
+        for its in s.groups(teachers).values():
+            periods = [p for i in its for p, _ in at[i]]
+            assert len(set(periods)) == len(periods)
 
 
 def test_impossible_weeks_are_explained(tmp_path):

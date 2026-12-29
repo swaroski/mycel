@@ -452,8 +452,10 @@ export interface SolverInfo {
   outputs: Record<string, { description: string; columns: string[] }>;
   /** In a flow, the solvers it runs in turn. */
   steps: FlowStep[];
-  /** A flow that was saved on this server, and so can be changed here. */
+  /** Saved on this server, and so can be changed here. */
   saved_here?: boolean;
+  /** Saved here with code of its own, where a flow has none. */
+  written_here?: boolean;
   /** Why it cannot run on this server, if it cannot. */
   missing: string | null;
   example: unknown;
@@ -539,7 +541,15 @@ async function send(url: string, method: string, body?: unknown): Promise<Respon
 }
 export const createSolve = (body: SolveRequest): Promise<{ id: string }> => send('/api/solves', 'POST', body).then((r) => r.json());
 export const saveFlow = (flow: { name: string; summary: string; version?: string; steps: FlowStep[] }) => send(`/api/flows/${encodeURIComponent(flow.name)}`, 'PUT', flow);
-export const removeFlow = (name: string) => send(`/api/flows/${encodeURIComponent(name)}`, 'DELETE');
+/** A solver with its code: the manifest, and the text of each file. */
+export interface WrittenSolver {
+  manifest: Pick<SolverInfo, 'name' | 'version' | 'summary' | 'objective' | 'datasets' | 'constraints' | 'limitations'> & { entry: string; agent_brief: string; [key: string]: unknown };
+  files: Record<string, string>;
+}
+export const solverSource = (name: string) => getJson<WrittenSolver>(`/api/solvers/${encodeURIComponent(name)}/source`);
+export const saveSolver = (solver: WrittenSolver) => send(`/api/solvers/${encodeURIComponent(solver.manifest.name)}`, 'PUT', solver);
+/** Removes a flow or a written solver that was saved on this server. */
+export const removeSaved = (name: string) => send(`/api/solvers/${encodeURIComponent(name)}`, 'DELETE');
 export const cancelSolve = (id: string) => send(`/api/solves/${id}/cancel`, 'POST');
 export const deleteSolve = (id: string) => send(`/api/solves/${id}`, 'DELETE');
 /** Checks a finished solve again, or solves its problem again and compares. */

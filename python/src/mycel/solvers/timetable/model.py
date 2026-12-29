@@ -1,10 +1,14 @@
-"""Reads a school's week, and places its lessons with CP-SAT: first the
-periods, with enough fitting rooms in each, then the rooms, then both at once
-from there on."""
+"""Reads a school's week, and places its lessons. CP-SAT finds the periods, with
+enough fitting rooms in each, and then the rooms. From there it solves a small
+school whole. A large one is improved in two ways at once, by annealing and by
+CP-SAT a few subjects at a time, and the better of the two is taken further."""
 
 from __future__ import annotations
 
+import json
 import random
+import subprocess
+import sys
 import time
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
@@ -14,6 +18,8 @@ from mycel.core import NeedsInput, Problem, TooLarge
 from mycel.skills import tables
 
 MAX_COURSES, MAX_ROOMS, MAX_PERIODS = 400, 60, 80
+CORES = 8
+ANNEAL = 0.75  # its share of the time left once every lesson has a place
 
 
 @dataclass
@@ -187,26 +193,43 @@ def crowded(s: School) -> list[str]:
     return out
 
 
-def _solver(seconds: float, seed: int):
+def _solver(seconds: float, seed: int, workers: int = CORES):
     from ortools.sat.python import cp_model
 
     solver = cp_model.CpSolver()
-    solver.parameters.max_time_in_seconds, solver.parameters.random_seed, solver.parameters.num_workers = seconds, seed, 8
+    solver.parameters.max_time_in_seconds, solver.parameters.random_seed, solver.parameters.num_workers = seconds, seed, workers
     return solver
 
 
 def place(s: School, seconds: float, seed: int, start: list[list[tuple[int, int]]]) -> Placed:
     """`start` need not hold every lesson."""
-    began, r = time.monotonic(), random.Random(seed)
+    began = time.monotonic()
     first = _place(s, seconds * 0.3, seed, start, False)
     if first.status != "solved" or first.proven:
         return first
+    small = len(s.courses) * s.week * len(s.rooms) <= 6000
+    left = seconds - (time.monotonic() - began)
+    searches = [] if small else _anneal(s, max(1.0, left * ANNEAL), seed, first)
+    try:
+        return _improve(s, began + seconds, seed, first, small, searches)
+    finally:
+        for one in searches:
+            one.kill()
+            one.wait()
+            one.stdout.close()
+
+
+def _improve(s: School, end: float, seed: int, first: Placed, small: bool, searches: list[subprocess.Popen]) -> Placed:
+    """A small school is solved whole. In a large one, a few related subjects at a time are placed anew."""
+    r, size, count = random.Random(seed), 12, len(s.courses)
     at, best, bound = first.at, penalty(s, first.at)["penalty"], first.bound
-    # A small school is solved whole. In a large one, a few related subjects at a time are placed anew.
-    size, count = 12, len(s.courses)
     groups = [g for teachers in (False, True) for g in s.groups(teachers).values()]
-    while (left := seconds - (time.monotonic() - began)) > 2 and best > bound + 1e-6:
-        if size >= count or count * s.week * len(s.rooms) <= 6000:
+    while (left := end - time.monotonic()) > 2 and best > bound + 1e-6:
+        if searches and all(one.poll() is not None for one in searches):
+            at = min([at, *_annealed(searches)], key=lambda a: penalty(s, a)["penalty"])
+            best, searches = penalty(s, at)["penalty"], []
+            continue
+        if not searches and (size >= count or small):
             whole = _place(s, left, seed, at, True)
             if whole.status == "solved" and penalty(s, whole.at)["penalty"] <= best:
                 at, best = whole.at, penalty(s, whole.at)["penalty"]
@@ -218,7 +241,7 @@ def place(s: School, seconds: float, seed: int, start: list[list[tuple[int, int]
             near = [g for g in groups if i in g] + [[j for j in range(count) if {p for p, _ in at[j]} & {p for p, _ in at[i]}]]
             free |= set(r.sample(more, min(3, len(more)))) if (more := sorted(set(r.choice(near)) - free)) else {r.randrange(count)}
         round_began = time.monotonic()
-        got = _place(s, min(left, 4.0), r.randrange(1 << 30), at, True, free)
+        got = _place(s, min(left, 4.0), r.randrange(1 << 30), at, True, free, CORES // 2 if searches else CORES)
         if got.status == "solved" and penalty(s, got.at)["penalty"] <= best:
             at, best = got.at, penalty(s, got.at)["penalty"]
         # A few large rounds did better than many small ones.
@@ -226,10 +249,49 @@ def place(s: School, seconds: float, seed: int, start: list[list[tuple[int, int]
             size = max(6, size - 3)
         elif time.monotonic() - round_began < 1.5:
             size = min(size + 2, count)
+    if searches and best > bound + 1e-6:
+        at = min([at, *_annealed(searches)], key=lambda a: penalty(s, a)["penalty"])
+        best = penalty(s, at)["penalty"]
     return Placed("solved", at, best <= bound + 1e-6, bound)
 
 
-def _place(s: School, seconds: float, seed: int, start: list[list[tuple[int, int]]], together: bool, free: set[int] | None = None) -> Placed:
+def _plain(s: School, at: list[list[tuple[int, int]]], bound: float) -> dict:
+    """A school as `anneal.py` reads it."""
+    w, rooms = s.weights, range(len(s.rooms))
+    return {
+        "periods": s.periods, "at": at, "bound": bound, "penalty": penalty(s, at)["penalty"],
+        "day_short": w.day_short, "room_change": w.room_change, "min_days": [c.min_days for c in s.courses], "per_day": s.per_day or s.periods,
+        "kinds": [(w.class_gap, w.alone), (w.teacher_gap, 0)],
+        "groups": [(its, int(teachers)) for teachers in (False, True) for its in s.groups(teachers).values()],
+        "seat": [[w.seat_short * max(0, c.students - r.seats) if r.kind == c.kind and (w.seat_short or r.seats >= c.students) else None for r in s.rooms] for c in s.courses],
+        "can": [[p not in s.closed.get(i, ()) for p in range(s.week)] for i in range(len(s.courses))],
+        "open": [[p not in s.shut.get(k, ()) for k in rooms] for p in range(s.week)],
+    }
+
+
+def _anneal(s: School, seconds: float, seed: int, first: Placed) -> list[subprocess.Popen]:
+    """Starts searches that differ in their random numbers, each in a process of its own."""
+    school = json.dumps(_plain(s, first.at, first.bound)).encode()
+    program = [sys.executable, "-I", str(Path(__file__).with_name("anneal.py")), str(seconds)]
+    running = [subprocess.Popen([*program, str(seed * 100 + n)], stdin=subprocess.PIPE, stdout=subprocess.PIPE) for n in range(CORES // 2)]
+    for one in running:
+        one.stdin.write(school)
+        one.stdin.close()
+    return running
+
+
+def _annealed(searches: list[subprocess.Popen]) -> list[list[list[tuple[int, int]]]]:
+    """What the searches found, once they are done."""
+    out = []
+    for one in searches:
+        text = one.stdout.read()
+        if one.wait():
+            raise RuntimeError("The annealing search stopped with an error.")
+        out.append([[(p, k) for p, k in its] for its in json.loads(text)])
+    return out
+
+
+def _place(s: School, seconds: float, seed: int, start: list[list[tuple[int, int]]], together: bool, free: set[int] | None = None, workers: int = CORES) -> Placed:
     from ortools.sat.python import cp_model
 
     m, w, cost = cp_model.CpModel(), s.weights, []
@@ -317,7 +379,7 @@ def _place(s: School, seconds: float, seed: int, start: list[list[tuple[int, int
     placed = {(i, p, k) for i, its in enumerate(start) for p, k in its}
     for key, v in z.items():
         m.add_hint(v, key in placed)
-    solver = _solver(seconds, seed)
+    solver = _solver(seconds, seed, workers)
     code = solver.solve(m)
     if code == cp_model.MODEL_INVALID:
         raise RuntimeError(f"CP-SAT refused the model: {m.validate()}")

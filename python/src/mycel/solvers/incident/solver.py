@@ -31,6 +31,20 @@ def moment(raw: str) -> float:
     return (at if at.tzinfo else at.replace(tzinfo=dt.timezone.utc)).timestamp()
 
 
+def failure(raw: str) -> bool:
+    """HTTP and gRPC codes, or words. Nothing at all means that no failure was noted."""
+    word = raw.lower().removeprefix("status_code_")
+    if word in ("", "ok", "unset", "success"):
+        return False
+    if word in ("error", "failed", "failure"):
+        return True
+    try:
+        code = int(float(word))
+    except (ValueError, OverflowError):
+        raise ValueError(f"{raw!r} is not a status like 200, 503, OK or ERROR") from None
+    return code != 0 and not 100 <= code < 400
+
+
 def readable(seconds: float) -> str:
     return dt.datetime.fromtimestamp(seconds, dt.timezone.utc).isoformat(" ", "seconds").removesuffix("+00:00")
 
@@ -57,6 +71,13 @@ class Data:
             names = {s.service for s in self.signals} | {s for _, s, _ in self.log}
             if not names & {n for pair in self.calls for n in pair}:
                 raise NeedsInput("No name in calls is a service in metrics or logs. Use the same names in every file.")
+        self.traces: list[dict[str, Any]] = []
+        if "traces" in problem.datasets:
+            self.traces = [r.values for r in tables.read(problem.datasets["traces"], {"time": moment, "service": tables.text, "operation": tables.text, "span": tables.text}, {"parent": tables.text, "status": failure})]
+            if len(self.traces) > MAX_ROWS:
+                raise TooLarge(f"There are {len(self.traces):,} spans, and this solver takes {MAX_ROWS:,}. Send a shorter period.")
+            if not {s.service for s in self.signals} & {t["service"] for t in self.traces}:
+                raise NeedsInput("No service in traces is one in metrics. Use the same names in every file.")
         self.given = bool(params.started)
         try:
             start = moment(params.started) if self.given else model.begin(self.signals)
@@ -69,6 +90,11 @@ class Data:
         if not self.moved:
             raise NeedsInput(f"No signal has {model.FEWEST} measurements before {readable(start)} and {model.FEWEST} after it.")
         self.lines = model.lines(self.log, start)
+        self.failing = self.failures(start)
+
+    def failures(self, start: float) -> list[model.Failing]:
+        spans = [model.Span(t["time"] >= start, t["service"], t["operation"], t["span"], t["parent"] or "", bool(t["status"])) for t in self.traces]
+        return model.failing(spans, {s.service for s in self.signals} | {s for _, s, _ in self.log} | {s.service for s in spans})
 
 
 class IncidentFinder(Solver):
@@ -82,7 +108,7 @@ class IncidentFinder(Solver):
         for s in suspects[:SHOWN]:
             crash = s.crash and {"text": s.crash.text, "before": s.crash.before, "after": s.crash.after}
             rows.append({
-                "service": s.service, "score": round(s.score, 4), "crash": crash,
+                "service": s.service, "score": round(s.score, 4), "crash": crash, "failing": vars(s.failing) if s.failing else None,
                 "signals": [{"metric": m.signal.metric, "before": m.before, "after": m.after, "usual_range": m.spread, "times_usual": round(m.times_spread, 2)} for m in s.moves[:4]],
             })
         lead = suspects[0].score - suspects[1].score if len(suspects) > 1 else suspects[0].score
@@ -91,7 +117,7 @@ class IncidentFinder(Solver):
             "started": data.start, "started_at": readable(data.start), "suspects": rows, "services": len(suspects),
             "new_lines": [{"service": x.service, "text": x.text, "count": x.after} for x in new[:SHOWN]], "chart": self._chart(suspects[0], data.start),
         }
-        return Candidate(name=name, solution=solution, metrics={"suspects": len(suspects), "lead": round(lead, 3), "start_given": data.given, "measurements": data.rows, "log_lines": len(data.log)})
+        return Candidate(name=name, solution=solution, metrics={"suspects": len(suspects), "lead": round(lead, 3), "start_given": data.given, "measurements": data.rows, "log_lines": len(data.log), "spans": len(data.traces)})
 
     def _chart(self, s: model.Suspect, start: float) -> dict[str, Any] | None:
         """The first suspect's leading signal, thinned to what a page can show."""
@@ -116,7 +142,7 @@ class IncidentFinder(Solver):
         return self._candidate(data, "the signal with the highest peak", sorted(peaks.values(), key=lambda s: (-s.score, s.service)))
 
     def propose(self, data: Data, attempt: int, failed: list[Candidate], seconds: float) -> list[Candidate]:
-        return [] if attempt else [self._candidate(data, "all signals together", model.rank(data.signals, data.lines, data.calls, data.start))]
+        return [] if attempt else [self._candidate(data, "all signals together", model.rank(data.signals, data.lines, data.calls, data.start, data.failing))]
 
     def check(self, problem: Problem, params: Params, solution: dict[str, Any]) -> list[Check]:
         return check(problem, solution)
@@ -133,6 +159,10 @@ class IncidentFinder(Solver):
         if first["crash"]:
             c = first["crash"]
             findings.append(Finding(status="verified", text=f"The log of {first['service']} has {c['after']} crash lines of one kind since then, and {c['before']} before."))
+        if f := first["failing"]:
+            findings.append(Finding(status="verified", text=f"{f['after']:,} of {f['after_of']:,} calls that {f['caller']} recorded as {f['operation']} failed since then, and {f['before']:,} of {f['before_of']:,} did before."))
+            if f["answers"] != f["caller"]:
+                findings.append(Finding(status="assumption", text=f"{f['answers']} answers those calls. The traces do not rule out that {f['caller']} asks wrongly."))
         if len(s["suspects"]) > 1:
             second = s["suspects"][1]
             close = best.metrics["lead"] < 0.1 * max(first["score"], 1e-9)
@@ -140,6 +170,6 @@ class IncidentFinder(Solver):
         findings.append(Finding(status="uncertain", text=f"The cause is probably in {first['service']}. This follows from what changed, so confirm it before you act."))
         if data.calls:
             findings.append(Finding(status="assumption", text="The list of calls is complete and right."))
-        if not first["signals"] or first["signals"][0]["times_usual"] < 1 and not first["crash"]:
+        if not first["signals"] or first["signals"][0]["times_usual"] < 1 and not first["crash"] and not first["failing"]:
             return f"Nothing stands out after {when}. {first['service']} changed most, and stayed within its usual range.", findings
         return f"Look at {first['service']} first: it changed most when the incident began, at {when}.", findings

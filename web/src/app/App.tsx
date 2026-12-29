@@ -16,6 +16,7 @@ import { Activity, Artifacts, Connections, Evaluations, Learning, Memory, Securi
 import { Dashboard, External, Fleet, Healing } from './Ops';
 import { SolveRun, Solvers } from './Solve';
 import { FlowBuilder } from './Flow';
+import { SolverEditor } from './Write';
 
 type NavItem = [label: string, to: string, icon: LucideIcon, key?: string];
 const NAV: [section: string, items: NavItem[]][] = [
@@ -371,6 +372,7 @@ function Shell() {
             <Route path="work" element={<Work />} />
             <Route path="solve" element={<Solvers />} />
             <Route path="solve/build" element={<FlowBuilder />} />
+            <Route path="solve/write" element={<SolverEditor />} />
             <Route path="solve/:id" element={<SolveRun />} />
             <Route path="projects" element={<Projects />} />
             <Route path="swarms" element={<Swarms />} />

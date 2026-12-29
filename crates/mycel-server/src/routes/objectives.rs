@@ -35,6 +35,9 @@ pub struct CreateObjective {
     /// One of the server's `MYCEL_MODELS`, in place of its usual model.
     #[serde(default)]
     pub model: Option<String>,
+    /// Give it to one agent whole. Otherwise the coordinator may split it.
+    #[serde(default)]
+    pub one_agent: bool,
     /// The only tools its agents get, by capability. Left out: every tool.
     #[serde(default)]
     pub tools: Option<Vec<String>>,
@@ -149,6 +152,7 @@ pub async fn create(
         max_tokens: body.max_tokens,
         attachments,
         model: body.model,
+        one_agent: body.one_agent,
         tools: body.tools,
     };
     match orchestrate::submit_in(&state, project, request).await {

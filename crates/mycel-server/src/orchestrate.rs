@@ -153,6 +153,8 @@ pub struct ObjectiveRequest {
     pub attachments: Vec<Attachment>,
     /// The model to use in place of the server's.
     pub model: Option<String>,
+    /// Give it to one agent whole. Otherwise the coordinator may split it.
+    pub one_agent: bool,
     /// The only tools its agents get, by capability. None: every tool.
     pub tools: Option<Vec<String>>,
 }
@@ -424,7 +426,7 @@ async fn run_swarm(state: &Arc<AppState>, req: &ObjectiveRequest, crew: &mut Cre
     state.emit(ws, "agent.spawned", spawned(&coordinator, None, &root)).await?;
 
     // 2. It splits the objective into tasks on a shared board.
-    let mut tasks = state.provider.decompose(&req.objective).await?;
+    let mut tasks = if req.one_agent { vec![req.objective.clone()] } else { state.provider.decompose(&req.objective).await? };
     tasks.truncate(MAX_TASKS);
     if tasks.is_empty() {
         tasks.push(req.objective.clone());

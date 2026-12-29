@@ -1,6 +1,7 @@
 """How far each signal moved when the incident began, and what that says about
 each service. A crash in a service's own log counts too. Lines that only
-report a failed call do not say much: they are written by the callers."""
+report a failed call do not say much: they are written by the callers. In
+traces, a failed call counts against the service that should have answered."""
 
 from __future__ import annotations
 
@@ -8,6 +9,7 @@ import math
 import re
 from bisect import bisect_left
 from collections import Counter, defaultdict
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from statistics import median
 
@@ -57,11 +59,39 @@ class Line:
 
 
 @dataclass
+class Span:
+    late: bool
+    service: str
+    operation: str
+    span: str
+    parent: str
+    failed: bool
+
+
+@dataclass
+class Failing:
+    """Calls of one kind that fail more often since the start."""
+
+    caller: str
+    operation: str
+    answers: str
+    before: int
+    before_of: int
+    after: int
+    after_of: int
+
+    @property
+    def expected(self) -> float:
+        return self.before * self.after_of / self.before_of
+
+
+@dataclass
 class Suspect:
     service: str
     score: float = 0.0
     moves: list[Move] = field(default_factory=list)
     crash: Line | None = None
+    failing: Failing | None = None
 
 
 def shape(message: str) -> str:
@@ -93,7 +123,40 @@ def lines(log: list[tuple[float, str, str]], start: float) -> list[Line]:
     return [Line(service, text, before[service, text], n) for (service, text), n in after.items()]
 
 
-def rank(signals: list[Signal], log: list[Line], calls: list[tuple[str, str]], start: float) -> list[Suspect]:
+def _plain(name: str) -> str:
+    return re.sub(r"[^a-z0-9]", "", name.lower())
+
+
+def failing(spans: list[Span], services: Iterable[str]) -> list[Failing]:
+    children = defaultdict(list)
+    for s in spans:
+        children[s.parent].append(s)
+    counts: dict[tuple[str, str], list[int]] = defaultdict(lambda: [0, 0, 0, 0])
+    leads: dict[tuple[str, str], Counter] = defaultdict(Counter)
+    for s in spans:
+        below = children[s.span] if s.span else []
+        kind = counts[s.service, s.operation]
+        kind[2 * s.late + 1] += 1
+        # A failure that came up from below is counted there.
+        kind[2 * s.late] += s.failed and not any(c.failed for c in below)
+        leads[s.service, s.operation].update(c.service for c in below if c.service != s.service)
+    names = sorted({(_plain(n), n) for n in services}, key=lambda x: (-len(x[0]), x))
+    out = []
+    for (service, operation), (before, before_of, after, after_of) in counts.items():
+        if before_of < FEWEST or after < FEWEST:
+            continue
+        # The service that usually answers this call, or one that its name mentions, or the service itself.
+        if seen := leads[service, operation]:
+            answers = min(seen, key=lambda n: (-seen[n], n))
+        else:
+            answers = next((n for plain, n in names if len(plain) > 3 and plain in _plain(operation) and n != service), service)
+        f = Failing(service, operation, answers, before, before_of, after, after_of)
+        if math.log1p(after) - math.log1p(f.expected) > 1:
+            out.append(f)
+    return sorted(out, key=lambda f: (-f.after, f.caller, f.operation))
+
+
+def rank(signals: list[Signal], log: list[Line], calls: list[tuple[str, str]], start: float, failed: Sequence[Failing] = ()) -> list[Suspect]:
     found: dict[str, Suspect] = {}
     for s in signals:
         suspect = found.setdefault(s.service, Suspect(s.service))
@@ -107,6 +170,14 @@ def rank(signals: list[Signal], log: list[Line], calls: list[tuple[str, str]], s
                 suspect.crash = line
     for s in found.values():
         s.score += s.crash.weight if s.crash else 0.0
+    # Every new failure probably has the same cause, so a service counts by the share it accounts for.
+    new = sum(f.after - f.expected for f in failed)
+    for name in dict.fromkeys(f.answers for f in failed):
+        its = [f for f in failed if f.answers == name]
+        after, expected = sum(f.after for f in its), sum(f.expected for f in its)
+        suspect = found.setdefault(name, Suspect(name))
+        suspect.failing = its[0]
+        suspect.score += CRASH_WEIGHT * (math.log1p(after) - math.log1p(expected)) * (after - expected) / new
     own = {name: s.score for name, s in found.items()}
     callees = defaultdict(set)
     for caller, callee in calls:

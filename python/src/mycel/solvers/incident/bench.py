@@ -11,7 +11,7 @@ from sys import modules
 
 from mycel.core import Problem, Solver
 
-ABOUT = "310 failures caused on purpose in two microservice systems, Sock Shop (ss) and Train Ticket (tt), from RCAEval (Pham et al., 2025). The method was adjusted on a third system, Online Boutique, which is not measured here. Higher is better."
+ABOUT = "310 failures caused on purpose in two microservice systems, Sock Shop (ss) and Train Ticket (tt), from RCAEval (Pham et al., 2025). The method was adjusted on a third system, Online Boutique (ob). Its 30 faults in the code are listed because only its traces say which calls failed, and they are left out of the totals. Higher is better."
 SOURCE = "https://huggingface.co/datasets/phamquiluan/RCAEval/resolve/8b6c06a7a15bcecdbf70b611a13b789c5925dc17/"
 SHOP, TICKET = ("carts", "catalogue", "orders", "payment", "user"), ("ts-auth-service", "ts-order-service", "ts-route-service", "ts-train-service", "ts-travel-service")
 SERVICES = {"re1ss": SHOP, "re1tt": TICKET}
@@ -19,7 +19,9 @@ SERVICES = {"re1ss": SHOP, "re1tt": TICKET}
 CODE_FAULTS = {
     "re3ss": {"carts_f1": 4, "carts_f3": 4, "carts_f4": 4, "front-end_f1": 3, "front-end_f2": 3, "front-end_f3": 3, "orders_f1": 3, "orders_f3": 3, "orders_f4": 3},
     "re3tt": {"ts-auth-service_f1": 4, "ts-auth-service_f2": 4, "ts-auth-service_f3": 4, "ts-auth-service_f4": 3, "ts-route-service_f1": 3, "ts-route-service_f2": 3, "ts-route-service_f3": 6, "ts-route-service_f4": 3},
+    "re3ob": {"adservice_f3": 3, "adservice_f4": 3, "adservice_f5": 3, "cartservice_f1": 3, "currencyservice_f1": 3, **{f"emailservice_f{n}": 3 for n in range(1, 6)}},
 }
+TUNED = "re3ob"
 AT_ONCE = 3  # a large case takes 1 GB
 
 
@@ -31,11 +33,11 @@ def failures(case: str) -> list[str]:
 
 
 def cases(quick: bool) -> list[str]:
-    return ["re1ss cpu"] if quick else [*(f"{s} {f}" for s in SERVICES for f in ("cpu", "mem", "disk", "delay", "loss")), *(f"{s} f{n}" for s in CODE_FAULTS for n in range(1, 5))]
+    return ["re1ss cpu"] if quick else [*(f"{s} {f}" for s in SERVICES for f in ("cpu", "mem", "disk", "delay", "loss")), *(f"{s} f{n}" for s in CODE_FAULTS for n in range(1, 6 if s == TUNED else 5))]
 
 
 def fetched(name: str) -> Path:
-    """Downloaded once, 130 MB in all. MIT licence."""
+    """Downloaded once, 270 MB in all. MIT licence."""
     path = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "mycel" / "rcaeval" / name
     if not path.exists():
         with urllib.request.urlopen(SOURCE + name, timeout=60) as reply:
@@ -68,6 +70,13 @@ def written(failure: str, folder: Path) -> tuple[dict[str, str], str]:
             out = csv.writer(f)
             out.writerow(("time", "service", "message"))
             out.writerows((int(str(t)[:10]), s, m) for t, s, m in zip(*(table[c].to_pylist() for c in ("timestamp", "container_name", "message"))) if s and m and m.strip())
+    if failure.startswith(TUNED):
+        files["traces"] = str(folder / "traces.csv")
+        table = parquet.read_table(fetched(f"{failure}/traces.parquet"))
+        with open(files["traces"], "w", newline="") as f:
+            out = csv.writer(f)
+            out.writerow(("time", "service", "operation", "span", "parent", "status"))
+            out.writerows((t / 1000, *rest) for t, *rest in zip(*(table[c].to_pylist() for c in ("startTimeMillis", "serviceName", "operationName", "spanID", "parentSpanID", "statusCode"))))
     return files, fetched(f"{failure}/inject_time.txt").read_text().strip()
 
 
@@ -77,10 +86,10 @@ def _model(solver: Solver):
 
 def run(case: str) -> dict:
     began, names = time.perf_counter(), failures(case)
-    needed = [f"{n}/{f}" for n in names for f in ("metrics.parquet", "inject_time.txt", *(["logs.parquet"] if n.startswith("re3") else []))]
+    needed = [f"{n}/{f}" for n in names for f in ("metrics.parquet", "inject_time.txt", *(["logs.parquet"] if n.startswith("re3") else []), *(["traces.parquet"] if n.startswith(TUNED) else []))]
     with ThreadPoolExecutor(4) as pool:
         list(pool.map(fetched, needed))
-    solver, passed, first, three, peak, found, off, services = Solver.load("incident-finder"), 0, 0, 0, 0, 0, [], 0
+    solver, passed, first, three, peak, found, off, services, plain = Solver.load("incident-finder"), 0, 0, 0, 0, 0, [], 0, 0
     for name in names:
         guilty = name.split("_")[1]
         with tempfile.TemporaryDirectory() as folder:
@@ -91,6 +100,8 @@ def run(case: str) -> dict:
             alone = solver.propose(data, 0, [], 0)[0]
             data.start = float(start)
             data.moved = [m for s in data.signals if (m := _model(solver).move(s, data.start))]
+            lines = _model(solver).lines(data.log, data.start)
+            plain += _model(solver).rank(data.signals, lines, data.calls, data.start)[0].service == guilty
         order = [s["service"] for s in told.solution["suspects"]]
         passed += told.status == "solved"
         first += order[0] == guilty
@@ -101,14 +112,17 @@ def run(case: str) -> dict:
         services = max(services, told.metrics["suspects"])
     return {
         "failures": len(names), "services": services, "checked": passed, "first_guess_right": first, "in_first_three": three, "highest_peak_right": peak,
-        "first_right_without_start": found, "start_off_minutes": round(sorted(off)[len(off) // 2], 1), "seconds": round(time.perf_counter() - began, 1),
+        "first_right_without_start": found, "first_right_without_traces": plain, "start_off_minutes": round(sorted(off)[len(off) // 2], 1), "seconds": round(time.perf_counter() - began, 1),
     }
 
 
 def summary(rows: list[dict]) -> dict:
+    tuned = [r for r in rows if r["case"].startswith(TUNED)]
+    rows = [r for r in rows if r not in tuned]
     n = sum(r["failures"] for r in rows)
     share = lambda key: f"{sum(r[key] for r in rows)} of {n}"  # noqa: E731
     return {
         "diagnoses_that_pass_every_check": share("checked"), "first_guess_right": share("first_guess_right"), "in_first_three": share("in_first_three"),
         "highest_peak_right": share("highest_peak_right"), "first_right_without_the_start": share("first_right_without_start"),
+        **({"tuning_system_first_right_with_traces_and_without": f"{sum(r['first_guess_right'] for r in tuned)} and {sum(r['first_right_without_traces'] for r in tuned)} of {sum(r['failures'] for r in tuned)}"} if tuned else {}),
     }

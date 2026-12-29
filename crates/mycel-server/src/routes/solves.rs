@@ -108,11 +108,20 @@ pub async fn remove(State(state): State<Arc<AppState>>, Path(id): Path<String>) 
 
 /// Saves a solver made of other solvers. `mycel flow` takes the same definition.
 pub async fn save_flow(State(state): State<Arc<AppState>>, Path(name): Path<String>, Json(definition): Json<serde_json::Value>) -> Response {
-    changed(solvers::change_flow(&state, &name, Some(&definition)).await)
+    changed(solvers::change(&state, &name, solvers::Change::Flow(&definition)).await)
 }
 
-pub async fn remove_flow(State(state): State<Arc<AppState>>, Path(name): Path<String>) -> Response {
-    changed(solvers::change_flow(&state, &name, None).await)
+pub async fn remove_saved(State(state): State<Arc<AppState>>, Path(name): Path<String>) -> Response {
+    changed(solvers::change(&state, &name, solvers::Change::Removed).await)
+}
+
+/// Saves a solver with its code, in the shape `source` gives.
+pub async fn save_written(State(state): State<Arc<AppState>>, Path(name): Path<String>, Json(definition): Json<serde_json::Value>) -> Response {
+    changed(solvers::change(&state, &name, solvers::Change::Written(&definition)).await)
+}
+
+pub async fn source(State(state): State<Arc<AppState>>, Path(name): Path<String>) -> Response {
+    reply(solvers::source(&state, &name).await)
 }
 
 fn changed(done: Result<(), String>) -> Response {
