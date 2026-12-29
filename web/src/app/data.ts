@@ -16,6 +16,11 @@ export interface Row extends Partial<Omit<DemoWork, 'id' | 'objective' | 'state'
   state: WorkState;
   created?: string;
   result?: string | null;
+  /** Local server only: model tokens used and seconds run so far. */
+  tokens?: number;
+  seconds?: number;
+  /** Local server only: you paused it. */
+  held?: boolean;
 }
 
 const ready = <T,>(data: T): Remote<T> => ({ state: 'ready', data, refresh: () => {} });
@@ -26,6 +31,13 @@ export function ago(iso: string): string {
   if (s < 3600) return `${Math.round(s / 60)} min ago`;
   if (s < 86400) return `${Math.round(s / 3600)} h ago`;
   return `${Math.round(s / 86400)} d ago`;
+}
+
+/** A length of time in the largest unit that reads well. */
+export function span(seconds: number) {
+  if (seconds < 60) return `${seconds} s`;
+  if (seconds < 3600) return `${Math.floor(seconds / 60)} min ${seconds % 60} s`;
+  return `${Math.floor(seconds / 3600)} h ${Math.floor((seconds % 3600) / 60)} min`;
 }
 
 export function every(seconds: number): string {
@@ -49,6 +61,10 @@ export function useWork(): Remote<Row[]> {
         objective: w.objective,
         state: waiting.has(w.id) ? 'Awaiting input' : w.status === 'completed' ? 'Completed' : w.status === 'failed' ? 'Failed' : 'In progress',
         created: w.created_at,
+        project: w.project ?? undefined,
+        tokens: w.tokens,
+        seconds: w.seconds,
+        held: w.paused,
         result: w.result,
         decisions: waiting.get(w.id) ?? 0,
         deliverables: w.result ? 1 : 0,

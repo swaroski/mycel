@@ -1,0 +1,354 @@
+//! The solvers in `python/`: optimization, reconciliation and scheduling
+//! whose answers are checked by separate code. They are a Python program, so
+//! each solve runs as one, in the sandbox agents' commands run in: no
+//! network, and only its own files. Agents reach them with the `solve` tool,
+//! under the same grant, policy and audit steps as any call. A person or
+//! another agent reaches them through `/api/solves` and `/mcp`.
+
+use std::path::{Path, PathBuf};
+use std::process::Stdio;
+use std::sync::Arc;
+use std::time::Duration;
+
+use async_trait::async_trait;
+use chrono::Utc;
+use mycel_audit::AuditRecord;
+use mycel_core::Outcome;
+use rusqlite::OptionalExtension;
+use serde::Deserialize;
+use serde_json::{Value, json};
+use tokio::sync::Semaphore;
+use uuid::Uuid;
+
+use crate::state::{AppState, org};
+use crate::tool::{Sandbox, Shell, Tool, ToolError, bwrap_with, plain_file_name};
+
+pub const SOLVER_RUN: &str = "solver.run";
+/// How long one solve may take, and what the solver is told to aim for.
+const TIMEOUT: Duration = Duration::from_secs(180);
+const ROUND_SECONDS: &str = "45";
+/// 20 minutes of processor time over all threads, 8 GB of address space,
+/// 256 processes and 100 MB per file.
+const LIMITS: &str = "ulimit -t 1200; ulimit -v 8388608; ulimit -p 256; ulimit -f 204800";
+const AT_ONCE: usize = 2;
+pub const MAX_FILES: usize = 50;
+pub const MAX_BYTES: usize = 24 << 20;
+const MAX_PROBLEM_BYTES: usize = 64 * 1024;
+
+/// Prints what the server needs to know to run mycel's solvers later: the
+/// interpreter, the folders it loads code from and the solvers there are.
+const PROBE: &str = "import json, os, sys\n\
+from mycel.core import catalogue\n\
+paths = [p for p in sys.path if os.path.isdir(p) and not p.startswith(('/usr/', '/lib/'))]\n\
+print(json.dumps({'python': sys.executable, 'prefix': sys.prefix, 'paths': paths, 'solvers': [m.model_dump() for m in catalogue()]}))";
+
+#[derive(Debug, Deserialize)]
+struct Probe {
+    python: String,
+    prefix: String,
+    paths: Vec<String>,
+    solvers: Vec<Value>,
+}
+
+#[derive(Debug)]
+pub struct Solvers {
+    probe: Probe,
+    sandbox: Sandbox,
+    /// Where solves that belong to no agent keep their files.
+    root: PathBuf,
+    slots: Semaphore,
+}
+
+impl Solvers {
+    /// Finds the Python that has mycel. `python` is the operator's choice, and
+    /// one that does not work is an error. With none given, `python3` is
+    /// tried and its absence only means that there are no solvers.
+    pub async fn detect(python: Option<&str>, sandbox: Sandbox, root: PathBuf) -> anyhow::Result<Option<Self>> {
+        // Started away from the server's directory: Python would load code from it.
+        let output = tokio::process::Command::new(python.unwrap_or("python3")).args(["-c", PROBE]).current_dir("/").stdin(Stdio::null()).output().await;
+        let probe = match output {
+            Ok(o) if o.status.success() => serde_json::from_slice::<Probe>(&o.stdout).map_err(|e| e.to_string()),
+            Ok(o) => Err(String::from_utf8_lossy(&o.stderr).lines().last().unwrap_or("it failed").to_string()),
+            Err(e) => Err(e.to_string()),
+        };
+        match (probe, python) {
+            (Ok(probe), _) => Ok(Some(Self { probe, sandbox, root, slots: Semaphore::new(AT_ONCE) })),
+            (Err(why), Some(python)) => anyhow::bail!("MYCEL_PYTHON={python} cannot run mycel's solvers: {why}"),
+            (Err(_), None) => Ok(None),
+        }
+    }
+
+    pub fn list(&self) -> &[Value] {
+        &self.probe.solvers
+    }
+
+    fn known(&self, name: &str) -> bool {
+        self.probe.solvers.iter().any(|s| s["name"] == name)
+    }
+
+    /// Solves `problem` with its files taken from `dir`, and returns the
+    /// result. The full run is kept in `dir`, in `solves/<id>`.
+    async fn run(&self, dir: &Path, id: &str, name: &str, problem: &Value) -> Result<Value, ToolError> {
+        if !self.known(name) {
+            let names: Vec<&str> = self.probe.solvers.iter().filter_map(|s| s["name"].as_str()).collect();
+            return Err(ToolError::Refused(format!("there is no solver called {name:?}; there are {}", names.join(", "))));
+        }
+        let text = problem.to_string();
+        if !problem.is_object() || text.len() > MAX_PROBLEM_BYTES {
+            return Err(ToolError::Refused(format!("a problem is a JSON object of at most {} KB", MAX_PROBLEM_BYTES >> 10)));
+        }
+        let _slot = self.slots.acquire().await.map_err(std::io::Error::other)?;
+        // A fresh random name opened as new: an agent cannot have left a link there.
+        let file = format!(".problem-{id}.json");
+        let mut handle = tokio::fs::OpenOptions::new().write(true).create_new(true).open(dir.join(&file)).await?;
+        tokio::io::AsyncWriteExt::write_all(&mut handle, text.as_bytes()).await?;
+        tokio::io::AsyncWriteExt::flush(&mut handle).await?;
+        let args = ["-m", "mycel", "solve", name, "--config", &file, "--json", "--time-limit", ROUND_SECONDS, "--out", &format!("solves/{id}")].map(String::from);
+        let done = tokio::time::timeout(TIMEOUT, self.command(dir, &args)?.output()).await;
+        let _ = tokio::fs::remove_file(dir.join(&file)).await;
+        let output = done.map_err(|_| ToolError::Timeout)??;
+        // 0 is a solution that passed its checks and 2 any other verdict. Both print a result.
+        match output.status.code() {
+            Some(0 | 2) => serde_json::from_slice(&output.stdout).map_err(|e| ToolError::Io(std::io::Error::other(e))),
+            _ => {
+                let why = String::from_utf8_lossy(&output.stderr);
+                Err(ToolError::Refused(format!("the solver stopped: {}", crate::tool::clip(why.lines().last().unwrap_or("no reason given")))))
+            }
+        }
+    }
+
+    fn command(&self, dir: &Path, args: &[String]) -> Result<tokio::process::Command, ToolError> {
+        let quoted = |s: &str| format!("'{}'", s.replace('\'', r"'\''"));
+        let line = std::iter::once(&self.probe.python).chain(args).map(|a| quoted(a)).collect::<Vec<_>>().join(" ");
+        // One thread for matrix work: the searches below it use their own.
+        let paths = self.probe.paths.join(":");
+        let env = [("PYTHONPATH", paths.as_str()), ("PYTHONDONTWRITEBYTECODE", "1"), ("PYTHONSAFEPATH", "1"), ("OPENBLAS_NUM_THREADS", "1")];
+        let mut cmd = match &self.sandbox {
+            Sandbox::Bubblewrap => {
+                let code: Vec<&str> = std::iter::once(&self.probe.prefix).chain(&self.probe.paths).map(String::as_str).filter(|p| !Path::new("/usr").starts_with(p)).collect();
+                bwrap_with(dir, &code, &env, &format!("{LIMITS}\nexec {line}"))
+            }
+            Sandbox::None => {
+                let mut cmd = tokio::process::Command::new("sh");
+                cmd.arg("-c").arg(format!("{LIMITS}\nexec {line}")).env_clear().env("PATH", "/usr/bin:/bin").envs(env).current_dir(dir);
+                cmd
+            }
+            Sandbox::Unavailable(why) => return Err(ToolError::Refused(why.clone())),
+        };
+        cmd.kill_on_drop(true).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
+        Ok(cmd)
+    }
+}
+
+/// What an agent, or the model reading for it, needs from a result: the
+/// verdict, the numbers and every check. The solution itself is in the file.
+fn digest(result: &Value, id: &str) -> Value {
+    let checks: Vec<Value> = result["verification"].as_array().into_iter().flatten().map(|c| json!({ "check": c["name"], "passed": c["passed"], "detail": c["detail"] })).collect();
+    let findings: Vec<Value> = result["findings"].as_array().into_iter().flatten().take(12).map(|f| json!(format!("[{}] {}", f["status"].as_str().unwrap_or_default(), f["text"].as_str().unwrap_or_default()))).collect();
+    let mut out = json!({ "status": result["status"], "summary": result["summary"], "metrics": result["metrics"], "baseline": result["baseline"], "checks": checks, "findings": findings, "full_result": format!("solves/{id}/result.json") });
+    if result["questions"].as_array().is_some_and(|q| !q.is_empty()) {
+        out["questions"] = result["questions"].clone();
+    }
+    out
+}
+
+/// The `solve` tool: an agent's own files, solved in its own directory.
+#[derive(Debug)]
+pub struct Solve {
+    pub solvers: Arc<Solvers>,
+    pub shell: Arc<Shell>,
+}
+
+/// `<solver> | {problem}` as its two parts.
+pub fn parse(call: &str) -> Option<(&str, &str)> {
+    let (name, problem) = call.split_once('|')?;
+    let (name, problem) = (name.trim(), problem.trim());
+    let plain = !name.is_empty() && name.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-');
+    (plain && problem.starts_with('{')).then_some((name, problem))
+}
+
+#[async_trait]
+impl Tool for Solve {
+    fn capability(&self) -> &'static str {
+        SOLVER_RUN
+    }
+    fn description(&self) -> &'static str {
+        "checked solvers for optimization, reconciliation and scheduling"
+    }
+    fn usage(&self) -> String {
+        let each: Vec<String> = self
+            .solvers
+            .list()
+            .iter()
+            .map(|s| {
+                let files: Vec<String> = s["datasets"].as_object().into_iter().flatten().map(|(role, d)| {
+                    let columns: Vec<&str> = d["columns"].as_array().into_iter().flatten().filter_map(Value::as_str).collect();
+                    let optional = if d["required"] == false { ", optional" } else { "" };
+                    format!("{role} ({}{optional})", columns.join(", "))
+                }).collect();
+                let limits: Vec<&String> = s["constraints"].as_object().into_iter().flatten().map(|(name, _)| name).collect();
+                format!("{} [{} Files: {}. Constraints: {limits:?}. {}]", s["name"].as_str().unwrap_or_default(), s["summary"].as_str().unwrap_or_default(), files.join("; "), s["agent_brief"].as_str().unwrap_or_default())
+            })
+            .collect();
+        format!(
+            "`solve <solver> | {{\"datasets\": {{\"<role>\": \"<file in your directory>\"}}, \"constraints\": [\"<name> >= <number>\"], \"parameters\": {{}}}}` on one line, to work a problem out with a tested algorithm that checks its own answer, which is better than doing it by hand or in your own script. The solvers are {}",
+            each.join(" ")
+        )
+    }
+    fn providers(&self) -> &'static [&'static str] {
+        &["solvers"]
+    }
+    fn scope(&self, agent: Option<&str>) -> String {
+        match agent {
+            Some(name) => format!("solver://{name}/*"),
+            None => "solver://*".into(),
+        }
+    }
+    fn resource(&self, agent: &str, input: &str) -> String {
+        format!("solver://{agent}/{}", parse(input).map_or("", |(name, _)| name))
+    }
+
+    async fn call(&self, agent: &str, input: &str) -> Result<String, ToolError> {
+        let Some((name, problem)) = parse(input) else {
+            return Err(ToolError::Refused("write it as: solve <solver> | {problem as JSON}".into()));
+        };
+        // MINIMAL: solvers run on the server only. To solve on an agent's own
+        // machine, give runner.rs a solve step beside its terminal one.
+        if self.shell.runners.machine(agent).is_some() {
+            return Err(ToolError::Refused("solvers run on the server, and your files are on a machine of your own".into()));
+        }
+        let problem: Value = serde_json::from_str(problem).map_err(|e| ToolError::Refused(format!("the problem is not valid JSON: {e}")))?;
+        let dir = self.shell.root.join(agent);
+        tokio::fs::create_dir_all(&dir).await?;
+        let id = Uuid::now_v7().to_string();
+        let result = self.solvers.run(&dir, &id, name, &problem).await?;
+        Ok(crate::tool::clip(&digest(&result, &id).to_string()))
+    }
+}
+
+/* ───────────────────────── Solves of their own ───────────────────────── */
+
+/// A problem from the operator or another agent, with its files.
+#[derive(Debug)]
+pub struct Request {
+    pub solver: String,
+    /// As in a problem file. A dataset names one of `files`, or a list of
+    /// them for a role that takes a folder.
+    pub problem: Value,
+    pub files: Vec<(String, Vec<u8>)>,
+}
+
+/// Puts the files in place and points the problem at them.
+fn unpack(dir: &Path, request: &mut Request) -> Result<(), String> {
+    if request.files.len() > MAX_FILES || request.files.iter().map(|(_, c)| c.len()).sum::<usize>() > MAX_BYTES {
+        return Err(format!("a problem takes at most {MAX_FILES} files and {} MB", MAX_BYTES >> 20));
+    }
+    let find = |name: &Value| -> Result<&(String, Vec<u8>), String> {
+        let name = name.as_str().unwrap_or_default();
+        let file = request.files.iter().find(|(n, _)| n == name).ok_or_else(|| format!("no file called {name:?} was sent"))?;
+        if plain_file_name(name) { Ok(file) } else { Err(format!("{name:?} is not a plain file name")) }
+    };
+    let mut placed = serde_json::Map::new();
+    for (role, wanted) in request.problem["datasets"].as_object().ok_or("name the datasets, as a role and its file")? {
+        if !role.bytes().all(|b| b.is_ascii_lowercase() || b == b'_') || role.is_empty() {
+            return Err(format!("{role:?} is not a dataset role"));
+        }
+        let (folder, names) = match wanted {
+            Value::Array(names) => (dir.join(role), names.clone()),
+            one => (dir.to_path_buf(), vec![one.clone()]),
+        };
+        std::fs::create_dir_all(&folder).map_err(|e| e.to_string())?;
+        for name in &names {
+            let (name, content) = find(name)?;
+            std::fs::write(folder.join(name), content).map_err(|e| e.to_string())?;
+        }
+        placed.insert(role.clone(), if wanted.is_array() { role.clone().into() } else { wanted.clone() });
+    }
+    request.problem["datasets"] = placed.into();
+    Ok(())
+}
+
+/// Starts a solve and returns its id. `Err` is a message for the caller.
+pub async fn start(state: &Arc<AppState>, mut request: Request) -> Result<String, String> {
+    let solvers = state.solvers.clone().ok_or("this server has no solvers. Install the package in python/ and set MYCEL_PYTHON")?;
+    state.ensure_running().map_err(|e| e.to_string())?;
+    if !solvers.known(&request.solver) {
+        return Err(format!("there is no solver called {:?}", request.solver));
+    }
+    let id = Uuid::now_v7().to_string();
+    let dir = solvers.root.join(&id);
+    let placed = {
+        let dir = dir.clone();
+        tokio::task::spawn_blocking(move || {
+            std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+            let done = unpack(&dir, &mut request);
+            if done.is_err() {
+                let _ = std::fs::remove_dir_all(&dir);
+            }
+            done.map(|()| request)
+        })
+        .await
+        .map_err(|e| e.to_string())?
+    };
+    let request = placed?;
+    let record = AuditRecord {
+        organization: Some(org().into()),
+        action: Some(SOLVER_RUN.into()),
+        resource: Some(format!("solver://operator/{}", request.solver)),
+        decision: Some(Outcome::Allow),
+        purpose: Some(id.clone()),
+        ..AuditRecord::new("solver.started")
+    };
+    let log = state.audit.clone();
+    tokio::task::spawn_blocking(move || log.append(record)).await.map_err(|e| e.to_string())?.map_err(|e| e.to_string())?;
+    let row = (id.clone(), request.solver.clone(), request.problem["objective"].as_str().unwrap_or_default().to_string(), Utc::now().to_rfc3339());
+    state.db.run(move |conn| conn.execute("INSERT INTO solves (id, solver, objective, status, created_at) VALUES (?1, ?2, ?3, 'running', ?4)", row)).await.map_err(|e| e.to_string())?;
+
+    let (state, solve) = (state.clone(), id.clone());
+    tokio::spawn(async move {
+        let (status, result, error) = match solvers.run(&dir, &solve, &request.solver, &request.problem).await {
+            Ok(result) => (result["status"].as_str().unwrap_or("failed").to_string(), Some(result.to_string()), None),
+            Err(e) => ("failed".to_string(), None, Some(e.to_string())),
+        };
+        let row = (status, result, error, Utc::now().to_rfc3339(), solve.clone());
+        if let Err(e) = state.db.run(move |conn| conn.execute("UPDATE solves SET status = ?1, result = ?2, error = ?3, finished_at = ?4 WHERE id = ?5", row)).await {
+            tracing::error!(%solve, error = %e, "could not save a solve");
+        }
+    });
+    Ok(id)
+}
+
+fn row(r: &rusqlite::Row<'_>) -> rusqlite::Result<Value> {
+    Ok(json!({ "id": r.get::<_, String>(0)?, "solver": r.get::<_, String>(1)?, "objective": r.get::<_, String>(2)?, "status": r.get::<_, String>(3)?, "error": r.get::<_, Option<String>>(4)?, "created_at": r.get::<_, String>(5)?, "finished_at": r.get::<_, Option<String>>(6)? }))
+}
+const COLUMNS: &str = "id, solver, objective, status, error, created_at, finished_at";
+
+/// The latest hundred, without their results.
+pub async fn recent(state: &AppState) -> anyhow::Result<Vec<Value>> {
+    state.db.run(|conn| conn.prepare(&format!("SELECT {COLUMNS} FROM solves ORDER BY created_at DESC LIMIT 100"))?.query_map([], row)?.collect()).await
+}
+
+/// One, with its whole result once it has one.
+pub async fn get(state: &AppState, id: String) -> anyhow::Result<Option<Value>> {
+    let found = state
+        .db
+        .run(move |conn| conn.query_row(&format!("SELECT {COLUMNS}, result FROM solves WHERE id = ?1"), [&id], |r| Ok((row(r)?, r.get::<_, Option<String>>(7)?))).optional())
+        .await?;
+    found
+        .map(|(mut solve, result)| {
+            solve["result"] = result.map_or(Ok(Value::Null), |r| serde_json::from_str(&r))?;
+            Ok(solve)
+        })
+        .transpose()
+}
+
+/// The same for an agent that asked over MCP: shortened, because a full
+/// result can be far longer than what a model can read.
+pub async fn get_short(state: &AppState, id: String) -> anyhow::Result<Option<Value>> {
+    Ok(get(state, id.clone()).await?.map(|mut solve| {
+        if !solve["result"].is_null() {
+            solve["result"] = digest(&solve["result"], &id);
+        }
+        solve
+    }))
+}

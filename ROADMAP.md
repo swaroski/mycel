@@ -124,6 +124,20 @@ Phase 6 complete.
 
 Phase 7 complete.
 
+## Server and workspace (done)
+
+- [x] `mycel-server` runs the crates above as one process with an HTTP API,
+  an MCP endpoint and the web workspace in `web/`.
+- [x] Agents keep a name, a sandboxed terminal, a browser and a mailbox from
+  one objective to the next, on the server or on a runner machine of their
+  own. Grants are renewed while an objective runs.
+- [x] Agents call the MCP servers and OpenAPI services the operator
+  connects, and partner organizations hand each other objectives under
+  signed grants.
+- [x] The operator approves, steers, pauses and stops work, retires agents
+  and reviews learned fixes.
+- [x] Acceptance tests: `crates/mycel-server/tests/vertical_slice.rs`.
+
 ## Later (not yet scoped into a phase)
 
 Collaboration-trained model integration — needs its own design pass, not

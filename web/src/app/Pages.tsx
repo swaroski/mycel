@@ -2,10 +2,10 @@ import { ArrowRight, CalendarDays, Columns3, List, Network, Paperclip, Pause, Pl
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Button, DemoNote, Empty, ErrorState, Loading, Status } from '../components/ui';
-import { createAutomation, createObjective, decideApproval, deleteAutomation, listAutomations, listConnections, listPendingApprovals, toggleAutomation } from '../lib/api';
+import { cancelObjective, createAutomation, createNote, createObjective, decideApproval, pauseObjective, deleteAutomation, deleteNote, getSecurity, getSystem, listAutomations, listNotes, listPendingApprovals, listWorkspaces, toggleAutomation } from '../lib/api';
 import { useLocalState, useRemote } from '../lib/hooks';
-import { ago, every, releaseDemo, useOrg, useWork, type Row } from './data';
-import { approvalAsk, approvalTitle } from './swarm';
+import { agentsOf, ago, every, releaseDemo, span, useOrg, useRuns, useWork, type Row } from './data';
+import { TOOL_NAMES, approvalAsk, approvalTitle } from './swarm';
 import { ARTIFACTS, PROJECTS, REQUESTS, SUGGESTED, WORK, type DemoRequest, type WorkState } from './demo';
 
 export function Page({ children, wide = false }: { children: React.ReactNode; wide?: boolean }) {
@@ -16,16 +16,6 @@ export function Remote<T>({ r, children, label }: { r: ReturnType<typeof useRemo
   if (r.state === 'loading') return <Loading label={label} />;
   if (r.state === 'error') return <ErrorState error={r.error} retry={r.retry} />;
   return <>{children(r.data, r.refresh)}</>;
-}
-
-/** Shown in the local workspace for screens the server has no data for yet. */
-export function Unavailable({ what }: { what: string }) {
-  const { setOrg } = useOrg();
-  return (
-    <Empty title={`This server does not report ${what} yet.`} action={<Button variant="outline" onClick={() => setOrg('demo')}>Open the demonstration</Button>}>
-      The screen is built and waiting for the API. The demonstration workspace shows it with sample data.
-    </Empty>
-  );
 }
 
 export function Seg<T extends string>({ value, onChange, options, label }: { value: T; onChange: (v: T) => void; options: readonly (T | [T, React.ReactNode])[]; label: string }) {
@@ -41,6 +31,13 @@ export function Seg<T extends string>({ value, onChange, options, label }: { val
       })}
     </div>
   );
+}
+
+/** Bytes as base64, in pieces small enough to spread into one call. */
+function base64(bytes: Uint8Array) {
+  let text = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) text += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(text);
 }
 
 const input = 'h-9 rounded-[6px] border-[1.5px] border-ink bg-surface px-2.5 text-[13px] outline-none placeholder:text-muted';
@@ -63,16 +60,23 @@ function Composer() {
   const [budget, setBudget] = useLocalState('mycel-budget', 10);
   const [model, setModel] = useState('Server default');
   const [interval, setInterval_] = useState(86400);
-  const [files, setFiles] = useState<string[]>([]);
+  const [files, setFiles] = useState<File[]>([]);
+  const [limit, setLimit] = useState('');
   const [resources, setResources] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showFailure, setShowFailure] = useState(false);
+  const [project, setProject] = useState(params.get('project') ?? '');
+  const projects = useRemote(() => (org === 'demo' ? Promise.resolve([]) : listWorkspaces().then((ws) => [...new Set(ws.flatMap((w) => (w.project ? [w.project] : [])))].sort())), 0, org);
   const area = useRef<HTMLTextAreaElement>(null);
-  const conns = useRemote(() => (org === 'demo' ? Promise.resolve(['GitHub', 'Sentry', 'Slack', 'Postgres', 'Search Console']) : listConnections().then((c) => c.map((x) => x.name))), 0, org);
+  // In the demonstration these are sample connections. On a server they are the tools an agent can be given.
+  const conns = useRemote(() => (org === 'demo' ? Promise.resolve(['GitHub', 'Sentry', 'Slack', 'Postgres', 'Search Console']) : getSecurity().then((sec) => sec.tools)), 0, org);
+  // Only names the server really has count as turned off, whatever was ticked in the demonstration.
+  const off = org === 'local' && conns.state === 'ready' ? resources.filter((c) => conns.data.includes(c)) : [];
+  const models = useRemote(() => (org === 'demo' ? Promise.resolve([]) : getSystem().then((sys) => sys.models)), 0, org);
 
   useEffect(() => {
-    if (params.get('new') || params.get('objective')) {
+    if (params.get('new') || params.get('objective') || params.get('project')) {
       area.current?.focus();
       setParams({}, { replace: true });
     }
@@ -90,7 +94,9 @@ function Composer() {
         await createAutomation({ objective, interval_seconds: interval });
         navigate('/app/automations');
       } else {
-        const { id } = await createObjective({ objective, inject_failure: showFailure, require_approval: mode !== 'Autonomous' });
+        if (files.length > 5 || files.some((f) => f.size > 1 << 20)) throw new Error('Attach at most 5 files of up to 1 MB each.');
+        const attachments = await Promise.all(files.map(async (f) => ({ name: f.name, content: base64(new Uint8Array(await f.arrayBuffer())) })));
+        const { id } = await createObjective({ objective, inject_failure: showFailure, require_approval: mode !== 'Autonomous', project: project.trim() || undefined, max_tokens: +limit > 0 ? Math.round(+limit * 1000) : undefined, attachments, model: model === 'Server default' ? undefined : model, tools: off.length && conns.state === 'ready' ? conns.data.filter((c) => !off.includes(c)) : undefined });
         navigate('/app/objective/' + id);
       }
     } catch (err) {
@@ -101,7 +107,7 @@ function Composer() {
 
   const about = MODES.find(([m]) => m === mode)![1];
   return (
-    <form onSubmit={submit} className="overflow-hidden rounded-[10px] border-2 border-ink bg-surface shadow-lift">
+    <form onSubmit={submit} className="rounded-[10px] border-2 border-ink bg-surface shadow-lift">
       <label className="block p-4 pb-2">
         <span className="sr-only">Objective</span>
         <textarea
@@ -115,21 +121,30 @@ function Composer() {
           className="serif block w-full resize-none bg-transparent text-[19px] leading-snug outline-none placeholder:font-sans placeholder:text-[15px] placeholder:font-normal placeholder:text-muted sm:text-[21px]"
         />
       </label>
-      {(files.length > 0 || resources.length > 0) && (
+      {(files.length > 0 || (org === 'demo' && resources.length > 0)) && (
         <ul className="flex flex-wrap gap-1.5 px-4 pb-2">
-          {[...files, ...resources].map((f) => (
+          {[...files.map((f) => f.name), ...(org === 'demo' ? resources : [])].map((f) => (
             <li key={f} className="rounded-[4px] border border-ink bg-lilac-wash px-1.5 py-0.5 text-[11.5px]">{f}</li>
           ))}
         </ul>
       )}
       <div className="flex flex-wrap items-center gap-2 border-t-[1.5px] border-ink bg-paper px-3 py-2">
         <Seg label="Execution mode" value={mode} onChange={setMode} options={MODES.map(([m]) => m)} />
-        <label className="flex items-center gap-1.5 text-[12.5px] text-ink-2">
-          Budget
-          <span className="flex items-center rounded-[6px] border-[1.5px] border-ink bg-surface pl-2">
-            $<input type="number" min={1} max={500} step={1} value={budget} onChange={(e) => setBudget(Math.min(500, Math.max(1, +e.target.value || 1)))} className="num h-8 w-12 bg-transparent px-1 outline-none" />
-          </span>
-        </label>
+        {org === 'demo' ? (
+          <label className="flex items-center gap-1.5 text-[12.5px] text-ink-2">
+            Budget
+            <span className="flex items-center rounded-[6px] border-[1.5px] border-ink bg-surface pl-2">
+              $<input type="number" min={1} max={500} step={1} value={budget} onChange={(e) => setBudget(Math.min(500, Math.max(1, +e.target.value || 1)))} className="num h-8 w-12 bg-transparent px-1 outline-none" />
+            </span>
+          </label>
+        ) : mode !== 'Recurring' && (
+          <label className="flex items-center gap-1.5 text-[12.5px] text-ink-2" title="The most model tokens this objective may use, in thousands. It fails when it gets there. Empty uses the server's limit.">
+            Token limit
+            <span className="flex items-center rounded-[6px] border-[1.5px] border-ink bg-surface pr-2">
+              <input type="number" min={1} step={1} value={limit} onChange={(e) => setLimit(e.target.value)} placeholder="Server's" className="num h-8 w-20 bg-transparent px-2 outline-none placeholder:text-muted" />k
+            </span>
+          </label>
+        )}
         {mode === 'Recurring' && (
           <label className="flex items-center gap-1.5 text-[12.5px] text-ink-2">
             Runs
@@ -140,29 +155,42 @@ function Composer() {
             </select>
           </label>
         )}
-        <label className="flex items-center gap-1.5 text-[12.5px] text-ink-2">
-          <span className="sr-only">Model</span>
-          <select value={model} onChange={(e) => setModel(e.target.value)} className={input + ' h-8 w-36'}>
-            <option>Server default</option>
-            <option disabled>Per-objective models need a server update</option>
-          </select>
-        </label>
+        {org === 'local' && mode !== 'Recurring' && (
+          <label className="flex items-center gap-1.5 text-[12.5px] text-ink-2">
+            Project
+            <input value={project} onChange={(e) => setProject(e.target.value)} maxLength={60} list="composer-projects" placeholder="None" className={input + ' h-8 w-36'} />
+            <datalist id="composer-projects">{projects.state === 'ready' && projects.data.map((p) => <option key={p} value={p} />)}</datalist>
+          </label>
+        )}
+        {(org === 'demo' || (mode !== 'Recurring' && models.state === 'ready' && models.data.length > 0)) && (
+          <label className="flex items-center gap-1.5 text-[12.5px] text-ink-2">
+            <span className="sr-only">Model</span>
+            <select value={model} onChange={(e) => setModel(e.target.value)} className={input + ' h-8 w-44'}>
+              <option>Server default</option>
+              {models.state === 'ready' && models.data.map((m) => <option key={m}>{m}</option>)}
+            </select>
+          </label>
+        )}
         <label className="flex h-8 cursor-pointer items-center gap-1.5 rounded-[6px] px-2 text-[12.5px] text-ink-2 hover:bg-sunk">
           <Paperclip size={13} /> Attach
-          <input type="file" multiple className="sr-only" onChange={(e) => setFiles([...(e.target.files ?? [])].map((f) => f.name))} />
+          <input type="file" multiple className="sr-only" onChange={(e) => setFiles([...(e.target.files ?? [])])} />
         </label>
-        {conns.state === 'ready' && conns.data.length > 0 && (
+        {conns.state === 'ready' && conns.data.length > 0 && (org === 'demo' || mode !== 'Recurring') && (
           <details className="relative text-[12.5px]">
-            <summary className="flex h-8 cursor-pointer list-none items-center rounded-[6px] px-2 text-ink-2 hover:bg-sunk">Resources{resources.length ? ` (${resources.length})` : ''}</summary>
-            <ul className="absolute z-20 mt-1 w-56 rounded-[8px] border-[1.5px] border-ink bg-surface p-1.5 shadow-lift">
-              {conns.data.map((c) => (
-                <li key={c}>
-                  <label className="flex cursor-pointer items-center gap-2 rounded-[4px] px-2 py-1 hover:bg-lilac-wash">
-                    <input type="checkbox" className="accent-[var(--brand)]" checked={resources.includes(c)} onChange={() => setResources((r) => (r.includes(c) ? r.filter((x) => x !== c) : [...r, c]))} />
-                    {c}
-                  </label>
-                </li>
-              ))}
+            {/* On a server the list holds the tools left out, so a new tool is on until it is turned off. */}
+            <summary className="flex h-8 cursor-pointer list-none items-center rounded-[6px] px-2 text-ink-2 hover:bg-sunk">{org === 'demo' ? `Resources${resources.length ? ` (${resources.length})` : ''}` : `Tools${off.length ? ` (${conns.data.length - off.length} of ${conns.data.length})` : ''}`}</summary>
+            <ul className="absolute right-0 z-20 mt-1 w-64 rounded-[8px] border-[1.5px] border-ink bg-surface p-1.5 shadow-lift">
+              {conns.data.map((c) => {
+                const on = org === 'demo' ? resources.includes(c) : !resources.includes(c);
+                return (
+                  <li key={c}>
+                    <label className="flex cursor-pointer items-center gap-2 rounded-[4px] px-2 py-1 hover:bg-lilac-wash">
+                      <input type="checkbox" className="accent-[var(--brand)]" checked={on} disabled={org === 'local' && on && conns.data.length - off.length === 1} onChange={() => setResources((r) => (r.includes(c) ? r.filter((x) => x !== c) : [...r, c]))} />
+                      {org === 'demo' ? c : (TOOL_NAMES[c] ?? c)}
+                    </label>
+                  </li>
+                );
+              })}
             </ul>
           </details>
         )}
@@ -179,7 +207,7 @@ function Composer() {
           </label>
         )}
       </div>
-      {org === 'local' && (files.length > 0 || budget !== 10) && <p className="border-t border-line px-4 py-1.5 text-[11.5px] text-muted">This server does not accept attachments or per-objective budgets yet, so those two settings are not sent.</p>}
+      {org === 'local' && files.length > 0 && <p className="border-t border-line px-4 py-1.5 text-[11.5px] text-muted">{mode === 'Recurring' ? 'A recurring objective runs without attached files.' : 'Each agent finds these files in its directory, under attachments/.'}</p>}
       {error && <div className="border-t border-line p-3"><ErrorState error={error} /></div>}
     </form>
   );
@@ -363,10 +391,82 @@ export function Work() {
 
 /* ───────────────────────── Projects ───────────────────────── */
 
+/** The local workspace's projects: the names its objectives and notes were filed under. */
+function LocalProjects() {
+  const work = useWork();
+  const notes = useRemote(() => listNotes(''), 5000, 'project-notes');
+  const navigate = useNavigate();
+  const [open, setOpen] = useState('');
+  const [name, setName] = useState('');
+  const [title, setTitle] = useState('');
+  const [content, setContent] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  if (work.state !== 'ready') return <Page><Remote r={work} label="Loading projects">{() => null}</Remote></Page>;
+  if (notes.state !== 'ready') return <Page><Remote r={notes} label="Loading projects">{() => null}</Remote></Page>;
+  const names = [...new Set([...work.data, ...notes.data].flatMap((x) => (x.project ? [x.project] : [])))].sort((a, b) => a.localeCompare(b));
+  const act = (fn: () => Promise<unknown>) => fn().then(() => { setError(null); notes.refresh(); }, (e: unknown) => setError(e instanceof Error ? e.message : String(e)));
+  const create = (
+    <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); if (name.trim()) navigate('/app?project=' + encodeURIComponent(name.trim())); }}>
+      <label className="min-w-0 grow"><span className="sr-only">New project name</span><input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} placeholder="New project name" className={input + ' w-full'} /></label>
+      <Button type="submit" variant="outline" disabled={!name.trim()}>Start</Button>
+    </form>
+  );
+  if (!names.length) return <Page><Empty title="No projects yet." action={<div className="mx-auto max-w-sm">{create}</div>}>A project groups objectives and keeps notes that only its own agents are given. Name one and start its first objective.</Empty></Page>;
+  const current = names.includes(open) ? open : names[0];
+  const rows = work.data.filter((w) => w.project === current);
+  const mine = notes.data.filter((n) => n.project === current);
+  return (
+    <Page wide>
+      <div className="grid gap-6 lg:grid-cols-[17rem_1fr]">
+        <div>
+          <ul className="space-y-2">
+            {names.map((x) => (
+              <li key={x}>
+                <button type="button" aria-pressed={x === current} onClick={() => setOpen(x)} className={'w-full rounded-[8px] border-[1.5px] border-ink p-3 text-left ' + (x === current ? 'bg-brand text-brand-ink shadow-[3px_3px_0_var(--ink)]' : 'bg-surface hover:bg-lilac-wash')}>
+                  <span className="serif block text-[17px]">{x}</span>
+                  <span className={'block text-[12.5px] ' + (x === current ? 'opacity-85' : 'text-muted')}>{work.data.filter((w) => w.project === x).length} objectives · {notes.data.filter((n) => n.project === x).length} notes</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-4">{create}</div>
+        </div>
+        <div>
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <h2 className="display text-[2.25rem]">{current}</h2>
+            <Button to={'/app?project=' + encodeURIComponent(current)}>New objective</Button>
+          </div>
+          <dl className="mt-3 flex flex-wrap gap-x-8 gap-y-2 text-[13px]">
+            {[['Objectives', rows.length], ['Completed', rows.filter((w) => w.state === 'Completed').length], ['Failed', rows.filter((w) => w.state === 'Failed').length], ['Notes', mine.length]].map(([k, v]) => <div key={k}><dt className="text-muted">{k}</dt><dd className="num serif text-[22px]">{v}</dd></div>)}
+          </dl>
+          <h3 className="serif mt-8 border-b-[1.5px] border-ink pb-1.5 text-[18px]">Objectives</h3>
+          {rows.length ? rows.map((w) => <RowLink key={w.id} w={w} meta={<Status status={w.state} tone={tone(w.state)} />} />) : <p className="py-3 text-[13px] text-muted">None yet.</p>}
+          <h3 className="serif mt-8 border-b-[1.5px] border-ink pb-1.5 text-[18px]">Notes for this project's agents</h3>
+          <p className="mt-2 text-[13px] text-muted">Agents working in {current} are given these with every task, along with the notes under Memory that are for everyone.</p>
+          <form className="mt-3 grid gap-2 sm:grid-cols-[14rem_1fr_auto]" onSubmit={(e) => { e.preventDefault(); if (title.trim() && content.trim()) act(() => createNote({ title: title.trim(), content: content.trim(), project: current })).then(() => { setTitle(''); setContent(''); }); }}>
+            <label><span className="sr-only">Title</span><input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} placeholder="Title" className={input + ' w-full'} /></label>
+            <label><span className="sr-only">What this project's agents should know</span><input value={content} onChange={(e) => setContent(e.target.value)} maxLength={4000} placeholder="What this project's agents should know" className={input + ' w-full'} /></label>
+            <Button type="submit" disabled={!title.trim() || !content.trim()}>Add</Button>
+          </form>
+          {error && <div className="mt-3"><ErrorState error={error} /></div>}
+          <ul className="mt-2">
+            {mine.map((n) => (
+              <li key={n.id} className="flex items-start gap-3 border-b border-line py-3">
+                <div className="min-w-0 grow"><p className="font-semibold">{n.title}</p><p className="text-ink-2">{n.content}</p></div>
+                <button type="button" aria-label={`Delete the note ${n.title}`} onClick={() => act(() => deleteNote(n.id))} className="rounded-[6px] p-1.5 text-muted hover:bg-sunk hover:text-ink"><Trash2 size={14} /></button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </Page>
+  );
+}
+
 export function Projects() {
   const { org } = useOrg();
   const [open, setOpen] = useState(PROJECTS[0].id);
-  if (org === 'local') return <Page><Unavailable what="projects" /></Page>;
+  if (org === 'local') return <LocalProjects />;
   const p = PROJECTS.find((x) => x.id === open)!;
   const rows = WORK.filter((w) => w.project === p.name);
   return (
@@ -424,10 +524,15 @@ function Constellation({ agents, progress, sleeping }: { agents: number; progres
 
 export function Swarms() {
   const work = useWork();
+  const runs = useRuns();
   const { org } = useOrg();
+  const local = org === 'local';
+  const refresh = () => work.state === 'ready' && work.refresh();
+  // Agents in each swarm, counted from what the server recorded.
+  const crew = new Map(runs.state === 'ready' ? runs.data.map((run) => [run.id, agentsOf([run]).length]) : []);
   const [view, setView] = useLocalState<'List' | 'Visual'>('mycel-swarm-view', 'List');
   const [halted, setHalted] = useState<Record<string, 'paused' | 'terminated'>>({});
-  const kind = (w: Row) => (halted[w.id] === 'terminated' ? 'Terminated' : halted[w.id] === 'paused' ? 'Paused' : w.state === 'Scheduled' ? 'Scheduled' : w.state === 'Completed' ? 'Completed' : w.state === 'Failed' ? 'Failed' : w.sleeping ? 'Sleeping' : 'Active');
+  const kind = (w: Row) => (halted[w.id] === 'terminated' ? 'Terminated' : halted[w.id] === 'paused' || (w.held && (w.state === 'In progress' || w.state === 'Awaiting input')) ? 'Paused' : w.state === 'Scheduled' ? 'Scheduled' : w.state === 'Completed' ? 'Completed' : w.state === 'Failed' ? 'Failed' : w.sleeping ? 'Sleeping' : 'Active');
   return (
     <Page wide>
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -446,13 +551,19 @@ export function Swarms() {
                   <Button variant="quiet" size="sm" to={'/app/objective/' + w.id}>Steer</Button>
                   <Button variant="danger" size="sm" aria-label="Terminate swarm" onClick={() => window.confirm('Terminate this swarm?') && setHalted((h) => ({ ...h, [w.id]: 'terminated' }))}><Square size={11} /></Button>
                 </span>
+              ) : local && (w.state === 'In progress' || w.state === 'Awaiting input') ? (
+                <span className="flex gap-1">
+                  <Button variant="quiet" size="sm" aria-label={w.held ? 'Resume swarm' : 'Pause swarm'} onClick={() => pauseObjective(w.id, !w.held).then(refresh, refresh)}>{w.held ? <Play size={12} /> : <Pause size={12} />}</Button>
+                  <Button variant="quiet" size="sm" to={'/app/objective/' + w.id}>Steer</Button>
+                  <Button variant="danger" size="sm" aria-label="Stop swarm" onClick={() => window.confirm('Stop this objective? Its agents stop at their next step and it ends as failed.') && cancelObjective(w.id).then(refresh, refresh)}><Square size={11} /></Button>
+                </span>
               ) : null;
             if (view === 'Visual')
               return (
                 <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   {rows.map((w) => (
                     <li key={w.id} className="rounded-[10px] border-[1.5px] border-ink bg-surface p-3">
-                      <Link to={'/app/objective/' + w.id} aria-label={`Open ${w.objective}`}><Constellation agents={w.agents ?? 2} progress={w.progress ?? 0} sleeping={kind(w) !== 'Active'} /></Link>
+                      <Link to={'/app/objective/' + w.id} aria-label={`Open ${w.objective}`}><Constellation agents={w.agents ?? crew.get(w.id) ?? 2} progress={w.progress ?? 0} sleeping={kind(w) !== 'Active'} /></Link>
                       <Link to={'/app/objective/' + w.id} className="line-clamp-2 font-semibold hover:underline">{w.objective}</Link>
                       <div className="mt-2 flex items-center justify-between"><Status status={kind(w)} />{controls(w)}</div>
                     </li>
@@ -462,16 +573,16 @@ export function Swarms() {
             return (
               <div className="overflow-x-auto rounded-[8px] border-[1.5px] border-ink bg-surface">
                 <table className="w-full min-w-[58rem] text-left">
-                  <thead className="border-b-[1.5px] border-ink text-[12px] text-muted"><tr>{['Objective', 'Status', 'Agents', 'Progress', 'Budget', 'Elapsed', 'Decisions', 'Deliverables', ''].map((h, i) => <th key={i} className="px-3 py-2 font-medium">{h}</th>)}</tr></thead>
+                  <thead className="border-b-[1.5px] border-ink text-[12px] text-muted"><tr>{['Objective', 'Status', 'Agents', 'Progress', local ? 'Tokens' : 'Budget', local ? 'Run time' : 'Elapsed', 'Decisions', 'Deliverables', ''].map((h, i) => <th key={i} className="px-3 py-2 font-medium">{h}</th>)}</tr></thead>
                   <tbody>
                     {rows.map((w) => (
                       <tr key={w.id} className="border-b border-line last:border-0">
                         <td className="max-w-[19rem] px-3 py-2.5"><Link to={'/app/objective/' + w.id} className="block truncate font-medium hover:underline">{w.objective}</Link></td>
                         <td className="px-3 py-2.5"><Status status={kind(w)} /></td>
-                        <td className="num px-3 py-2.5">{w.agents ?? '—'}</td>
+                        <td className="num px-3 py-2.5">{w.agents ?? crew.get(w.id) ?? '—'}</td>
                         <td className="px-3 py-2.5">{w.progress !== undefined ? <span className="flex items-center gap-2"><span className="h-2 w-20 overflow-hidden rounded-full border border-ink bg-paper"><span className="block h-full bg-brand" style={{ width: `${w.progress * 100}%` }} /></span><span className="num text-[12px]">{Math.round(w.progress * 100)}%</span></span> : '—'}</td>
-                        <td className="num px-3 py-2.5 whitespace-nowrap">{w.budget ? `$${(w.spent ?? 0).toFixed(2)} / $${w.budget.toFixed(2)}` : '—'}</td>
-                        <td className="px-3 py-2.5 whitespace-nowrap text-muted">{w.elapsed || (w.created ? ago(w.created) : '—')}</td>
+                        <td className="num px-3 py-2.5 whitespace-nowrap">{w.budget ? `$${(w.spent ?? 0).toFixed(2)} / $${w.budget.toFixed(2)}` : w.tokens ? w.tokens.toLocaleString() : '—'}</td>
+                        <td className="px-3 py-2.5 whitespace-nowrap text-muted">{w.elapsed || (w.seconds !== undefined ? `${span(w.seconds)}, ${w.created ? ago(w.created) : ''}` : w.created ? ago(w.created) : '—')}</td>
                         <td className="num px-3 py-2.5">{w.decisions ? <Link to="/app/inbox" className="rounded-[4px] border border-ink bg-pop px-1.5 font-semibold text-pop-ink">{w.decisions}</Link> : '—'}</td>
                         <td className="num px-3 py-2.5">{w.deliverables || '—'}</td>
                         <td className="px-3 py-2">{controls(w)}</td>
@@ -483,7 +594,7 @@ export function Swarms() {
             );
           }}
         </Remote>
-        {org === 'local' && <p className="mt-3 text-[12px] text-muted">Agent counts, budgets and pause or terminate controls appear when the server reports them. Open an objective to see its live swarm.</p>}
+        {org === 'local' && <p className="mt-3 text-[12px] text-muted">Open an objective to see its live swarm and steer it. A paused swarm finishes the step it is on, then waits.</p>}
       </div>
     </Page>
   );

@@ -3,7 +3,7 @@
  * reducer reads live server events (thin payloads today) and the richer
  * demonstration scenario below, so the visualization has one code path.
  */
-import type { WsEvent } from '../lib/api';
+import type { FleetEvent, WsEvent } from '../lib/api';
 import type { Scenario } from '../marketing/Scene';
 
 export type NodeKind = 'objective' | 'user' | 'agent' | 'verifier' | 'recovery' | 'external' | 'tool' | 'knowledge';
@@ -260,17 +260,34 @@ export function buildSwarm(events: WsEvent[]): Swarm {
 export function approvalAsk(p: { action?: unknown; command?: unknown; resource?: unknown }): { what: string; detail: string } | null {
   if (!p.command) return null;
   if (p.action === 'web.fetch' || p.action === 'browser.read') return { what: 'read this web page', detail: str(p.resource) };
+  if (p.action === 'web.download') return { what: 'save this file from the web into its directory', detail: str(p.resource) };
   if (p.action === 'mail.send') {
     // The command is "mail recipient | subject | body", with \n written out for a line break.
     const [to = '', subject = '', ...body] = str(p.command).replace(/^mail\s+/, '').split('|').map((part) => part.trim());
     return { what: 'send this email from its own address', detail: `To: ${to}\nSubject: ${subject}\n\n${body.join(' | ').replaceAll('\\n', '\n')}` };
   }
+  if (p.action === 'browser.fill_secret') return { what: 'fill a stored secret into the page its browser has open (you see its name, never its value)', detail: str(p.command) };
+  if (p.action === 'integration.call') {
+    // The command is "use service.tool | {arguments}".
+    const [call = '', ...args] = str(p.command).replace(/^use\s+/, '').split('|');
+    return { what: `call ${call.trim()}, a tool of a service you connected`, detail: args.join('|').trim() || '{}' };
+  }
+  if (p.action === 'solver.run') {
+    // The command is "solve solver | {problem}".
+    const [solver = '', ...problem] = str(p.command).replace(/^solve\s+/, '').split('|');
+    return { what: `run the ${solver.trim()} solver on its files`, detail: problem.join('|').trim() };
+  }
+  if (p.action === 'skill.promote') return { what: 'keep this fix for later objectives', detail: str(p.command) };
+  if (p.action === 'browser.act') return { what: 'do this on the page its browser has open', detail: str(p.command) };
   return { what: 'run this command in its sandbox', detail: str(p.command) };
 }
 
+/** What each tool lets an agent do, by capability. */
+export const TOOL_NAMES: Record<string, string> = { 'tool.shell_exec': 'Run a command in its terminal', 'web.fetch': 'Read a web page', 'web.download': 'Save a file from the web', 'browser.read': 'Open a page in its browser', 'browser.act': 'Click or type in a page', 'browser.fill_secret': 'Fill in a stored secret', 'mail.read': 'Read its inbox', 'mail.send': 'Send an email', 'integration.call': 'Use a connected service', 'solver.run': 'Run a solver on its files' };
+
 /** A short title for a request waiting on a person. */
 export function approvalTitle(action: string): string {
-  return ({ 'web.fetch': 'Read a web page', 'browser.read': 'Open a web page', 'mail.send': 'Send an email', 'tool.shell_exec': "Run a command in an agent's sandbox" } as Record<string, string>)[action] ?? `Allow ${action}`;
+  return ({ 'web.fetch': 'Read a web page', 'web.download': 'Save a file from the web', 'browser.read': 'Open a web page', 'browser.act': 'Click or type in a web page', 'browser.fill_secret': 'Use a stored secret', 'mail.send': 'Send an email', 'integration.call': 'Use a connected service', 'solver.run': 'Run a solver', 'skill.promote': 'Keep a fix', 'tool.shell_exec': "Run a command in an agent's sandbox" } as Record<string, string>)[action] ?? `Allow ${action}`;
 }
 
 /** Plain-language line for the activity feed. */
@@ -305,6 +322,14 @@ export function describe(ev: WsEvent, labels: Map<string, string>): { text: stri
     case 'approval.decided': return { text: `Approval ${str(p.status)}.`, tone: 'good' };
     case 'steer.accepted': return { text: `You: ${str(p.text)}`, tone: 'plain' };
     case 'result.delivered': return { text: 'Result delivered.', tone: 'good' };
+    case 'files.attached': return { text: `${name(p.agent)} was handed ${list(p.files).map((f) => str(f)).join(', ')}.`, tone: 'plain' };
+    case 'operator.steered': return { text: `You told the agents: ${str(p.text)}`, tone: 'ask' };
+    case 'grant.renewed': return { text: `${name(p.agent)}'s grant was renewed so it can keep working.`, tone: 'plain' };
+    case 'operator.paused': return { text: 'You paused this objective. Its agents wait before their next step.', tone: 'ask' };
+    case 'operator.resumed': return { text: 'You resumed this objective.', tone: 'plain' };
+    case 'learning.skill_declined': return { text: `The fix ${str(p.name)} was not kept.`, tone: 'plain' };
+    case 'model.usage': return { text: `Model use for this objective: ${num(p.tokens).toLocaleString('en')} of ${num(p.limit).toLocaleString('en')} tokens allowed.`, tone: 'plain' };
+    case 'knowledge.used': return { text: `Agents were given ${list(p.titles).length} saved ${list(p.titles).length === 1 ? 'note' : 'notes'}: ${list(p.titles).map((t) => str(t)).join(', ')}.`, tone: 'plain' };
     case 'objective.completed': return { text: 'Objective completed.', tone: 'good' };
     case 'objective.failed': return { text: `Objective failed: ${str(p.error)}`, tone: 'fail' };
     default: return { text: ev.kind, tone: 'plain' };
@@ -366,4 +391,19 @@ export function demoEvents(sc: Scenario): WsEvent[] {
     ['objective.completed', { summary: sc.report.title }],
   ];
   return script.map(([kind, payload], i) => ({ seq: i + 1, kind, payload }));
+}
+
+/** How each agent's results fared when the coordinator checked them, most checked first, and the results sent back, newest first. */
+export function checks(events: FleetEvent[]) {
+  const verdicts = events.filter((e) => e.kind === 'agent.task_verified' || e.kind === 'agent.task_rejected').map((e) => {
+    const p = (e.payload ?? {}) as { worker?: string; task?: string; result?: string };
+    return { passed: e.kind === 'agent.task_verified', agent: String(p.worker ?? '').split('/').pop() || 'unknown', task: String(p.task ?? ''), result: String(p.result ?? ''), objective: e.workspace_id, at: e.created_at };
+  });
+  const agents = new Map<string, { agent: string; passed: number; rejected: number }>();
+  for (const v of verdicts) {
+    const a = agents.get(v.agent) ?? { agent: v.agent, passed: 0, rejected: 0 };
+    a[v.passed ? 'passed' : 'rejected']++;
+    agents.set(v.agent, a);
+  }
+  return { total: verdicts.length, passed: verdicts.filter((v) => v.passed).length, agents: [...agents.values()].sort((a, b) => b.passed + b.rejected - (a.passed + a.rejected)), rejected: verdicts.filter((v) => !v.passed).reverse() };
 }

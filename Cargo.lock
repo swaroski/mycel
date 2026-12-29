@@ -1114,10 +1114,12 @@ dependencies = [
  "anyhow",
  "async-trait",
  "axum",
+ "base64 0.22.1",
  "chrono",
  "futures",
  "mycel-audit",
  "mycel-core",
+ "mycel-federation",
  "mycel-grant",
  "mycel-healing",
  "mycel-learning",
@@ -1130,6 +1132,7 @@ dependencies = [
  "rusqlite",
  "serde",
  "serde_json",
+ "sha2 0.10.9",
  "thiserror",
  "tokio",
  "tokio-stream",
@@ -1137,6 +1140,7 @@ dependencies = [
  "tracing",
  "tracing-subscriber",
  "uuid",
+ "yaml_serde",
 ]
 
 [[package]]

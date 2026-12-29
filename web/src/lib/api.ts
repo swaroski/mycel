@@ -4,6 +4,14 @@ export interface Workspace {
   status: string;
   result: string | null;
   created_at: string;
+  /** The project it is filed under, if any. */
+  project: string | null;
+  /** Model tokens it used, 0 until it ends. */
+  tokens: number;
+  /** From its start to its latest event. */
+  seconds: number;
+  /** Held by you: still running, with its agents waiting before their next step. */
+  paused: boolean;
 }
 
 export interface WsEvent {
@@ -28,6 +36,15 @@ export async function createObjective(body: {
   objective: string;
   inject_failure: boolean;
   require_approval: boolean;
+  project?: string;
+  /** A model token limit of its own. The server's limit still holds. */
+  max_tokens?: number;
+  /** Files for its agents, content as base64. */
+  attachments?: { name: string; content: string }[];
+  /** One of the server's listed models, in place of its usual one. */
+  model?: string;
+  /** The only tools its agents get, by capability. Left out: every tool. */
+  tools?: string[];
 }): Promise<{ id: string }> {
   const res = await fetch('/api/objectives', {
     method: 'POST',
@@ -93,6 +110,8 @@ export interface Note {
   title: string;
   content: string;
   created_at: string;
+  /** The only project whose objectives get this note. Null: all of them. */
+  project: string | null;
 }
 
 export async function listNotes(q: string): Promise<Note[]> {
@@ -101,7 +120,7 @@ export async function listNotes(q: string): Promise<Note[]> {
   return res.json();
 }
 
-export async function createNote(body: { title: string; content: string }): Promise<{ id: string }> {
+export async function createNote(body: { title: string; content: string; project?: string }): Promise<{ id: string }> {
   const res = await fetch('/api/knowledge', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -150,6 +169,24 @@ export async function listPendingApprovals(): Promise<PendingApproval[]> {
   const res = await fetch('/api/approvals');
   if (!res.ok) throw new Error(await res.text());
   return res.json();
+}
+
+/** Tells a running objective's agents something. They see it at their next step. */
+export async function steerObjective(id: string, text: string): Promise<void> {
+  const res = await fetch(`/api/objectives/${encodeURIComponent(id)}/steer`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text }) });
+  if (!res.ok) throw new Error(await res.text());
+}
+
+/** Holds a running objective before its agents' next step, or lets it go. */
+export async function pauseObjective(id: string, paused: boolean): Promise<void> {
+  const res = await fetch(`/api/objectives/${encodeURIComponent(id)}/pause`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ paused }) });
+  if (!res.ok) throw new Error(await res.text());
+}
+
+/** Stops one running objective. It ends as failed at its next step. */
+export async function cancelObjective(id: string): Promise<void> {
+  const res = await fetch(`/api/objectives/${encodeURIComponent(id)}/cancel`, { method: 'POST' });
+  if (!res.ok) throw new Error(await res.text());
 }
 
 export async function decideApproval(id: string, approved: boolean): Promise<void> {
@@ -221,9 +258,28 @@ export interface SystemStatus {
   ledger: { budget: { max_concurrent_agents: number; max_depth: number; max_total_cost: number }; active_agents: number; spent_cost: number };
   audit: { events: number; chain_valid: boolean };
   model_provider: string;
+  /** Models an objective may ask for in place of the server's. */
+  models: string[];
   capabilities: number;
 }
 export const getSystem = () => getJson<SystemStatus>('/api/system');
+
+/** What the server trusts, allows, limits and sends out. */
+export interface SecurityInfo {
+  organization: string;
+  /** Id of the key that signs grants. The key itself never leaves the server. */
+  signing_key: string;
+  grant_minutes: number;
+  policies: { id: string; rules: { action: string; resource?: string | null; effect: 'allow' | 'deny' | 'approval' }[]; delegation: { max_depth?: number | null } }[];
+  custom_policy: boolean;
+  sandbox: 'bubblewrap' | 'none' | 'unavailable';
+  max_tokens: number;
+  max_steps: number;
+  mail: { domain: string; outside: boolean } | null;
+  runners: Record<string, string>;
+  tools: string[];
+}
+export const getSecurity = () => getJson<SecurityInfo>('/api/security');
 
 export async function setFleetLimits(body: { max_concurrent_agents: number; max_depth: number }): Promise<void> {
   const res = await fetch('/api/system/limits', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -240,6 +296,67 @@ export interface RegistryEntry {
 }
 export const listRegistry = () => getJson<RegistryEntry[]>('/api/registry');
 
+/** A service the operator connected, and the tools it said it has. */
+export interface Integration {
+  name: string;
+  /** An MCP server, or an API described by an OpenAPI document. */
+  kind: 'mcp' | 'openapi';
+  /** The MCP endpoint, or the address of the OpenAPI document. */
+  url: string;
+  /** Where an OpenAPI service takes requests. */
+  base: string | null;
+  /** `arguments` are names, with a * after each required one. */
+  tools: { name: string; description: string; arguments: string[] }[];
+  created_at: string;
+  /** Whether the server holds a token for it. The token itself is never sent here. */
+  has_token: boolean;
+  /** The tools the operator asked to keep, by name or by the start of a name and a *. Empty keeps them all. */
+  only: string[];
+}
+export const listIntegrations = () => getJson<Integration[]>('/api/integrations');
+
+/** Another organization this one works with. */
+export interface Partner {
+  domain: string;
+  /** The key its grants are signed with, as a JWK. */
+  public_key: { kid?: string } & Record<string, unknown>;
+  /** Where it takes calls from us. Without one it can only call us. */
+  url: string | null;
+  created_at: string;
+}
+/** Who this organization is to others, and who it works with. */
+export interface FederationInfo {
+  organization: string;
+  public_key: Record<string, unknown>;
+  /** The path on this server that partners call. */
+  endpoint: string;
+  partners: Partner[];
+}
+export const getFederation = () => getJson<FederationInfo>('/api/federation');
+
+export async function addPartner(body: { domain: string; public_key: string; url?: string }): Promise<Partner> {
+  const res = await fetch('/api/federation/partners', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+export async function removePartner(domain: string): Promise<void> {
+  const res = await fetch(`/api/federation/partners/${encodeURIComponent(domain)}`, { method: 'DELETE' });
+  if (!res.ok) throw new Error(await res.text());
+}
+
+/** Connects a service, or asks one already connected for its tools again. */
+export async function connectIntegration(body: { url: string; name?: string; kind?: Integration['kind']; base?: string; tools?: string[] }): Promise<Integration> {
+  const res = await fetch('/api/integrations', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+export async function removeIntegration(name: string): Promise<void> {
+  const res = await fetch(`/api/integrations/${encodeURIComponent(name)}`, { method: 'DELETE' });
+  if (!res.ok) throw new Error(await res.text());
+}
+
 /** An agent the server keeps between objectives. */
 export interface StandingAgent {
   id: string;
@@ -251,12 +368,25 @@ export interface StandingAgent {
   last_active_at: string | null;
   /** The agent's own address, when the server has a mail domain. */
   email: string | null;
+  /** Where the agent's terminal runs, when that is a machine of its own. */
+  machine: string | null;
   /** What this agent alone may use. */
   resources: string[];
 }
 export const listAgents = () => getJson<StandingAgent[]>('/api/agents');
 
 /** Cuts an agent off at once and for good. */
+/** One file in an agent's directory. */
+export interface AgentFile {
+  path: string;
+  bytes: number;
+  /** Seconds since 1970. */
+  modified: number;
+}
+export const listAgentFiles = (name: string) => getJson<AgentFile[]>(`/api/agents/${encodeURIComponent(name)}/files`);
+/** Where a file downloads from. The server always sends it as a download. */
+export const agentFileUrl = (name: string, path: string) => `/api/agents/${encodeURIComponent(name)}/files/${path.split('/').map(encodeURIComponent).join('/')}`;
+
 export async function retireAgent(name: string): Promise<void> {
   const res = await fetch(`/api/agents/${encodeURIComponent(name)}/retire`, { method: 'POST' });
   if (!res.ok) throw new Error(await res.text());

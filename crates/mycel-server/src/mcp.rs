@@ -1,67 +1,105 @@
-//! A small MCP server at `POST /mcp`, so another agent (Claude Code, Codex,
-//! Cursor) can hand Mycel an objective and follow it. It sits behind the same
-//! access token as the rest of the API and goes through `orchestrate::submit`,
-//! so policy, approvals, limits and the stop switch all apply.
+//! A small MCP server, so another agent (Claude Code, Codex, Cursor) can
+//! hand Mycel an objective and follow it. `POST /mcp` sits behind the same
+//! access token as the rest of the API. `POST /federation/mcp` is for
+//! partner organizations: it takes no token, and each call has to carry a
+//! grant the partner signed for this organization. Both go through
+//! `orchestrate::submit_in`, so policy, approvals, limits and the stop
+//! switch all apply.
 // ponytail: plain JSON responses only, no server-sent stream or sessions;
 // add them when a tool needs to push progress.
 
 use std::sync::Arc;
 
 use axum::Json;
+use axum::body::Bytes;
 use axum::extract::State;
-use axum::http::StatusCode;
+use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
+use mycel_audit::AuditRecord;
+use mycel_core::Outcome;
 use serde_json::{Value, json};
 
-use crate::orchestrate;
+use crate::federation::{self, GRANTS_HEADER, ORG_HEADER, PROOF_HEADER};
+use crate::orchestrate::{self, ObjectiveRequest};
 use crate::routes::ops;
+use crate::solvers;
 use crate::state::AppState;
 
 const VERSIONS: [&str; 3] = ["2025-06-18", "2025-03-26", "2024-11-05"];
 const MAX_OBJECTIVE: usize = 4000;
 
-fn tools() -> Value {
-    json!([
-        {
-            "name": "mycel_run_objective",
-            "description": "Start an objective in Mycel and return its id. Every tool call waits for the user's approval in the Mycel inbox unless require_approval is false. Set dry_run to see what would run without running it.",
-            "inputSchema": {
-                "type": "object",
-                "properties": {
-                    "objective": { "type": "string", "description": "The outcome wanted, in plain words." },
-                    "dry_run": { "type": "boolean", "default": false },
-                    "require_approval": { "type": "boolean", "default": true }
-                },
-                "required": ["objective"]
-            }
-        },
-        {
+/// The tools on offer. A partner organization cannot stop this server or
+/// skip the operator's approval, so it is not offered either.
+fn tools(partner: bool, solvers: bool) -> Value {
+    let mut run = json!({
+        "objective": { "type": "string", "description": "The outcome wanted, in plain words." },
+        "dry_run": { "type": "boolean", "default": false }
+    });
+    let about = match partner {
+        true => "Start an objective in Mycel and return its id. Every tool call waits for approval by this Mycel's operator. Set dry_run to see what would run without running it.",
+        false => {
+            run["require_approval"] = json!({ "type": "boolean", "default": true });
+            "Start an objective in Mycel and return its id. Every tool call waits for the user's approval in the Mycel inbox unless require_approval is false. Set dry_run to see what would run without running it."
+        }
+    };
+    let mut tools = vec![
+        json!({ "name": "mycel_run_objective", "description": about, "inputSchema": { "type": "object", "properties": run, "required": ["objective"] } }),
+        json!({
             "name": "mycel_objective_status",
             "description": "Status and result of one objective.",
             "inputSchema": { "type": "object", "properties": { "id": { "type": "string" } }, "required": ["id"] }
-        },
-        {
+        }),
+        json!({
             "name": "mycel_list_objectives",
-            "description": "The 20 most recent objectives with their status.",
+            "description": if partner { "The 20 most recent objectives you started, with their status." } else { "The 20 most recent objectives with their status." },
             "inputSchema": { "type": "object", "properties": {} }
-        },
-        {
+        }),
+    ];
+    if !partner && solvers {
+        tools.push(json!({
+            "name": "mycel_list_solvers",
+            "description": "The installed solvers: what each one solves, the files, constraints and parameters it takes, and its limits.",
+            "inputSchema": { "type": "object", "properties": {} }
+        }));
+        tools.push(json!({
+            "name": "mycel_solve",
+            "description": "Solve a problem with a tested algorithm whose answer is checked by separate code. Returns an id at once. Read the solver's entry in mycel_list_solvers first.",
+            "inputSchema": { "type": "object", "properties": {
+                "solver": { "type": "string" },
+                "objective": { "type": "string" },
+                "files": { "type": "object", "description": "File name to its text, such as a CSV.", "additionalProperties": { "type": "string" } },
+                "datasets": { "type": "object", "description": "The solver's dataset role to one of the file names." },
+                "constraints": { "type": "array", "items": { "type": "string" }, "description": "Such as service_level >= 95%" },
+                "parameters": { "type": "object" },
+                "seed": { "type": "integer", "default": 0 }
+            }, "required": ["solver", "files", "datasets"] }
+        }));
+        tools.push(json!({
+            "name": "mycel_solve_result",
+            "description": "The verdict, numbers and checks of one solve. Only the status solved means that every required check passed.",
+            "inputSchema": { "type": "object", "properties": { "id": { "type": "string" } }, "required": ["id"] }
+        }));
+    }
+    if !partner {
+        tools.push(json!({
             "name": "mycel_stop",
             "description": "Stop everything: running objectives fail at their next step and nothing new starts until the user resumes Mycel in the app.",
             "inputSchema": { "type": "object", "properties": {} }
-        }
-    ])
+        }));
+    }
+    Value::Array(tools)
 }
 
-async fn objectives(state: &Arc<AppState>, id: Option<String>) -> anyhow::Result<Vec<Value>> {
-    Ok(state
+/// The latest objectives, or one by id. With a `project`, only that project's.
+async fn objectives(state: &Arc<AppState>, id: Option<String>, project: Option<String>) -> anyhow::Result<Vec<Value>> {
+    state
         .db
         .run(move |conn| {
             let mut stmt = conn.prepare(
                 "SELECT id, objective, status, result, created_at FROM workspaces \
-                 WHERE (?1 IS NULL OR id = ?1) ORDER BY created_at DESC LIMIT 20",
+                 WHERE (?1 IS NULL OR id = ?1) AND (?2 IS NULL OR project = ?2) ORDER BY created_at DESC LIMIT 20",
             )?;
-            stmt.query_map([id], |r| {
+            stmt.query_map(rusqlite::params![id, project], |r| {
                 Ok(json!({
                     "id": r.get::<_, String>(0)?,
                     "objective": r.get::<_, String>(1)?,
@@ -72,42 +110,65 @@ async fn objectives(state: &Arc<AppState>, id: Option<String>) -> anyhow::Result
             })?
             .collect::<Result<Vec<_>, _>>()
         })
-        .await?)
+        .await
 }
 
-/// Runs one tool. `Err` is a message for the calling agent, not a protocol error.
-async fn call(state: &Arc<AppState>, name: &str, args: &Value) -> Result<Value, String> {
+/// Runs one tool. `Err` is a message for the calling agent, not a protocol
+/// error. `partner` is the organization calling, when it is not our own
+/// operator: its objectives are filed apart, and it sees no others.
+async fn call(state: &Arc<AppState>, name: &str, args: &Value, partner: Option<&str>) -> Result<Value, String> {
+    let project = partner.map(federation::project_of);
     match name {
         "mycel_run_objective" => {
             let objective = args["objective"].as_str().unwrap_or_default().trim();
             if objective.is_empty() || objective.len() > MAX_OBJECTIVE {
                 return Err(format!("objective must be between 1 and {MAX_OBJECTIVE} characters"));
             }
-            let dry_run = args["dry_run"].as_bool().unwrap_or(false);
-            let require_approval = args["require_approval"].as_bool().unwrap_or(true);
-            let id = orchestrate::submit(state, objective.into(), false, require_approval, dry_run)
-                .await
-                .map_err(|e| e.to_string())?;
+            let request = ObjectiveRequest {
+                objective: objective.into(),
+                dry_run: args["dry_run"].as_bool().unwrap_or(false),
+                // Another organization's work never runs here unseen.
+                require_approval: partner.is_some() || args["require_approval"].as_bool().unwrap_or(true),
+                ..Default::default()
+            };
+            let id = orchestrate::submit_in(state, project, request).await.map_err(|e| e.to_string())?;
             Ok(json!({ "id": id, "status": "running" }))
         }
         "mycel_objective_status" => {
             let id = args["id"].as_str().ok_or("id is required")?.to_string();
-            let mut rows = objectives(state, Some(id)).await.map_err(|e| e.to_string())?;
+            let mut rows = objectives(state, Some(id), project).await.map_err(|e| e.to_string())?;
             rows.pop().ok_or_else(|| "no objective has that id".to_string())
         }
-        "mycel_list_objectives" => Ok(Value::Array(objectives(state, None).await.map_err(|e| e.to_string())?)),
-        "mycel_stop" => {
+        "mycel_list_objectives" => Ok(Value::Array(objectives(state, None, project).await.map_err(|e| e.to_string())?)),
+        "mycel_stop" if partner.is_none() => {
             let res = ops::set_stopped(State(state.clone()), Json(ops::Stop { stopped: true })).await;
             if !res.status().is_success() {
                 return Err("could not stop Mycel".into());
             }
             Ok(json!({ "stopped": true }))
         }
+        "mycel_list_solvers" if partner.is_none() => Ok(json!(state.solvers.as_ref().map(|s| s.list()).unwrap_or_default())),
+        "mycel_solve" if partner.is_none() => {
+            let mut problem = json!({ "objective": args["objective"].as_str().unwrap_or_default(), "datasets": args["datasets"] });
+            for key in ["constraints", "parameters", "seed"] {
+                if !args[key].is_null() {
+                    problem[key] = args[key].clone();
+                }
+            }
+            let files = args["files"].as_object().into_iter().flatten().map(|(name, text)| (name.clone(), text.as_str().unwrap_or_default().as_bytes().to_vec())).collect();
+            let id = solvers::start(state, solvers::Request { solver: args["solver"].as_str().unwrap_or_default().into(), problem, files }).await?;
+            Ok(json!({ "id": id, "status": "running" }))
+        }
+        "mycel_solve_result" if partner.is_none() => {
+            let id = args["id"].as_str().ok_or("id is required")?.to_string();
+            solvers::get_short(state, id).await.map_err(|e| e.to_string())?.ok_or_else(|| "no solve has that id".to_string())
+        }
         other => Err(format!("unknown tool {other:?}")),
     }
 }
 
-pub async fn handle(State(state): State<Arc<AppState>>, Json(msg): Json<Value>) -> Response {
+/// Answers one JSON-RPC message.
+async fn respond(state: &Arc<AppState>, msg: &Value, partner: Option<&str>) -> Response {
     // A message without an id is a notification and gets no body back.
     let Some(id) = msg.get("id").filter(|v| !v.is_null()).cloned() else {
         return StatusCode::ACCEPTED.into_response();
@@ -124,9 +185,9 @@ pub async fn handle(State(state): State<Arc<AppState>>, Json(msg): Json<Value>) 
             }))
         }
         "ping" => Ok(json!({})),
-        "tools/list" => Ok(json!({ "tools": tools() })),
+        "tools/list" => Ok(json!({ "tools": tools(partner.is_some(), state.solvers.is_some()) })),
         "tools/call" => {
-            let out = call(&state, params["name"].as_str().unwrap_or_default(), &params["arguments"]).await;
+            let out = call(state, params["name"].as_str().unwrap_or_default(), &params["arguments"], partner).await;
             let text = match &out {
                 Ok(v) => v.to_string(),
                 Err(e) => e.clone(),
@@ -140,4 +201,38 @@ pub async fn handle(State(state): State<Arc<AppState>>, Json(msg): Json<Value>) 
         Err(e) => json!({ "jsonrpc": "2.0", "id": id, "error": e }),
     };
     Json(body).into_response()
+}
+
+pub async fn handle(State(state): State<Arc<AppState>>, Json(msg): Json<Value>) -> Response {
+    respond(&state, &msg, None).await
+}
+
+/// A call from a partner organization. The grant is checked against the
+/// exact bytes received, and the decision is written to the audit log
+/// whichever way it goes.
+pub async fn federated(State(state): State<Arc<AppState>>, headers: HeaderMap, raw: Bytes) -> Response {
+    let Ok(msg) = serde_json::from_slice::<Value>(&raw) else {
+        return (StatusCode::BAD_REQUEST, "not a JSON-RPC message").into_response();
+    };
+    let starts_work = msg["method"] == "tools/call" && msg["params"]["name"] == "mycel_run_objective";
+    let action = if starts_work { federation::RUN } else { federation::READ };
+    let header = |name: &str| headers.get(name).and_then(|v| v.to_str().ok());
+    let admitted = state.federation.admit(header(ORG_HEADER), header(GRANTS_HEADER), header(PROOF_HEADER), &raw, action);
+    let record = AuditRecord {
+        // The name is only what the caller claimed until its grant bears it out.
+        organization: header(ORG_HEADER).map(|org| org.chars().take(120).collect()),
+        action: Some(action.into()),
+        resource: Some(format!("federation://{}/objectives", state.federation.org())),
+        protocol: Some("mcp".into()),
+        decision: Some(if admitted.is_ok() { Outcome::Allow } else { Outcome::Deny }),
+        detail: admitted.as_ref().err().cloned(),
+        ..AuditRecord::new("federation.decision")
+    };
+    if let Err(e) = state.audit.append(record) {
+        return (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()).into_response();
+    }
+    match admitted {
+        Ok(partner) => respond(&state, &msg, Some(&partner)).await,
+        Err(why) => (StatusCode::FORBIDDEN, why).into_response(),
+    }
 }

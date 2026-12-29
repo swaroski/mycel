@@ -1,10 +1,10 @@
 /** Operations screens: the dashboard, the fleet, external agents and self-healing. */
 import { ArrowRight, Pause, Play, Square } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Button, DemoNote, Empty, ErrorState, Status } from '../components/ui';
-import { getSystem, listAgents, retireAgent, listEpisodes, listPendingApprovals, listSkills, setFleetLimits, type SystemStatus } from '../lib/api';
+import { addPartner, agentFileUrl, getFederation, getSystem, listAgentFiles, listAgents, listIntegrations, removePartner, retireAgent, listEpisodes, listPendingApprovals, listSkills, setFleetLimits, type Integration, type SystemStatus } from '../lib/api';
 import { useRemote } from '../lib/hooks';
 import { agentsOf, ago, incidentsOf, useOrg, useRuns, useWork, type AgentRow, type AgentState, type RunView } from './data';
 import { EXTERNAL, GRANTS, IMPROVEMENTS, INTEGRATIONS, KNOWLEDGE, OPS, REQUESTS, WORK, type Trust } from './demo';
@@ -61,7 +61,7 @@ export function Dashboard() {
   const runs = useRuns();
   const work = useWork();
   const over = useRemote(
-    async () => (demo ? null : { system: await getSystem(), approvals: (await listPendingApprovals()).length, skills: await listSkills(), episodes: (await listEpisodes()).length }),
+    async () => (demo ? null : { system: await getSystem(), approvals: (await listPendingApprovals()).length, skills: await listSkills(), episodes: (await listEpisodes()).length, services: (await listIntegrations()).length }),
     demo ? 0 : 5000,
     org,
   );
@@ -168,7 +168,7 @@ export function Dashboard() {
           <Fact label="Skills" value={live ? `${skillsOn} in memory of ${live.skills.length} learned` : `${demoSkills.length} validated`} to="/app/skills" />
           <Fact label="Memory" value={live ? plural(live.episodes, 'experience') : plural(demoMemory.length, 'entry', 'entries')} to="/app/memory" />
           <Fact label="Learning" value={live ? plural(live.skills.filter((s) => s.promoted_at).length, 'promotion') : `${plural(candidates, 'candidate')}, ${IMPROVEMENTS.filter((i) => i.state === 'accepted').length} accepted`} to="/app/learning" />
-          <Fact label="External agents" value={live ? 'None connected' : plural(EXTERNAL.filter((e) => e.trust !== 'Blocked').length, 'agent') + ' admitted'} to="/app/external" />
+          <Fact label="External agents" value={live ? (live.services ? plural(live.services, 'service') + ' connected' : 'None connected') : plural(EXTERNAL.filter((e) => e.trust !== 'Blocked').length, 'agent') + ' admitted'} to="/app/external" />
         </Box>
 
         <Box title="Latest activity" to="/app/activity" more="All activity" className="lg:col-span-2 xl:col-span-1">
@@ -290,7 +290,7 @@ export function Fleet() {
                     </tbody>
                   </table>
                 </div>
-                {!demo && <p className="mt-3 max-w-[70ch] text-[12.5px] text-muted">Runs on this server finish in about a second and it cannot pause a single agent. You can retire one for good on the Standing tab and set limits on the Limits tab, and an objective waiting for approval ends when you reject it in the inbox.</p>}
+                {!demo && <p className="mt-3 max-w-[70ch] text-[12.5px] text-muted">This server cannot pause a single agent. You can retire one for good on the Standing tab and set limits on the Limits tab. To end an objective, press Stop on its page.</p>}
               </>
             );
           }}
@@ -412,9 +412,31 @@ function Limits() {
 }
 
 /** Local workspace: the agents the server keeps between objectives, and what each one owns. */
+const size = (bytes: number) => (bytes < 1024 ? `${bytes} B` : bytes < 1 << 20 ? `${(bytes / 1024).toFixed(1)} KB` : `${(bytes / (1 << 20)).toFixed(1)} MB`);
+
+/** What one agent's directory holds, each file a download. */
+function AgentFiles({ name }: { name: string }) {
+  const files = useRemote(() => listAgentFiles(name), 5000, name);
+  return (
+    <Remote r={files} label={`Loading ${name}'s files`}>
+      {(list) => list.length === 0 ? <p className="text-[12.5px] text-muted">{name} has no files yet.</p> : (
+        <ul className="grid gap-x-8 sm:grid-cols-2">
+          {list.map((f) => (
+            <li key={f.path} className="flex items-baseline justify-between gap-3 border-b border-line py-1.5 text-[12.5px]">
+              <a href={agentFileUrl(name, f.path)} download={f.path.split('/').pop()} className="min-w-0 truncate font-mono underline decoration-line underline-offset-4 hover:decoration-ink">{f.path}</a>
+              <span className="num shrink-0 text-muted">{size(f.bytes)} · {ago(new Date(f.modified * 1000).toISOString())}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Remote>
+  );
+}
+
 function Standing() {
   const agents = useRemote(listAgents, 4000);
   const [error, setError] = useState<string | null>(null);
+  const [open, setOpen] = useState<string | null>(null);
   return (
     <Remote r={agents} label="Loading standing agents">
       {(list, refresh) =>
@@ -428,13 +450,14 @@ function Standing() {
                 <tbody>
                   {list.map((a) => (
                     <tr key={a.id}>
-                      <td className={td}><span className="font-medium">{a.name}</span>{a.email && <span className="block text-[12px]">{a.email}</span>}<span className="block font-mono text-[11px] whitespace-nowrap text-muted">{a.id}</span></td>
+                      <td className={td}><span className="font-medium">{a.name}</span>{a.email && <span className="block text-[12px]">{a.email}</span>}{a.machine && <span className="block text-[12px]">Terminal on {a.machine.replace(/^https?:\/\//, '')}</span>}<span className="block font-mono text-[11px] whitespace-nowrap text-muted">{a.id}</span></td>
                       <td className={td + ' capitalize'}>{a.role}</td>
                       <td className={td}><Status status={a.status === 'Terminated' ? 'Retired' : a.status} tone={a.status === 'Running' ? 'active' : a.status === 'Terminated' ? 'failed' : 'waiting'} /></td>
                       <td className={td + ' num'}>{a.runs}</td>
                       <td className={td + ' whitespace-nowrap text-muted'}>{a.last_active_at ? ago(a.last_active_at) : 'Never'}</td>
                       <td className={td}><span className="flex flex-wrap gap-1.5">{a.resources.map((r) => <span key={r} className="rounded-[4px] border border-ink bg-surface px-1.5 py-0.5 font-mono text-[11px]">{r}</span>)}</span></td>
-                      <td className={td + ' text-right'}>
+                      <td className={td + ' text-right whitespace-nowrap'}>
+                        {a.role !== 'coordinator' && <Button variant="quiet" size="sm" aria-expanded={open === a.name} aria-label={`${open === a.name ? 'Hide' : 'Show'} ${a.name}'s files`} onClick={() => setOpen(open === a.name ? null : a.name)}>Files</Button>}{' '}
                         {a.status !== 'Terminated' && (
                           <Button variant="danger" size="sm" aria-label={`Retire ${a.name}`} onClick={() => window.confirm(`Retire ${a.name}? It is cut off at once, an objective it is working on fails, and it is never used again.`) && retireAgent(a.name).then(() => { setError(null); refresh(); }, (e: unknown) => setError(e instanceof Error ? e.message : String(e)))}>Retire</Button>
                         )}
@@ -444,6 +467,7 @@ function Standing() {
                 </tbody>
               </table>
             </div>
+            {open && <section className="mt-3 rounded-[8px] border-[1.5px] border-ink bg-surface p-3" aria-label={`${open}'s files`}><h3 className="serif mb-1.5 text-[16px]">{open}'s files</h3><AgentFiles name={open} /></section>}
             {error && <div className="mt-3"><ErrorState error={error} /></div>}
             <p className="mt-3 max-w-[70ch] text-[12.5px] text-muted">An agent keeps its name, its identity, its own terminal directory and its browser profile from one objective to the next, and sleeps in between. Its grant for each objective is new and covers only the resources listed here.</p>
           </>
@@ -496,18 +520,108 @@ const TRUST_MEANS: Record<Trust, string> = {
   Trusted: 'May receive the data listed without asking each time.',
 };
 
+/** Partner organizations: who may hand this server work, and whom its agents may call, under signed grants. */
+function Partners() {
+  const fed = useRemote(getFederation, 5000);
+  const [error, setError] = useState('');
+  const [copied, setCopied] = useState(false);
+  const form = useRef<HTMLFormElement>(null);
+  const said = (e: unknown) => setError(e instanceof Error ? e.message : String(e));
+  const refresh = () => fed.state === 'ready' && fed.refresh();
+
+  function add(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const data = new FormData(e.currentTarget);
+    const field = (name: string) => String(data.get(name) ?? '').trim();
+    setError('');
+    addPartner({ domain: field('domain'), public_key: field('key'), url: field('url') || undefined }).then(() => { form.current?.reset(); refresh(); }, said);
+  }
+
+  return (
+    <section className="mt-8" aria-labelledby="partners-title">
+      <h2 id="partners-title" className="serif text-[19px]">Partner organizations</h2>
+      <p className="mt-1 max-w-[70ch] text-ink-2">A partner's agents can hand this server an objective and follow it. Each call has to carry a grant the partner signed for this organization, so no token changes hands. What a partner starts always waits for your approval, and it sees only its own objectives.</p>
+      <Remote r={fed} label="Loading partners">
+        {(info) => {
+          const key = JSON.stringify(info.public_key);
+          return (
+            <>
+              <div className={panel + ' mt-4 p-3.5'}>
+                <h3 className="font-semibold">Give this to a partner</h3>
+                <dl className="mt-2 grid gap-x-4 gap-y-1.5 text-[13px] sm:grid-cols-[9rem_1fr]">
+                  <dt className="text-muted">Your domain</dt><dd><code className="font-mono text-[12.5px]">{info.organization}</code></dd>
+                  <dt className="text-muted">Your address</dt><dd><code className="font-mono text-[12.5px] break-all">{window.location.origin + info.endpoint}</code></dd>
+                  <dt className="text-muted">Your public key</dt>
+                  <dd className="flex flex-wrap items-start gap-2"><code className="min-w-0 grow basis-64 font-mono text-[11.5px] break-all">{key}</code><Button variant="quiet" size="sm" onClick={() => navigator.clipboard.writeText(key).then(() => setCopied(true), said)}>{copied ? 'Copied' : 'Copy key'}</Button></dd>
+                </dl>
+                {info.organization === 'mycel.workspace' && <p className="mt-2 text-[12px] text-muted">This is the default domain. Set MYCEL_ORG to a domain of your own before you work with another organization, so the two can be told apart.</p>}
+              </div>
+              <form ref={form} onSubmit={add} className={panel + ' mt-3 grid gap-2 p-3.5 sm:grid-cols-2'}>
+                <h3 className="font-semibold sm:col-span-2">Add a partner</h3>
+                <label className="text-[12.5px] text-ink-2">Their domain<input name="domain" required maxLength={120} placeholder="partner.example" className={input + ' mt-1 w-full'} /></label>
+                <label className="text-[12.5px] text-ink-2">Their address, if your agents will call them<input name="url" type="url" maxLength={500} placeholder="https://mycel.partner.example/federation/mcp" className={input + ' mt-1 w-full'} /></label>
+                <label className="text-[12.5px] text-ink-2 sm:col-span-2">Their public key<textarea name="key" required rows={2} maxLength={2000} placeholder='{"kty":"OKP","crv":"Ed25519","x":"...","kid":"..."}' className={input + ' mt-1 h-auto w-full py-1.5 font-mono text-[12px]'} /></label>
+                <div className="flex flex-wrap items-center gap-3 sm:col-span-2"><Button type="submit">Add partner</Button>{error && <p role="alert" className="text-[12.5px] text-ember">{error}</p>}</div>
+              </form>
+              {info.partners.length > 0 && (
+                <div className={panel + ' mt-3 overflow-x-auto'}>
+                  <table className="w-full min-w-[44rem] text-left">
+                    <thead><tr><th className={th}>Partner</th><th className={th}>Key</th><th className={th}>May do here</th><th className={th}>Your agents call it</th><th className={th}>Since</th><th className={th}><span className="sr-only">Actions</span></th></tr></thead>
+                    <tbody>
+                      {info.partners.map((p) => (
+                        <tr key={p.domain}>
+                          <td className={td + ' font-semibold'}>{p.domain}</td>
+                          <td className={td}><code className="font-mono text-[11.5px]">{String(p.public_key.kid ?? '').slice(0, 16)}</code></td>
+                          <td className={td}>Start and follow its own objectives, with your approval</td>
+                          <td className={td}>{p.url ? <><span className="block max-w-[16rem] truncate">{p.url}</span><span className="block text-[12px] text-muted">Connect that address under <Link to="/app/connections" className="underline">Connections</Link> to use its tools.</span></> : 'No'}</td>
+                          <td className={td + ' whitespace-nowrap text-muted'}>{ago(p.created_at)}</td>
+                          <td className={td}><Button variant="danger" size="sm" onClick={() => window.confirm(`End the partnership with ${p.domain}? Its calls are refused from now on.`) && removePartner(p.domain).then(refresh, said)}>Remove</Button></td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </>
+          );
+        }}
+      </Remote>
+    </section>
+  );
+}
+
 export function External() {
   const { org } = useOrg();
   const [trust, setTrust] = useState<Record<string, Trust>>({});
   const [revoked, setRevoked] = useState<string[]>([]);
-  const sys = useRemote(() => (org === 'demo' ? Promise.resolve(null) : getSystem()), 0, org);
+  const services = useRemote(() => (org === 'demo' ? Promise.resolve<Integration[]>([]) : listIntegrations()), org === 'demo' ? 0 : 5000, org);
   if (org === 'local')
     return (
-      <Page>
-        <Empty title="No external agents are connected." action={<Button variant="quiet" to="/developers">How federation works</Button>}>
-          {sys.state === 'ready' && sys.data ? `This server's registry holds ${plural(sys.data.capabilities, 'capability', 'capabilities')}, all inside its own organization. ` : ''}
-          Discovering and delegating to agents from other organizations is built in the federation crate and is not wired into this server yet.
-        </Empty>
+      <Page wide>
+        <p className="max-w-[70ch] text-ink-2">Agents on this server reach outside parties through the services you connect. An agent can call a service only if its grant covers it, each call waits for your approval unless your policy allows it, and what comes back is treated as untrusted text.</p>
+        <div className="mt-4">
+          <Remote r={services} label="Loading connected services">
+            {(list) => list.length === 0 ? <Empty title="No outside service is connected." action={<Button to="/app/connections">Connect a service</Button>}>Connect an MCP server or an API with an OpenAPI document, for example another Mycel or a partner's agent, and it is listed here with what it offers.</Empty> : (
+              <div className={panel + ' overflow-x-auto'}>
+                <table className="w-full min-w-[48rem] text-left">
+                  <thead><tr><th className={th}>Service</th><th className={th}>Offers</th><th className={th}>Sign-in</th><th className={th}>Agents may call</th><th className={th}>Connected</th></tr></thead>
+                  <tbody>
+                    {list.map((it) => (
+                      <tr key={it.name}>
+                        <td className={td}><Link to="/app/connections" className="font-semibold hover:underline">{it.name}</Link><span className="block max-w-[18rem] truncate text-[12px] text-muted">{it.base ?? it.url} · {it.kind === 'openapi' ? 'OpenAPI' : 'MCP'}</span></td>
+                        <td className={td}>{it.tools.length === 0 ? 'No tools' : <span className="flex max-w-[26rem] flex-wrap gap-1">{it.tools.map((t) => <code key={t.name} title={t.description} className="rounded-[4px] border border-line px-1 font-mono text-[11.5px]">{t.name}</code>)}</span>}</td>
+                        <td className={td}>{it.has_token ? 'Token held by the server' : 'None'}</td>
+                        <td className={td}><code className="font-mono text-[12px]">service://{it.name}/*</code><span className="block text-[12px] text-muted">after your approval</span></td>
+                        <td className={td + ' whitespace-nowrap text-muted'}>{ago(it.created_at)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </Remote>
+        </div>
+        <Partners />
       </Page>
     );
   const share = REQUESTS.filter((r) => r.kind === 'External data sharing');
@@ -584,6 +698,9 @@ export function Healing() {
   const [auto, setAuto] = useState(true);
   const [tries, setTries] = useState(3);
   const repairs = demo ? REQUESTS.filter((r) => /repair/i.test(r.kind)) : [];
+  // Local server: recoveries an evaluator accepted and kept as a skill for later runs.
+  const fixes = useRemote(async () => (demo ? { kept: 0, waiting: 0 } : { kept: (await listSkills()).length, waiting: (await listPendingApprovals()).filter((a) => a.action === 'skill.promote').length }), demo ? 0 : 5000, org);
+  const { kept, waiting } = fixes.state === 'ready' ? fixes.data : { kept: 0, waiting: 0 };
   return (
     <Page wide>
       <Remote r={runs} label="Loading recoveries">
@@ -596,7 +713,7 @@ export function Healing() {
                 <Tile label="Failures detected" value={String(broke.length)} note="Tools or services that stopped answering" to="/app/activity" />
                 <Tile label="Recovered" value={String(broke.filter((i) => i.via).length)} note="The task continued another way" to="/app/work" />
                 <Tile label="Avoided" value={String(all.length - broke.length)} note="A learned skill skipped the failure" to="/app/skills" />
-                <Tile label="Repairs to review" value={String(repairs.length)} note={demo ? 'Permanent fixes wait for you' : 'Not in this server yet'} to="/app/inbox" hot={repairs.length > 0} />
+                {demo ? <Tile label="Repairs to review" value={String(repairs.length)} note="Permanent fixes wait for you" to="/app/inbox" hot={repairs.length > 0} /> : waiting ? <Tile label="Fixes to review" value={String(waiting)} note="A recovery worked. Decide in the inbox whether to keep it." to="/app/inbox" hot /> : <Tile label="Fixes kept" value={String(kept)} note="Learned from a recovery. Review or forget them under Skills." to="/app/skills" />}
               </div>
 
               <div className="mt-4 grid gap-4 xl:grid-cols-[1fr_22rem]">

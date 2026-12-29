@@ -13,6 +13,7 @@ mycel-registry = { workspace = true }
 mycel-swarm = { workspace = true }
 mycel-messaging = { workspace = true }
 mycel-healing = { workspace = true }
+mycel-federation = { workspace = true }
 mycel-memory = { workspace = true }
 mycel-learning = { workspace = true }
 mycel-audit = { workspace = true }
@@ -21,6 +22,9 @@ mycel-grant = { workspace = true }
 anyhow = { workspace = true }
 async-trait = { workspace = true }
 axum = { workspace = true }
+base64 = { workspace = true }
+sha2 = { workspace = true }
+yaml_serde = { workspace = true }
 chrono = { workspace = true }
 futures = { workspace = true }
 reqwest = { workspace = true }

@@ -14,6 +14,9 @@ use crate::state::AppState;
 pub struct CreateNote {
     pub title: String,
     pub content: String,
+    /// The only project whose objectives get this note. None: all of them.
+    #[serde(default)]
+    pub project: Option<String>,
 }
 
 #[derive(Serialize)]
@@ -22,6 +25,7 @@ pub struct Note {
     pub title: String,
     pub content: String,
     pub created_at: String,
+    pub project: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -37,6 +41,10 @@ pub async fn create(
     if body.title.trim().is_empty() {
         return (StatusCode::BAD_REQUEST, "title must not be empty").into_response();
     }
+    let project = match super::objectives::project_name(body.project) {
+        Ok(project) => project,
+        Err(why) => return (StatusCode::BAD_REQUEST, why).into_response(),
+    };
     let id = Uuid::now_v7().to_string();
     let created_at = Utc::now().to_rfc3339();
     let (id2, title2, content2, created_at2) = (id.clone(), body.title, body.content, created_at);
@@ -44,8 +52,8 @@ pub async fn create(
         .db
         .run(move |conn| {
             conn.execute(
-                "INSERT INTO knowledge (id, title, content, created_at) VALUES (?1, ?2, ?3, ?4)",
-                rusqlite::params![id2, title2, content2, created_at2],
+                "INSERT INTO knowledge (id, title, content, created_at, project) VALUES (?1, ?2, ?3, ?4, ?5)",
+                rusqlite::params![id2, title2, content2, created_at2, project],
             )
         })
         .await;
@@ -64,7 +72,7 @@ pub async fn list(
         .db
         .run(move |conn| {
             let mut stmt = conn.prepare(
-                "SELECT id, title, content, created_at FROM knowledge \
+                "SELECT id, title, content, created_at, project FROM knowledge \
                  WHERE title LIKE ?1 OR content LIKE ?1 ORDER BY created_at DESC",
             )?;
             let rows = stmt
@@ -74,6 +82,7 @@ pub async fn list(
                         title: r.get(1)?,
                         content: r.get(2)?,
                         created_at: r.get(3)?,
+                        project: r.get(4)?,
                     })
                 })?
                 .collect::<Result<Vec<_>, _>>()?;
