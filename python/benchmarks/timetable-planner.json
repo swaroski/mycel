@@ -1,0 +1,95 @@
+{
+  "solver": "timetable-planner",
+  "version": "1.0.0",
+  "mycel": "0.1.0",
+  "about": "public university timetables from track 3 of the 2007 timetabling competition, 45 seconds each, against the best penalties listed on opthub.uniud.it. Lower is better.",
+  "python": "3.10.12",
+  "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+  "quick": false,
+  "model_tokens": 0,
+  "summary": {
+    "plans_that_pass_every_check": "7 of 7",
+    "best_known_penalty_reached": "2 of 7",
+    "total_penalty": 472,
+    "total_best_known": 184
+  },
+  "cases": [
+    {
+      "case": "comp01",
+      "status": "solved",
+      "penalty": 5,
+      "best_known": 5,
+      "proven_here": true,
+      "by_hand_penalty": 590,
+      "by_hand_left_out": 1,
+      "lessons": 160,
+      "seconds": 38.3
+    },
+    {
+      "case": "comp04",
+      "status": "solved",
+      "penalty": 35,
+      "best_known": 35,
+      "proven_here": true,
+      "by_hand_penalty": 1200,
+      "by_hand_left_out": 4,
+      "lessons": 286,
+      "seconds": 39.1
+    },
+    {
+      "case": "comp07",
+      "status": "solved",
+      "penalty": 165,
+      "best_known": 6,
+      "proven_here": false,
+      "by_hand_penalty": 1072,
+      "by_hand_left_out": 9,
+      "lessons": 434,
+      "seconds": 45.3
+    },
+    {
+      "case": "comp10",
+      "status": "solved",
+      "penalty": 47,
+      "best_known": 4,
+      "proven_here": false,
+      "by_hand_penalty": 585,
+      "by_hand_left_out": 8,
+      "lessons": 370,
+      "seconds": 44.4
+    },
+    {
+      "case": "comp13",
+      "status": "solved",
+      "penalty": 82,
+      "best_known": 59,
+      "proven_here": false,
+      "by_hand_penalty": 1514,
+      "by_hand_left_out": 1,
+      "lessons": 308,
+      "seconds": 44.1
+    },
+    {
+      "case": "comp16",
+      "status": "solved",
+      "penalty": 53,
+      "best_known": 18,
+      "proven_here": false,
+      "by_hand_penalty": 686,
+      "by_hand_left_out": 12,
+      "lessons": 366,
+      "seconds": 45.7
+    },
+    {
+      "case": "comp19",
+      "status": "solved",
+      "penalty": 85,
+      "best_known": 57,
+      "proven_here": false,
+      "by_hand_penalty": 630,
+      "by_hand_left_out": 26,
+      "lessons": 277,
+      "seconds": 44.4
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+solver: project-planner
+objective: Convert a shop into a dental clinic by the lease date, within budget
+datasets:
+  tasks: tasks.csv
+  resources: resources.csv
+  quotes: quotes.csv
+constraints:
+  - deadline_days <= 63
+  - budget <= 185000
+parameters:
+  start: 2026-03-02
+  overhead_per_day: 220

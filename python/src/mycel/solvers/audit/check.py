@@ -46,7 +46,7 @@ def check(problem: Problem, solution: dict[str, Any], terms: int) -> list[Check]
     sheets = {p.name: _table(str(p)) for role, p in files.items() if role != "documents"}
     bills, paid = sheets[files["invoices"].name], sheets[files["payments"].name]
     money = {r["payment_id"]: _cents(r["amount"]) for r in paid.values()}
-    papers = {p.name: documents.text(p) for p in sorted(files["documents"].iterdir()) if p.suffix.lower() in (".txt", ".pdf")} if "documents" in files else {}
+    papers = {p.name: documents.text(p) for p in sorted(files["documents"].iterdir()) if p.suffix.lower() in documents.READABLE} if "documents" in files else {}
     as_of = dt.date.fromisoformat(solution["as_of"])
     found, splits = solution["findings"], solution["allocations"]
 

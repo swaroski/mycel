@@ -34,6 +34,10 @@ constraints:
   labor_cost: The most the roster may cost, `<=`. Needs hourly_cost for everyone.
   min_rest_hours: Rest between two shifts, `>=`. 11 when not given.
   max_consecutive_days: Working days in a row for everyone, `<=`, on top of each person's own.
+outputs:
+  assignments:
+    description: Who works which shift.
+    columns: [name, date, shift, skill]
 compute: [highs]
 optional_compute: [cpsat]
 skills: [tables.read]

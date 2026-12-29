@@ -30,6 +30,130 @@ These searches stop on a time limit, so the larger instances change from run to
 run. An earlier run the same day gave 1721, 1238, 2139 and 1082 for instances
 4 to 7.
 
+## timetable-planner
+
+Seven university timetables from track 3 of the 2007 timetabling competition,
+45 seconds each. The best known penalties are the ones listed on
+[opthub.uniud.it](https://opthub.uniud.it/problems/timetabling/edutt/ctt/cb-ctt-ud2)
+on 2026-12-29. By hand means the busiest teachers and groups first, each lesson
+in the first period that fits.
+
+| case | status | penalty | best known | proven here | by hand penalty | by hand left out | lessons | seconds |
+|---|---|---|---|---|---|---|---|---|
+| comp01 | solved | 5 | 5 | yes | 590 | 1 | 160 | 38.3 |
+| comp04 | solved | 35 | 35 | yes | 1,200 | 4 | 286 | 39.1 |
+| comp07 | solved | 165 | 6 | no | 1,072 | 9 | 434 | 45.3 |
+| comp10 | solved | 47 | 4 | no | 585 | 8 | 370 | 44.4 |
+| comp13 | solved | 82 | 59 | no | 1,514 | 1 | 308 | 44.1 |
+| comp16 | solved | 53 | 18 | no | 686 | 12 | 366 | 45.7 |
+| comp19 | solved | 85 | 57 | no | 630 | 26 | 277 | 44.4 |
+
+All seven timetables keep every rule, and 2 reach the best known penalty. The
+penalties add up to 472, against 184 for the best known ones, which were found
+over years with much longer searches. Placing by hand leaves lessons out in most
+of them. The searches race each other, so runs differ, most of all on the
+largest: comp07 ended anywhere from 53 to 472 while the method was being
+adjusted, which was done on comp02, comp07 and comp16. A
+school's timetable differs from these: rooms must be large enough there, and
+free periods count instead of lone lessons.
+
+## project-planner
+
+Sixteen public project scheduling instances of 90 tasks and four shared
+resources from PSPLIB (Kolisch and Sprecher, 1997), 20 seconds each, against the
+best finishes published with them. The rule columns are for a planner that
+always starts the task with the longest chain behind it.
+
+| case | status | finish | best known | above best | proven here | rule finish | rule above best | seconds |
+|---|---|---|---|---|---|---|---|---|
+| j90_1_1 | solved | 73 | 73 | 0 | yes | 83 | 0.137 | 1.1 |
+| j90_4_1 | solved | 93 | 93 | 0 | yes | 93 | 0 | 0.1 |
+| j90_7_1 | solved | 88 | 88 | 0 | yes | 88 | 0 | 0.1 |
+| j90_10_1 | solved | 77 | 77 | 0 | yes | 77 | 0 | 0.1 |
+| j90_13_1 | solved | 144 | 138 | 0.0435 | no | 168 | 0.2174 | 20.1 |
+| j90_16_1 | solved | 85 | 85 | 0 | yes | 85 | 0 | 0.1 |
+| j90_19_1 | solved | 98 | 98 | 0 | yes | 98 | 0 | 0.1 |
+| j90_22_1 | solved | 108 | 108 | 0 | yes | 108 | 0 | 0.2 |
+| j90_25_1 | solved | 131 | 124 | 0.0565 | no | 144 | 0.1613 | 20.2 |
+| j90_28_1 | solved | 80 | 80 | 0 | yes | 80 | 0 | 0.2 |
+| j90_31_1 | solved | 79 | 79 | 0 | yes | 79 | 0 | 0.1 |
+| j90_34_1 | solved | 83 | 83 | 0 | yes | 83 | 0 | 0.1 |
+| j90_37_1 | solved | 111 | 110 | 0.0091 | no | 131 | 0.1909 | 20.1 |
+| j90_40_1 | solved | 95 | 95 | 0 | yes | 95 | 0 | 0.2 |
+| j90_43_1 | solved | 99 | 99 | 0 | yes | 99 | 0 | 0.2 |
+| j90_46_1 | solved | 104 | 104 | 0 | yes | 118 | 0.1346 | 5.1 |
+
+All sixteen plans pass every check, and 13 finish as early as the best known
+plan, with proof. The other three are 1% to 6% later. They have scarce resources
+throughout, which is the kind PSPLIB still lists without a proven best.
+
+## energy-saver
+
+A year of hourly electricity readings from 20 real buildings of the
+[Building Data Genome Project](https://github.com/buds-lab/the-building-data-genome-project)
+(Miller and Meggers, 2017). The method was adjusted on 15 other buildings. The
+pattern error is how far the expected use of an hour is off in weeks left out,
+as a share of average use. The average error is for the usual rule of thumb, the
+mean of the same hour of the week. For the faults, something left on for 6 to 48
+hours was added to the real readings, ten times per building.
+
+| case | status | pattern error | average error | weather helps | faults found | of | stretches a year | seconds |
+|---|---|---|---|---|---|---|---|---|
+| Office_Elizabeth | solved | 0.314 | 0.341 | yes | 7 | 10 | 71 | 11.6 |
+| PrimClass_Ebony | solved | 0.168 | 0.198 | yes | 10 | 10 | 34 | 11.9 |
+| Office_Ellis | solved | 0.156 | 0.197 | no | 8 | 10 | 35 | 7.6 |
+| PrimClass_Jody | solved | 0.587 | 0.641 | yes | 5 | 10 | 44 | 11.7 |
+| PrimClass_Janie | solved | 0.601 | 0.618 | yes | 8 | 10 | 20 | 11.6 |
+| UnivDorm_Christi | solved | 0.266 | 0.416 | no | 9 | 10 | 42 | 6.8 |
+| Office_Skyler | solved | 0.224 | 0.24 | no | 9 | 10 | 41 | 5.2 |
+| Office_Allyson | solved | 0.263 | 0.28 | yes | 9 | 10 | 89 | 9.6 |
+| UnivClass_Andy | solved | 0.534 | 0.597 | yes | 5 | 10 | 76 | 9.9 |
+| UnivClass_Beatrice | solved | 0.203 | 0.224 | no | 10 | 10 | 18 | 6.5 |
+| UnivClass_Philip | solved | 0.123 | 0.136 | no | 9 | 10 | 47 | 5.6 |
+| UnivClass_Nathaniel | solved | 0.105 | 0.144 | no | 10 | 10 | 20 | 5.4 |
+| Office_Phebian | solved | 0.155 | 0.231 | yes | 9 | 10 | 26 | 8.7 |
+| Office_Natasha | solved | 0.063 | 0.069 | no | 10 | 10 | 32 | 5.6 |
+| UnivLab_Ali | solved | 0.079 | 0.187 | no | 10 | 10 | 27 | 5.5 |
+| Office_Curt | solved | 0.082 | 0.114 | no | 10 | 10 | 10 | 5.3 |
+| Office_Paula | solved | 0.121 | 0.247 | yes | 10 | 10 | 17 | 8.4 |
+| UnivLab_Amaya | solved | 0.043 | 0.058 | no | 10 | 10 | 11 | 5.1 |
+| UnivLab_Cristian | solved | 0.026 | 0.06 | no | 10 | 10 | 11 | 4.8 |
+| Office_Lane | solved | 0.064 | 0.078 | yes | 10 | 10 | 28 | 7.1 |
+
+The pattern beats the average in all 20 buildings, with a median error of 15.5%
+against 21.1%. It finds 178 of the 200 added faults, and most of the ones it misses
+are in buildings that are hard to predict. It also points out about 30 stretches
+a year in the untouched readings. Nobody knows which of those were real waste.
+This measures the pattern and the search for unusual use. Tariffs and measures
+are arithmetic, which the tests cover.
+
+## data-quality
+
+Six public tables with a corrected version of each, from the
+[Raha](https://github.com/BigDaMa/raha) error detection project (Mahdavi et al.,
+2019). A repair is right when it gives the corrected value. Numbers are compared
+by value, so 7.0 and 7 are the same.
+
+| case | status | cells | wrong cells | repairs | right | precision | recall | f1 | only format | only format right | seconds |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| hospital | solved | 20,000 | 509 | 482 | 452 | 0.938 | 0.888 | 0.912 | 0 | - | 2.1 |
+| flights | solved | 16,632 | 4,920 | 2,536 | 2,144 | 0.845 | 0.436 | 0.575 | 164 | 0.585 | 1.6 |
+| beers | solved | 26,510 | 4,362 | 4,391 | 4,362 | 0.993 | 1 | 0.997 | 3,667 | 1 | 2.1 |
+| movies_1 | solved | 125,630 | 7,006 | 5,505 | 5,505 | 1 | 0.786 | 0.88 | 5,505 | 1 | 12.6 |
+| rayyan | solved | 11,000 | 948 | 23 | 0 | 0 | 0 | 0 | 23 | 0 | 0.5 |
+| tax | solved | 300,000 | 150 | 105 | 91 | 0.867 | 0.607 | 0.714 | 91 | 1 | 29.7 |
+
+The rules were adjusted while looking at mistakes in all six, so expect less on
+a table with other kinds of damage. On its first contact with `tax` an earlier
+version made 440 repairs in one block of 20,000 rows, 95% of them right, and 14
+in the block measured here, none of them right. After that it learned to undo
+doubled quotes and stray marks.
+
+Two tables show its limits. In `flights`, websites disagree about departure
+times, and the majority is right only 84% of the time. In `rayyan` nothing it
+does matches the corrected version, which has damage of its own: the pages
+3582-9 are "Sep-82" there.
+
 ## vehicle-router
 
 Six capacity instances from Uchoa et al. (2017) with 100 to 199 stops, and
@@ -74,6 +198,137 @@ its own miss `unverified`. In that quarter the textbook method served slightly
 more at a slightly lower cost. Over all four the solver cost 6% less, and it
 served fewer units than the textbook method in three of them.
 
+## site-planner
+
+Twenty location problems from
+[OR-Library](https://people.brunel.ac.uk/~mastjjb/jeb/orlib/pmedinfo.html)
+(Beasley, 1985), 20 seconds each, against the proven best totals published with
+them. Every place is also a possible site. "Largest places first" opens sites
+next to the places with the most people, which here all have the same.
+
+| case | places | open | status | total | best | above best | proven within | largest places first | seconds |
+|---|---|---|---|---|---|---|---|---|---|
+| pmed1 | 100 | 5 | solved | 5819 | 5819 | 0 | 0 | 8322 | 2.9 |
+| pmed3 | 100 | 10 | solved | 4250 | 4250 | 0 | 0.002289 | 8244 | 6.6 |
+| pmed5 | 100 | 33 | solved | 1355 | 1355 | 0 | 0 | 2645 | 3.9 |
+| pmed7 | 200 | 10 | solved | 5631 | 5631 | 0 | 0 | 7819 | 5.7 |
+| pmed9 | 200 | 40 | solved | 2734 | 2734 | 0 | 0.000269 | 4554 | 7.1 |
+| pmed11 | 300 | 5 | solved | 7696 | 7696 | 0 | 0.000551 | 10566 | 7.8 |
+| pmed13 | 300 | 30 | solved | 4374 | 4374 | 0 | 0 | 6744 | 8.7 |
+| pmed15 | 300 | 100 | solved | 1729 | 1729 | 0 | 0 | 3124 | 9.3 |
+| pmed17 | 400 | 10 | solved | 6999 | 6999 | 0 | 0.004334 | 9512 | 8.9 |
+| pmed19 | 400 | 80 | solved | 2845 | 2845 | 0 | 0 | 4476 | 11.1 |
+| pmed21 | 500 | 5 | solved | 9138 | 9138 | 0 | 0 | 12313 | 12.6 |
+| pmed23 | 500 | 50 | solved | 4619 | 4619 | 0 | 0 | 6873 | 12.6 |
+| pmed25 | 500 | 167 | solved | 1828 | 1828 | 0 | 0.00023 | 3223 | 18.4 |
+| pmed27 | 600 | 10 | solved | 8307 | 8307 | 0 | 0.000824 | 12825 | 15.9 |
+| pmed29 | 600 | 120 | solved | 3033 | 3033 | 0 | 0 | 4698 | 18.9 |
+| pmed31 | 700 | 5 | solved | 10086 | 10086 | 0 | 0.006025 | 13611 | 29.6 |
+| pmed33 | 700 | 70 | solved | 4700 | 4700 | 0 | 0.000129 | 6677 | 22.2 |
+| pmed35 | 800 | 5 | solved | 10400 | 10400 | 0 | 0.009587 | 12983 | 24.9 |
+| pmed37 | 800 | 80 | solved | 5057 | 5057 | 0 | 0 | 7625 | 27.3 |
+| pmed39 | 900 | 10 | solved | 9423 | 9423 | 0 | 0.006488 | 13554 | 20 |
+
+It reached the best total in all twenty. "Proven within" is what the checker can
+show by itself, without trusting the optimizer: on average no plan can be more
+than 0.15% better. These problems have no budget and no longest way, which the
+tests cover on small cases by trying every choice.
+
+## incident-finder
+
+310 failures caused on purpose in Sock Shop (ss) and Train Ticket (tt), two
+microservice systems in
+[RCAEval](https://github.com/phamquiluan/RCAEval) (Pham et al., 2025). The method
+was adjusted on a third system, Online Boutique, which is left out here.
+
+| case | failures | services | checked | first guess right | in first three | highest peak right | first right without start | start off minutes | seconds |
+|---|---|---|---|---|---|---|---|---|---|
+| re1ss cpu | 25 | 15 | 25 | 25 | 25 | 24 | 25 | 0.4 | 26.8 |
+| re1ss mem | 25 | 15 | 25 | 25 | 25 | 23 | 25 | 0.4 | 26.3 |
+| re1ss disk | 25 | 16 | 25 | 25 | 25 | 19 | 24 | 0.4 | 26.4 |
+| re1ss delay | 25 | 15 | 25 | 23 | 25 | 25 | 24 | 0.4 | 25.2 |
+| re1ss loss | 25 | 15 | 25 | 21 | 25 | 18 | 21 | 0.4 | 25.9 |
+| re1tt cpu | 25 | 64 | 25 | 25 | 25 | 9 | 25 | 0.3 | 130 |
+| re1tt mem | 25 | 64 | 25 | 25 | 25 | 5 | 25 | 0.3 | 127 |
+| re1tt disk | 25 | 64 | 25 | 25 | 25 | 0 | 24 | 0.4 | 109 |
+| re1tt delay | 25 | 64 | 25 | 19 | 24 | 4 | 19 | 0.3 | 119 |
+| re1tt loss | 25 | 64 | 25 | 16 | 21 | 4 | 15 | 0.3 | 118 |
+| re3ss f1 | 10 | 26 | 10 | 8 | 10 | 7 | 8 | 0.8 | 88.5 |
+| re3ss f2 | 3 | 15 | 3 | 2 | 3 | 0 | 2 | 0.8 | 25.5 |
+| re3ss f3 | 10 | 15 | 10 | 1 | 9 | 5 | 2 | 1.2 | 75.7 |
+| re3ss f4 | 7 | 15 | 7 | 0 | 1 | 3 | 0 | 2.4 | 50.4 |
+| re3tt f1 | 7 | 69 | 7 | 0 | 0 | 3 | 0 | 1.5 | 139 |
+| re3tt f2 | 7 | 69 | 7 | 0 | 0 | 0 | 0 | 1.5 | 145 |
+| re3tt f3 | 10 | 69 | 10 | 0 | 0 | 0 | 0 | 1.5 | 266 |
+| re3tt f4 | 6 | 69 | 6 | 0 | 0 | 0 | 0 | 1 | 158 |
+
+The first ten rows are services that ran out of processor, memory or disk, or
+whose network was slow or lost packets. The faulty one came first in 229 of 250,
+against 131 for the signal with the highest peak.
+
+The other eight are faults in the code. There it came first in 11 of 60, and the
+highest peak did better with 18. In Train Ticket it never named the right service
+within the first three. Two of those cases were looked at closely. The faulty
+service showed almost no change of its own in either, and in one of them the
+services that called it crashed. The checks passed in all 310, because they confirm the
+measurements and the ranking. They cannot tell whether the first suspect is the
+cause.
+
+## experiment-analyst
+
+Five datasets with certified results from the
+[NIST Statistical Reference Datasets](https://www.itl.nist.gov/div898/strd/),
+the 13 trials of tuberculosis vaccine that Colditz et al. pooled in 1994, and
+2,000 invented experiments with three groups and four outcomes, in which the truth
+is known.
+
+| case | status | digits that agree | seconds | experiments | false claims | false claims uncorrected | real one found | intervals that hold |
+|---|---|---|---|---|---|---|---|---|
+| SiRstv | solved | 13.1 | 2 | - | - | - | - | - |
+| SmLs01 | solved | 15 | 6.7 | - | - | - | - | - |
+| SmLs04 | solved | 10.4 | 6.2 | - | - | - | - | - |
+| SmLs07 | unverified | 4.4 | 6.8 | - | - | - | - | - |
+| AtmWtAg | solved | 10.2 | 2 | - | - | - | - | - |
+| vaccine trials | solved | - | 1.6 | - | - | - | - | - |
+| nothing real 1 | - | - | 4.3 | 250 | 10 | 73 | - | 0.951 |
+| nothing real 2 | - | - | 3.9 | 250 | 13 | 78 | - | 0.9485 |
+| nothing real 3 | - | - | 4.6 | 250 | 16 | 84 | - | 0.947 |
+| nothing real 4 | - | - | 4.2 | 250 | 6 | 63 | - | 0.962 |
+| one real 1 | - | - | 4.4 | 250 | 12 | 68 | 139 | 0.951 |
+| one real 2 | - | - | 4.1 | 250 | 14 | 67 | 130 | 0.9485 |
+| one real 3 | - | - | 4.2 | 250 | 17 | 78 | 148 | 0.947 |
+| one real 4 | - | - | 4.3 | 250 | 6 | 55 | 161 | 0.962 |
+
+SmLs07 adds 1,000,000,000,000 to every value, which leaves ordinary floating point
+numbers too few digits. The checker works in exact fractions, noticed it, and the
+result came back as `unverified`. The pooled vaccine effect and its spread equal
+the published values.
+
+94 of the 2,000 experiments, 4.7%, led to at least one false claim, where the
+method aims for 5% or less. Without the correction for several comparisons it
+would have been 566. The price is that it found 578 of 1,000 real differences.
+
+## spending-review
+
+Contracts that the City of Chicago approved from 2015 to 2019, from its
+[data portal](https://data.cityofchicago.org), with 40 split purchases and 40
+repeated entries added to each year.
+
+| year | contracts | added splits found | added repeats found | splits in the register itself | repeats in the register itself | seconds |
+|---|---|---|---|---|---|---|
+| 2015 | 4,976 | 40 of 40 | 40 of 40 | 112 | 19 | 2.7 |
+| 2016 | 3,736 | 40 of 40 | 40 of 40 | 58 | 3 | 1.7 |
+| 2017 | 4,373 | 40 of 40 | 40 of 40 | 73 | 1 | 2.1 |
+| 2018 | 4,199 | 40 of 40 | 40 of 40 | 98 | 12 | 1.8 |
+| 2019 | 5,356 | 40 of 40 | 40 of 40 | 144 | 8 | 1.8 |
+
+It found all that was added. The added rows follow the same definitions as the
+rules, so this shows that the rules work on a real register, and says nothing
+about how many real cases a reviewer would agree with. The tender limit of
+100,000 was chosen for the test and is not a rule of the city. The 528 questions
+in the register itself are not findings about anyone: contracts are often split or
+repeated for ordinary reasons.
+
 ## document-audit
 
 Twenty invented ledgers of 400 invoices, with planted errors. Some of the errors
@@ -109,6 +364,20 @@ meant for the invoice with the same sum.
 Generated ledgers test the matching and the arithmetic. They are tidier than
 real ones. The matching rules were written against twenty other ledgers from the
 same generator, which scored about the same.
+
+## Reading scanned invoices
+
+Forty invented invoices drawn as pictures at three qualities and read with
+Tesseract. `tools/measure_scans.py` repeats it.
+
+| scan | pages | number right | total right | item rows right |
+|---|---|---|---|---|
+| clean, 200 dpi | 40 | 40 | 40 | 95 of 96 |
+| tilted, 200 dpi | 40 | 40 | 37 | 96 of 96 |
+| poor, 120 dpi | 40 | 17 | 34 | 71 of 96 |
+
+Poor copies are often misread. The audit therefore never calls a finding that
+rests on a scan certain.
 
 ## document-audit and a language model working alone
 

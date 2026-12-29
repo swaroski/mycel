@@ -1,0 +1,169 @@
+contract,supplier,buyer,date,amount,project,bids,description
+C-1008,Castell Build,Parks,2025-02-26,285560.24,Mill Lane school,2,finishing
+C-1050,Juno IT,Water,2025-06-20,66975.33,Flood wall,4,survey
+C-1044,Alder Civil Works,Parks,2025-04-05,133862.93,Cycle route 4,2,finishing
+C-1127,Alder Civil Works,Water,2025-03-13,1027.75,,,supplies
+C-1167,Brook Paving,Roads,2025-09-12,8640.5,,,pothole repairs
+C-1137,Ivy Landscapes,Water,2025-11-01,8045.83,,3,cleaning
+C-1145,Ivy Landscapes,Water,2025-05-05,4418.09,,,repairs
+C-1064,Grange Roofing,Parks,2025-03-21,23721.82,Swimming pool,4,finishing
+C-1166,Kestrel Security,Schools,2025-05-17,17900,,,school cameras
+C-1043,Elm Tree Surveying,Parks,2025-07-25,184586.99,Cycle route 4,2,materials
+C-1003,Alder Civil Works,Roads,2025-01-08,354961.9,Harbor bridge,4,finishing
+C-1005,Alder Civil Works,Schools,2025-01-01,42684.98,North ring road,3,electrics
+C-1101,Elm Tree Surveying,Schools,2025-10-23,17629.41,,1,cleaning
+C-1074,Alder Civil Works,Water,2025-02-17,2873.92,,3,repairs
+C-1100,Farrow Plumbing,Roads,2025-02-07,4633.76,,,repairs
+C-1114,Hollin Glass,Water,2025-10-02,12661.45,,1,repairs
+C-1076,Elm Tree Surveying,Roads,2025-10-11,4891.26,,1,inspection
+C-1138,Grange Roofing,Water,2025-01-09,10211.28,,,cleaning
+C-1149,Grange Roofing,Parks,2025-03-28,8043.93,,,repairs
+C-1019,Alder Civil Works,Schools,2024-08-22,411225.91,Central playground,5,materials
+C-1036,Hollin Glass,Roads,2025-03-17,75519.96,Station square,2,survey
+C-1001,Dene Electrical,Roads,2024-07-24,898993.28,Harbor bridge,3,groundwork
+C-1034,Larch Joinery,Roads,2025-09-04,158446.43,Station square,3,finishing
+C-1160,Juno IT,Schools,2025-08-24,2268.44,,3,cleaning
+C-1081,Kestrel Security,Parks,2025-11-21,2934.0,,,supplies
+C-1077,Brook Paving,Roads,2025-02-17,14920.7,,3,cleaning
+C-1072,Larch Joinery,Water,2024-08-13,101095.34,Bus shelters,3,groundwork
+C-1002,Dene Electrical,Roads,2025-06-25,388135.9,Harbor bridge,5,groundwork
+C-1159,Farrow Plumbing,Water,2025-08-28,3376.67,,,inspection
+C-1012,Grange Roofing,Water,2025-06-10,138537.63,Oakfield gym,4,materials
+C-1021,Hollin Glass,Schools,2025-08-06,386049.37,Central playground,3,groundwork
+C-1112,Juno IT,Water,2025-07-26,4266.34,,3,repairs
+C-1020,Alder Civil Works,Schools,2025-01-30,666111.03,Central playground,5,finishing
+C-1083,Alder Civil Works,Water,2025-08-30,12774.8,,2,supplies
+C-1058,Castell Build,Schools,2025-04-04,153411.55,South depot,3,materials
+C-1061,Hollin Glass,Schools,2024-09-19,88677.98,South depot,5,electrics
+C-1089,Kestrel Security,Parks,2025-04-06,5109.24,,,cleaning
+C-1096,Juno IT,Roads,2025-08-15,6038.64,,,cleaning
+C-1062,Grange Roofing,Parks,2025-10-01,67282.21,Swimming pool,4,electrics
+C-1082,Larch Joinery,Schools,2025-07-23,3180.69,,3,inspection
+C-1063,Hollin Glass,Parks,2024-08-07,43924.35,Swimming pool,3,groundwork
+C-1016,Brook Paving,Roads,2024-12-31,121515.19,Riverside park,3,materials
+C-1052,Alder Civil Works,Roads,2025-04-23,112912.14,Market street lights,3,survey
+C-1164,Kestrel Security,Schools,2025-05-04,18200,,,school cameras
+C-1117,Kestrel Security,Schools,2025-05-27,14256.7,,,cleaning
+C-1122,Dene Electrical,Roads,2025-04-20,1344.24,,,repairs
+C-1136,Castell Build,Parks,2025-01-10,13080.59,,2,cleaning
+C-1147,Alder Civil Works,Schools,2025-01-21,52943.38,,,inspection
+C-1093,Kestrel Security,Schools,2025-11-27,1951.4,,3,cleaning
+C-1126,Grange Roofing,Schools,2025-06-17,7838.64,,,repairs
+C-1116,Hollin Glass,Roads,2025-10-03,2365.15,,,repairs
+C-1009,Juno IT,Parks,2024-06-04,189263.73,Mill Lane school,5,finishing
+C-1091,Hollin Glass,Roads,2025-08-21,10402.39,,4,inspection
+C-1039,Alder Civil Works,Schools,2025-09-26,112519.82,Library roof,3,electrics
+C-1151,Grange Roofing,Schools,2025-08-23,3624.78,,,supplies
+C-1132,Grange Roofing,Schools,2025-05-30,25784.1,,,repairs
+C-1144,Elm Tree Surveying,Roads,2025-05-27,1214.83,,3,cleaning
+C-1031,Alder Civil Works,Water,2025-09-29,173982.57,Hill reservoir,5,finishing
+C-1168,Brook Paving,Roads,2025-09-12,8640.5,,,pothole repairs
+C-1162,Alder Civil Works,Schools,2025-08-12,2894.59,,,supplies
+C-1041,Ivy Landscapes,Schools,2024-07-07,57311.64,Library roof,4,survey
+C-1048,Kestrel Security,Water,2024-06-01,88453.8,Flood wall,4,groundwork
+C-1094,Hollin Glass,Parks,2025-11-25,5540.37,,,repairs
+C-1037,Ivy Landscapes,Schools,2025-03-05,131563.58,Library roof,2,electrics
+C-1033,Larch Joinery,Roads,2025-07-24,194636.58,Station square,3,electrics
+C-1124,Grange Roofing,Schools,2025-08-07,5130.8,,3,inspection
+C-1057,Hollin Glass,Schools,2025-11-13,374100.41,South depot,5,groundwork
+C-1163,Ivy Landscapes,Schools,2025-12-07,1963.82,,3,inspection
+C-1104,Alder Civil Works,Roads,2025-01-27,4824.75,,,repairs
+C-1007,Grange Roofing,Parks,2025-04-02,724535.99,Mill Lane school,2,finishing
+C-1146,Alder Civil Works,Roads,2025-04-20,4338.98,,,inspection
+C-1097,Ivy Landscapes,Schools,2025-01-08,12315.66,,2,repairs
+C-1135,Grange Roofing,Schools,2025-10-06,2866.64,,1,repairs
+C-1161,Juno IT,Water,2025-04-01,2185.71,,,inspection
+C-1107,Grange Roofing,Water,2025-03-03,3596.15,,4,cleaning
+C-1128,Larch Joinery,Water,2025-02-22,2434.6,,1,cleaning
+C-1024,Farrow Plumbing,Schools,2024-10-31,51895.45,Central playground,2,survey
+C-1090,Castell Build,Schools,2025-04-01,7720.45,,,repairs
+C-1131,Larch Joinery,Parks,2025-01-10,1979.64,,2,inspection
+C-1108,Castell Build,Water,2025-01-26,23740.99,,,repairs
+C-1154,Grange Roofing,Schools,2025-11-19,20577.02,,,cleaning
+C-1006,Elm Tree Surveying,Schools,2025-04-18,88728.12,North ring road,3,materials
+C-1055,Grange Roofing,Roads,2024-06-14,61051.1,Market street lights,4,materials
+C-1059,Juno IT,Schools,2025-03-31,275499.34,South depot,5,groundwork
+C-1071,Dene Electrical,Water,2024-07-15,64241.58,Bus shelters,5,groundwork
+C-1040,Castell Build,Schools,2024-09-22,41397.62,Library roof,3,electrics
+C-1035,Ivy Landscapes,Roads,2024-11-18,76236.52,Station square,3,finishing
+C-1098,Castell Build,Parks,2025-09-06,10280.73,,1,cleaning
+C-1056,Dene Electrical,Roads,2025-09-29,33559.25,Market street lights,2,electrics
+C-1103,Hollin Glass,Parks,2025-05-28,1342.81,,,repairs
+C-1113,Brook Paving,Schools,2025-07-24,10785.28,,,inspection
+C-1142,Castell Build,Water,2025-05-03,2178.92,,,repairs
+C-1111,Farrow Plumbing,Parks,2025-05-09,19540.07,,,repairs
+C-1129,Larch Joinery,Parks,2025-04-05,2852.38,,1,supplies
+C-1152,Juno IT,Water,2025-01-23,4217.11,,,inspection
+C-1069,Brook Paving,Water,2024-10-16,206664.28,Bus shelters,3,survey
+C-1079,Larch Joinery,Roads,2025-02-13,9058.7,,,inspection
+C-1015,Farrow Plumbing,Roads,2025-03-30,133123.55,Riverside park,2,survey
+C-1032,Kestrel Security,Roads,2025-06-01,343190.65,Station square,3,finishing
+C-1148,Hollin Glass,Water,2025-02-23,3720.68,,,cleaning
+C-1022,Kestrel Security,Schools,2024-07-04,274997.07,Central playground,4,finishing
+C-1110,Elm Tree Surveying,Schools,2025-06-06,6205.89,,,supplies
+C-1049,Juno IT,Water,2025-12-05,65643.93,Flood wall,3,finishing
+C-1120,Grange Roofing,Roads,2025-12-11,4521.47,,,supplies
+C-1118,Elm Tree Surveying,Roads,2025-05-22,11724.04,,1,inspection
+C-1130,Grange Roofing,Water,2025-07-13,1805.48,,1,cleaning
+C-1042,Kestrel Security,Schools,2024-08-13,36720.02,Library roof,5,electrics
+C-1066,Juno IT,Parks,2025-12-07,7604.53,Swimming pool,2,groundwork
+C-1088,Elm Tree Surveying,Water,2025-12-13,7321.06,,,inspection
+C-1121,Kestrel Security,Parks,2025-07-18,1167.02,,,inspection
+C-1084,Kestrel Security,Schools,2025-02-07,4104.9,,,supplies
+C-1038,Hollin Glass,Schools,2024-12-03,85775.52,Library roof,3,electrics
+C-1070,Juno IT,Water,2024-12-07,88835.68,Bus shelters,4,electrics
+C-1153,Elm Tree Surveying,Water,2025-03-16,8506.06,,,inspection
+C-1004,Juno IT,Schools,2025-08-30,64272.77,North ring road,3,electrics
+C-1119,Farrow Plumbing,Schools,2025-09-06,6771.86,,4,cleaning
+C-1157,Juno IT,Schools,2025-10-03,4650.82,,,repairs
+C-1010,Farrow Plumbing,Parks,2025-04-10,108335.22,Mill Lane school,4,finishing
+C-1054,Hollin Glass,Roads,2025-02-07,81280.68,Market street lights,3,groundwork
+C-1060,Farrow Plumbing,Schools,2024-10-14,150866.73,South depot,2,groundwork
+C-1014,Ivy Landscapes,Roads,2025-02-12,172436.88,Riverside park,4,groundwork
+C-1053,Castell Build,Roads,2025-10-02,159750.27,Market street lights,2,groundwork
+C-1065,Hollin Glass,Parks,2025-10-23,9204.01,Swimming pool,3,materials
+C-1123,Castell Build,Roads,2025-11-21,4691.37,,,cleaning
+C-1115,Ivy Landscapes,Schools,2025-07-20,7413.44,,,cleaning
+C-1095,Farrow Plumbing,Roads,2025-02-15,11286.36,,,supplies
+C-1102,Elm Tree Surveying,Roads,2025-07-16,6156.28,,2,inspection
+C-1141,Grange Roofing,Schools,2025-04-12,12147.56,,3,cleaning
+C-1011,Alder Civil Works,Water,2025-06-02,131338.29,Oakfield gym,4,groundwork
+C-1047,Juno IT,Parks,2025-06-27,41044.09,Cycle route 4,5,survey
+C-1018,Kestrel Security,Roads,2025-04-21,23275.26,Riverside park,3,electrics
+C-1078,Hollin Glass,Parks,2025-02-26,7527.47,,3,supplies
+C-1134,Dene Electrical,Water,2025-05-03,1768.23,,1,cleaning
+C-1139,Brook Paving,Parks,2025-04-22,4534.84,,3,inspection
+C-1143,Castell Build,Water,2025-02-14,1478.92,,2,supplies
+C-1106,Larch Joinery,Roads,2025-05-19,5711.26,,,cleaning
+C-1156,Kestrel Security,Roads,2025-01-15,6236.51,,,cleaning
+C-1075,Castell Build,Parks,2025-03-20,7277.5,,4,supplies
+C-1017,Castell Build,Roads,2025-05-15,58399.54,Riverside park,3,materials
+C-1080,Dene Electrical,Parks,2025-06-21,10439.5,,,inspection
+C-1155,Castell Build,Schools,2025-10-18,5912.57,,4,cleaning
+C-1085,Ivy Landscapes,Parks,2025-02-27,3773.25,,2,repairs
+C-1105,Dene Electrical,Water,2025-03-07,4096.99,,4,supplies
+C-1026,Hollin Glass,Parks,2025-07-19,119809.97,East pumping station,3,groundwork
+C-1165,Kestrel Security,Schools,2025-05-10,19650,,,school cameras
+C-1086,Hollin Glass,Roads,2025-06-27,13674.42,,,repairs
+C-1045,Farrow Plumbing,Parks,2025-03-28,119088.68,Cycle route 4,3,electrics
+C-1099,Dene Electrical,Roads,2025-08-09,2961.93,,2,inspection
+C-1140,Alder Civil Works,Roads,2025-03-29,7971.67,,,repairs
+C-1013,Hollin Glass,Water,2024-07-18,123846.72,Oakfield gym,3,materials
+C-1046,Juno IT,Parks,2025-12-04,75633.01,Cycle route 4,3,survey
+C-1150,Larch Joinery,Schools,2025-09-29,6513.04,,,inspection
+C-1073,Brook Paving,Water,2025-07-14,64348.71,Bus shelters,5,electrics
+C-1027,Ivy Landscapes,Parks,2024-12-01,104660.5,East pumping station,4,finishing
+C-1025,Hollin Glass,Parks,2025-10-13,356492.91,East pumping station,3,survey
+C-1087,Kestrel Security,Water,2025-08-31,9577.36,,,inspection
+C-1029,Farrow Plumbing,Water,2025-03-15,461597.35,Hill reservoir,4,finishing
+C-1030,Larch Joinery,Water,2025-03-28,306961.32,Hill reservoir,3,electrics
+C-1023,Castell Build,Schools,2024-10-14,151616.42,Central playground,4,groundwork
+C-1125,Brook Paving,Parks,2025-04-07,4788.08,,4,supplies
+C-1068,Alder Civil Works,Water,2024-10-05,328174.78,Bus shelters,2,electrics
+C-1133,Juno IT,Roads,2025-06-02,592.59,,3,repairs
+C-1092,Brook Paving,Roads,2025-05-03,15924.37,,,repairs
+C-1109,Castell Build,Water,2025-12-18,4407.02,,2,supplies
+C-1067,Elm Tree Surveying,Parks,2024-08-27,10915.3,Swimming pool,2,groundwork
+C-1051,Castell Build,Roads,2025-02-22,173115.72,Market street lights,3,survey
+C-1028,Hollin Glass,Parks,2025-03-06,63157.88,East pumping station,5,materials
+C-1158,Kestrel Security,Parks,2025-03-04,4503.41,,3,repairs

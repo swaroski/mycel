@@ -1,11 +1,12 @@
 import csv
+import shutil
 from pathlib import Path
 
 import pytest
 
 from mycel import Problem, Solver
 from mycel.bench import _module
-from mycel.core import BUILTIN
+from mycel.core import BUILTIN, NeedsInput
 from mycel.skills import documents
 
 
@@ -79,7 +80,7 @@ def test_reads_text_and_pdf_invoices(tmp_path):
     blank = pypdf.PdfWriter()
     blank.add_blank_page(200, 200)
     blank.write(tmp_path / "scan.pdf")
-    with pytest.raises(Exception, match="only images"):
+    with pytest.raises(Exception, match="no text and no images"):
         documents.text(tmp_path / "scan.pdf")
 
 
@@ -126,3 +127,35 @@ def test_a_part_payment_without_a_reference_is_one_question(tmp_path):
     assert audit(tmp_path, bill, paid, as_of="2025-04-01")[0] == {("partly_paid_invoice", "A-1001", "10.00", "uncertain")}
     # Before the due date nothing is late, and the payment still needs its question.
     assert audit(tmp_path, bill, paid, as_of="2025-01-25")[0] == {("possible_short_payment", "P1", "90.00", "uncertain")}
+
+
+def scan(path, lines):
+    from PIL import Image, ImageDraw, ImageFont
+
+    page = Image.new("L", (1240, 900), 255)
+    ink = ImageDraw.Draw(page)
+    for n, line in enumerate(lines):
+        for column, words in zip((80, 640, 820, 1020), line.split("  ")):
+            ink.text((column, 80 + n * 60), words.strip(), fill=0, font=ImageFont.load_default(size=30))
+    page.save(path, **({"resolution": 150} if path.suffix == ".pdf" else {}))
+
+
+@pytest.mark.skipif(not shutil.which("tesseract"), reason="needs the tesseract program")
+def test_a_scan_is_read_and_its_findings_are_left_for_a_person(tmp_path):
+    papers = tmp_path / "documents"
+    papers.mkdir()
+    page = ["Acme Ltd", "Invoice Number: A-1001", "Date: 2025-01-01", "pallet move  15  48.00  720.00", "Total due: 720.00"]
+    scan(papers / "one.png", page)
+    scan(papers / "two.pdf", [*page[:1], "Invoice Number: A-1002", *page[2:]])
+    (papers / "notes.docx").write_bytes(b"x")
+    doc = documents.invoice(papers / "one.png")
+    assert doc.scanned and [str(v) for v in doc.lines[0][:4]] == ["pallet move", "15", "48.00", "720.00"]
+    (tmp_path / "invoices.csv").write_text("invoice_id,vendor,date,total\nA-1001,Acme Ltd,2025-01-01,725.00\n")
+    (tmp_path / "payments.csv").write_text("payment_id,date,payee,amount,reference\nP1,2025-01-20,Acme Ltd,725.00,A-1001\n")
+    files = {"invoices": "invoices.csv", "payments": "payments.csv", "documents": "documents"}
+    r = Solver.load("document-audit").solve(Problem(datasets={k: str(tmp_path / v) for k, v in files.items()}))
+    assert r.status == "solved" and {(f["type"], f["subject"], f["confidence"]) for f in r.solution["findings"]} == {
+        ("entered_wrong", "A-1001", "uncertain"), ("document_not_entered", "two.pdf", "uncertain"), ("unreadable_document", "notes.docx", "uncertain")}
+    (papers / "broken.png").write_bytes(b"not an image")
+    with pytest.raises(NeedsInput, match="not an image"):
+        documents.text(papers / "broken.png")

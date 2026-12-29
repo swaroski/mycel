@@ -1,0 +1,41 @@
+name: incident-finder
+version: 1.0.0
+mycel: ">=0.1.0"
+summary: Compares the measurements and logs of every service before and after an incident began, and ranks the services by how likely each is to be where it started.
+entry: solver:IncidentFinder
+problem_types: [root_cause_analysis, incident_diagnosis, log_analysis]
+keywords: [incident, outage, failure, root cause, logs, metrics, latency, cpu, memory, crash, microservice, server, slow, monitoring, debug]
+objective: Find the service in which a failure began
+datasets:
+  metrics:
+    description: One row per measurement. `time` is a date and time or Unix seconds. Include quiet time from before the incident, at least as long as the part you look at after it.
+    columns: [time, service, metric, value]
+  logs:
+    required: false
+    description: Log lines of the same period, stack traces included. `message` may run over several lines in quotes.
+    columns: [time, service, message]
+  calls:
+    required: false
+    description: Which service calls which. A fault in a called service then counts less against its callers.
+    columns: [caller, callee]
+constraints: {}
+outputs:
+  suspects:
+    description: The services, most likely first.
+    columns: [service, score]
+compute: []
+skills: [tables.read]
+verification:
+  - The middle value of every signal shown, before and after the start, computed again from the file
+  - Every log line shown counted again before and after the start
+  - The score of every service computed again, and the order of the suspects with it
+  - The same comparison made inside the quiet time, to see how much the signals move without an incident
+metrics: [suspects, lead, start_given]
+resources: { memory_mb: 4096, seconds: 60 }
+permissions: { network: false, write_files: false }
+agent_brief: Export the measurements in long form and keep service names the same in all three files. Give `started` if you know it. The first suspect is where to look first. Say so, and confirm it in the code or the configuration before you change anything.
+limitations:
+  - It finds what changed most, and where. That is evidence, and the cause still has to be confirmed.
+  - A service with no measurements of its own cannot be a suspect, except through its log.
+  - Two unrelated incidents in one file are treated as one.
+  - A fault that was there from the first row cannot be seen.

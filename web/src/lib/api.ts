@@ -426,6 +426,17 @@ export const listEpisodes = () => getJson<Episode[]>('/api/memory');
 
 /* Solvers. */
 
+export interface FlowStep {
+  name: string;
+  solver: string;
+  /** Each role with a file of the flow, or `step.table` for what an earlier step made. */
+  datasets: Record<string, string>;
+  /** For a role that takes a table, the column it needs and the one that holds it. */
+  columns: Record<string, Record<string, string>>;
+  constraints: string[];
+  parameters: Record<string, unknown>;
+}
+
 export interface SolverInfo {
   name: string;
   version: string;
@@ -437,6 +448,12 @@ export interface SolverInfo {
   /** Each as JSON schema. */
   parameters: Record<string, { type?: string; format?: string; enum?: string[]; anyOf?: { type?: string; format?: string }[]; default?: unknown; description?: string }>;
   limitations: string[];
+  /** The tables in its answer that another solver can take. */
+  outputs: Record<string, { description: string; columns: string[] }>;
+  /** In a flow, the solvers it runs in turn. */
+  steps: FlowStep[];
+  /** A flow that was saved on this server, and so can be changed here. */
+  saved_here?: boolean;
   /** Why it cannot run on this server, if it cannot. */
   missing: string | null;
   example: unknown;
@@ -521,6 +538,8 @@ async function send(url: string, method: string, body?: unknown): Promise<Respon
   return res;
 }
 export const createSolve = (body: SolveRequest): Promise<{ id: string }> => send('/api/solves', 'POST', body).then((r) => r.json());
+export const saveFlow = (flow: { name: string; summary: string; version?: string; steps: FlowStep[] }) => send(`/api/flows/${encodeURIComponent(flow.name)}`, 'PUT', flow);
+export const removeFlow = (name: string) => send(`/api/flows/${encodeURIComponent(name)}`, 'DELETE');
 export const cancelSolve = (id: string) => send(`/api/solves/${id}/cancel`, 'POST');
 export const deleteSolve = (id: string) => send(`/api/solves/${id}`, 'DELETE');
 /** Checks a finished solve again, or solves its problem again and compares. */

@@ -10,14 +10,14 @@ way they are. [solver-progress.md](solver-progress.md) says what is done.
 | needed | before | now |
 |---|---|---|
 | a definition of a problem, a solution and a check | objectives were text, and results were text | `Problem`, `Candidate`, `Check`, `Finding` and `Result` in `python/src/mycel/core.py` |
-| solvers | none | four, as folders with a manifest |
-| optimization engines | none | one linear model that runs on HiGHS or CP-SAT (`compute.py`), and PyVRP for routes |
+| solvers | none | twelve, as folders with a manifest, and flows that join them |
+| optimization engines | none | one linear model that runs on HiGHS or CP-SAT (`compute.py`), CP-SAT directly for projects and timetables, and PyVRP for routes |
 | verification without a language model | a model reviewed another model's work | a separate `check` step that reads only the input files and the solution |
 | reproducible runs | event history of an objective | saved runs with input hashes, versions and seed, plus `verify` and `replay` |
 | benchmarks | tests only | `mycel benchmark`, against published values or a held-out period |
 | access for agents | terminal, web, browser, mail, connected services | a `solve` tool, `/api/solves` and three MCP tools |
 | a way to use it without code | none | the Solve page in the web app |
-| solvers by other people | none | `mycel install github:owner/repo` |
+| solvers by other people | none | `mycel install github:owner/repo`, and a list of reviewed ones |
 
 The swarm runtime already had what running solvers safely needs (identity,
 policy, approval, audit, sandbox, stop switch), and none of that was rebuilt.
@@ -40,7 +40,8 @@ flowchart LR
 
 The server starts one Python process per solve. It sees its working directory
 and the Python installation, the latter read-only. Limits are 3 minutes, 8 GB of
-address space, 100 MB per file, and two solves at a time.
+address space, 100 MB per file, and two solves at a time. An agent with its own
+machine solves there, in the same sandbox, under the grant its runner checks.
 
 ## The HTTP and MCP interface
 
@@ -57,6 +58,8 @@ address space, 100 MB per file, and two solves at a time.
 | `GET /api/solves/{id}/request` | the problem and files it was started with |
 | `GET /api/solves/{id}/bundle` | everything saved, as a .tar.gz |
 | `GET /api/solvers/{name}/example` | a solver's example problem and files |
+| `PUT /api/flows/{name}` | saves a solver made of other solvers, or changes it |
+| `DELETE /api/flows/{name}` | removes it |
 
 Over MCP the same things are `mycel_list_solvers`, `mycel_solve` and
 `mycel_solve_result`. Partner organizations do not get them.
@@ -89,17 +92,23 @@ A plan that fails its backtest is returned as `unverified`. The Christmas
 quarter in the inventory benchmark does this. No setting was chosen by
 how it did on that quarter.
 
+A flow is data. It names solvers and says which table goes where, and holds no
+code of its own. A person or an agent can therefore write one without anyone
+having to trust new code. A flow cannot contain a flow, so none can contain itself.
+
+A review is tied to the content of the files. A new version of a reviewed solver
+counts as unreviewed until somebody reads it.
+
 No plugin framework. A solver is a folder, and `MYCEL_SOLVERS` points to more
 of them.
 
 ## Open questions
 
 - How should solvers written by others be trusted? Loading one runs its code.
-  `mycel install` pins a commit and a hash, which shows that the code has not
-  changed and says nothing about whether it is safe. The server runs solvers in
+  `mycel install` pins a commit and a hash, and the list of reviewed solvers says
+  who read which version. It is as good as its reviewers, and nobody is on it yet.
+  The server runs solvers in
   its sandbox, and the command line does not.
-- Should an agent on a runner machine be able to solve there? For now the server
-  refuses, because the files are on the other machine.
 - How long should solves be kept? A person can delete one, and nothing removes
   old ones by itself.
 - Would several agents do better than one on these problems? That has not been

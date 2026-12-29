@@ -82,6 +82,9 @@ A check that could not run has `passed=None`, which never counts as a pass. Set
 Set `folder: true` on a dataset that takes a folder of files. Put an example in
 `example/problem.yaml`, and the Solve page offers to load it.
 
+Name the tables in the solution that another solver could use under `outputs`,
+with a description and their columns. A flow can then take them.
+
 ## Before you share one
 
 - Add a `bench.py` with `ABOUT`, `cases(quick)`, `run(case)` and
@@ -95,7 +98,8 @@ Set `folder: true` on a dataset that takes a folder of files. Put an example in
 
 Push the solver to a public GitHub repository, with `solver.yaml` at the top or
 in a folder of its own, and add the topic `mycel-solver`. Others can then find it
-with `mycel search <words> --online` and add it with:
+with `mycel search <words> --online` and add it with the command below. To get it on
+the list of reviewed solvers, ask somebody to run `mycel review` on it.
 
 ```
 $ mycel install github:owner/repo/folder@v1.0.0

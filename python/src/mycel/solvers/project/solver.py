@@ -1,0 +1,161 @@
+from __future__ import annotations
+
+import datetime as dt
+from statistics import median
+from typing import Any, Literal
+
+from pydantic import Field
+
+from mycel import compute
+from mycel.core import Candidate, Check, Finding, Infeasible, Problem, Solver, Strict
+
+from . import model
+from .check import check_instance, check_plan
+from .model import Plan, Project
+
+
+class Params(Strict):
+    priority: Literal["fastest", "cheapest"] = Field("fastest", description="Which of the two plans to recommend")
+    start: dt.date | None = Field(None, description="First day of the project, as YYYY-MM-DD, to get dates")
+    weekends: bool = Field(False, description="Whether people work on Saturdays and Sundays")
+    overhead_per_day: float = Field(0, ge=0, description="What each day the project runs costs on top, such as site hire")
+    simulations: int = Field(2000, ge=100, le=20_000, description="How many times to simulate the plan, when tasks have min_days and max_days")
+
+
+class Data:
+    def __init__(self, project: Project, params: Params, seed: int):
+        self.project, self.params, self.seed = project, params, seed
+        self.chain, self.tail = model.critical_path(project)
+
+
+class ProjectPlanner(Solver):
+    Params = Params
+
+    def prepare(self, problem: Problem, params: Params) -> Data:
+        compute.require("cpsat")
+        data = Data(model.read(problem, params.start, params.weekends, params.overhead_per_day), params, problem.seed)
+        p, reasons = data.project, []
+        for t in p.tasks:
+            reasons += [f"{t.name} needs {n} of {r}, and there are {p.capacity[r]}." for r, n in t.needs.items() if n > p.capacity[r]]
+        if p.deadline is not None and data.chain > p.deadline:
+            reasons.append(f"The longest chain of dependent tasks takes {data.chain} days even with endless crews, and the deadline is day {p.deadline}.")
+        least = sum(min(w.cents + w.days * sum(n * p.day_cents[r] for r, n in t.needs.items()) for w in t.ways) for t in p.tasks) + p.overhead * data.chain
+        if p.budget is not None and least > p.budget:
+            reasons.append(f"The cheapest offer for every task comes to {least / 100:,.2f}, and the budget is {p.budget / 100:,.2f}.")
+        if reasons:
+            raise Infeasible(reasons, [Check(name="infeasible", kind="constraint", passed=True, detail="follows from adding up the inputs")], {"longest_chain_days": data.chain, "lowest_cost": least / 100})
+        return data
+
+    def _slip(self, p: Project, starts: list[int], ways: list[int], i: int) -> int:
+        """How many days a task can move later while every other one stays where it is."""
+        days, end = p.tasks[i].ways[ways[i]].days, model.finish(p, starts, ways)
+        latest = min([end, *(starts[j] for j, t in enumerate(p.tasks) if i in t.after)]) - days
+        others = [(starts[j], starts[j] + t.ways[ways[j]].days, t.needs) for j, t in enumerate(p.tasks) if j != i]
+        slip = 0
+        while starts[i] + slip < latest:
+            day = starts[i] + slip + days  # the one new day it would occupy
+            if days and any(n + sum(u.get(r, 0) for a, b, u in others if a <= day < b) > p.capacity[r] for r, n in p.tasks[i].needs.items()):
+                break
+            slip += 1
+        return slip
+
+    def _candidate(self, data: Data, name: str, plan: Plan) -> Candidate:
+        p, params = data.project, data.params
+        end, cents = model.finish(p, plan.starts, plan.ways), model.cost(p, plan.starts, plan.ways)
+        rows = []
+        for i in sorted(range(len(p.tasks)), key=lambda i: (plan.starts[i], i)):
+            t, w = p.tasks[i], p.tasks[i].ways[plan.ways[i]]
+            first, last = plan.starts[i] + 1, plan.starts[i] + max(w.days, 1)
+            row = {"task": t.name, "first_day": first, "last_day": last, "days": w.days}
+            if not p.benchmark:
+                if params.start:
+                    row |= {k: model.workday(params.start, d - 1, params.weekends).isoformat() for k, d in (("starts", first), ("ends", last))}
+                row |= {"supplier": w.supplier, "amount": w.cents / 100, "can_slip_days": self._slip(p, plan.starts, plan.ways, i)}
+            rows.append(row)
+        total: dict[str, Any] = {"finish_days": end}
+        if not p.benchmark:
+            total["cost"] = cents / 100
+            if params.start:
+                total["finish_date"] = model.workday(params.start, max(end, 1) - 1, params.weekends).isoformat()
+        solution = {"tasks": rows, "totals": total}
+        metrics: dict[str, Any] = {**total, "critical_path_days": data.chain}
+        if any(t.spread and len(t.ways) == 1 for t in p.tasks):
+            runs = model.simulate(p, plan.starts, plan.ways, params.simulations, data.seed)
+            at = lambda share: round(runs[min(len(runs) - 1, int(share * len(runs)))], 1)  # noqa: E731
+            metrics |= {"finish_days_p50": at(0.5), "finish_days_p80": at(0.8), "finish_days_p95": at(0.95)}
+            solution["simulated"] = [{"chance": c, "finish_days": at(c)} for c in (0.1, 0.25, 0.5, 0.75, 0.8, 0.9, 0.95)]
+            if p.deadline is not None:
+                metrics["chance_of_deadline"] = round(sum(r <= p.deadline for r in runs) / len(runs), 3)
+        score = (cents, end) if params.priority == "cheapest" else (end, cents)
+        return Candidate(name=name, solution=solution, metrics=metrics, score=score[0] * 1e10 + score[1])
+
+    def baseline(self, data: Data) -> Candidate:
+        ways = [min(range(len(t.ways)), key=lambda w: (t.ways[w].cents, t.ways[w].days)) for t in data.project.tasks]
+        return self._candidate(data, "longest chain first, with the cheapest offers", Plan("feasible", model.by_rule(data.project, ways), ways))
+
+    def propose(self, data: Data, attempt: int, failed: list[Candidate], seconds: float) -> list[Candidate]:
+        if attempt:
+            return []
+        p, out = data.project, []
+        priced = p.overhead or any(w.cents for t in p.tasks for w in t.ways) or any(p.day_cents.values())
+        aims = ["fastest", "cheapest"] if priced else ["fastest"]
+        for aim in aims:
+            plan = model.schedule(p, aim == "cheapest", seconds / len(aims), data.seed)
+            if plan.status == "infeasible":
+                self._explain(data, seconds)
+            if plan.starts:
+                c = self._candidate(data, aim, plan)
+                mine = c.metrics["cost"] * 100 if aim == "cheapest" else c.metrics["finish_days"]
+                proven = plan.status == "optimal"
+                c.metrics |= {"proven_optimal": proven, "gap": 0.0 if proven else round(max(0.0, 1 - plan.bound / mine), 4) if mine else 0.0}
+                c.time_limited = plan.raced
+                out.append(c)
+        return out
+
+    def _explain(self, data: Data, seconds: float) -> None:
+        p, reasons, solution = data.project, [], {}
+        for aim, cheapest, words in (("earliest_finish_days", False, "finish on day {} at the earliest"), ("lowest_cost", True, "cost at least {:,.2f}")):
+            limit = p.deadline if not cheapest else p.budget
+            if limit is None:
+                continue
+            free = Project(p.tasks, p.capacity, p.day_cents, p.overhead, p.deadline if cheapest else None, None if cheapest else p.budget)
+            plan = model.schedule(free, cheapest, seconds / 3, data.seed)
+            if plan.starts:
+                got = model.cost(p, plan.starts, plan.ways) / 100 if cheapest else model.finish(p, plan.starts, plan.ways)
+                solution[aim] = got
+                other = "deadline" if cheapest else "budget"
+                kept = f" within the {other}" if (p.deadline if cheapest else p.budget) is not None else ""
+                reasons.append(f"Without the {'budget' if cheapest else 'deadline'}, the project can {words.format(got)}{kept}" + ("." if plan.status == "optimal" else ", as far as the search got."))
+        if not reasons:
+            reasons.append("The deadline and the budget cannot both be kept, and dropping either one alone does not help.")
+        raise Infeasible(reasons, [Check(name="infeasible", kind="cross_solver", passed=None, detail="CP-SAT proved it; no second engine was asked")], solution)
+
+    def check(self, problem: Problem, params: Params, solution: dict[str, Any]) -> list[Check]:
+        if "rcp" in problem.datasets:
+            return check_instance(problem.datasets["rcp"], solution)
+        return check_plan(problem, params.start, params.weekends, params.overhead_per_day, solution)
+
+    def describe(self, data: Data, best: Candidate, baseline: Candidate) -> tuple[str, list[Finding]]:
+        m, b, p = best.metrics, baseline.metrics, data.project
+        chain = f"The longest chain of dependent tasks takes {data.chain} days, so no plan can finish earlier" + (", and this one does not." if m["finish_days"] > data.chain else ". This one finishes with it.")
+        findings = [Finding(status="verified", text=chain)]
+        goal = "cheaper" if best.name == "cheapest" else "faster"
+        if best.name == "cheapest" or m["finish_days"] > data.chain:
+            findings.append(Finding(status="estimate", text=f"The optimizer reports that no {goal} plan exists.") if m.get("proven_optimal") else Finding(status="uncertain", text=f"The search stopped on its time limit. A {goal} plan may exist, by up to {m.get('gap', 0):.1%}."))
+        if p.benchmark:
+            return f"The plan finishes on day {m['finish_days']}; starting the longest chain first finishes on day {b['finish_days']}.", findings
+        fits = all(limit is None or value <= limit for limit, value in ((p.deadline, b["finish_days"]), (p.budget, b["cost"] * 100)))
+        findings.append(Finding(status="verified", text=f"Starting the longest chain first, with the cheapest offers, finishes on day {b['finish_days']} at {b['cost']:,.2f}" + ("." if fits else ", which breaks a limit.")))
+        if "finish_days_p80" in m:
+            chance = f" The deadline is met in {m['chance_of_deadline']:.1%} of them." if "chance_of_deadline" in m else ""
+            findings.append(Finding(status="estimate", text=f"In {data.params.simulations:,} simulations with the given shortest and longest lengths, half finish by day {m['finish_days_p50']:g} and 80% by day {m['finish_days_p80']:g}.{chance}"))
+            findings.append(Finding(status="assumption", text="The simulated delays are independent of each other, and every length between the shortest and the longest is possible."))
+        else:
+            findings.append(Finding(status="assumption", text="Every task takes exactly as long as given. With min_days and max_days, the risk of finishing late can be simulated."))
+        for t in p.tasks:
+            middle = median(w.cents for w in t.ways)
+            for w in t.ways:
+                if len(t.ways) > 2 and middle and not 0.6 <= w.cents / middle <= 1.6:
+                    findings.append(Finding(status="uncertain", text=f"The offer of {w.supplier} for {t.name}, {w.cents / 100:,.2f}, is far from the middle offer of {middle / 100:,.2f}. Check that it covers the same work."))
+        date = f" ({m['finish_date']})" if "finish_date" in m else ""
+        return f"The {best.name} plan finishes on working day {m['finish_days']}{date} at a cost of {m['cost']:,.2f}.", findings

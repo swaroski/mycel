@@ -974,7 +974,7 @@ async fn an_agent_with_its_own_machine_runs_its_commands_there() {
     let there = mycel_server::tool::Browser::detect(tmp.join("machine")).await;
     let has_browser = there.is_some();
     let gate = Gate::new("mycel.workspace", &authority.public_key(), &caps, 30).unwrap();
-    let machine = serve(runner::router(shell("machine", Default::default()), there, TOKEN.into(), gate)).await;
+    let machine = serve(runner::router(shell("machine", Default::default()), there, None, TOKEN.into(), gate)).await;
     let here = shell("server", Runners::parse(&format!("worker-1={machine}"), TOKEN).unwrap());
     let run = async |held: &Held, agent: &str, command: &str| WARRANT.scope(held.clone(), here.call(agent, command)).await;
 
@@ -1043,7 +1043,7 @@ async fn an_agent_with_its_own_machine_runs_its_commands_there() {
     assert!(run(&worker_1, "worker-1", "id").await.is_ok(), "the others carry on");
 
     // The machine wrote the retirement down: restarted, it still refuses worker-2.
-    let restarted = serve(runner::router(shell("machine", Default::default()), None, TOKEN.into(), Gate::new("mycel.workspace", &authority.public_key(), &caps, 30).unwrap())).await;
+    let restarted = serve(runner::router(shell("machine", Default::default()), None, None, TOKEN.into(), Gate::new("mycel.workspace", &authority.public_key(), &caps, 30).unwrap())).await;
     let again = shell("server", Runners::parse(&format!("worker-1={restarted},worker-2={restarted}"), TOKEN).unwrap());
     assert!(WARRANT.scope(worker_2.clone(), again.call("worker-2", "id")).await.unwrap_err().to_string().contains("403"));
     assert!(WARRANT.scope(worker_1.clone(), again.call("worker-1", "id")).await.is_ok());

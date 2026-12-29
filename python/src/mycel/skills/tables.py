@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import csv
 import datetime as dt
+import math
 from collections.abc import Callable
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
@@ -34,7 +35,12 @@ def decimal(raw: str) -> Decimal:
 
 
 def number(raw: str) -> float:
-    return float(decimal(raw))
+    try:
+        value = float(raw)
+    except ValueError:
+        return float(decimal(raw))
+    # float() also takes nan, inf and 1_000, which decimal() judges.
+    return value if math.isfinite(value) and "_" not in raw else float(decimal(raw))
 
 
 def positive(raw: str) -> float:

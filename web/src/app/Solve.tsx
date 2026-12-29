@@ -1,4 +1,4 @@
-import { Check, CircleHelp, Download, FileUp, RotateCw, Square, Trash2, X } from 'lucide-react';
+import { Check, CircleHelp, Download, FileUp, RotateCw, Square, Trash2, Workflow, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Button, DemoNote, Empty, Loading, Status } from '../components/ui';
@@ -10,11 +10,11 @@ import { useRemote } from '../lib/hooks';
 import { ago, useOrg } from './data';
 import { base64, Page, Remote } from './Pages';
 import { SolutionView } from './Solution';
+import { asConstraints, asLimits, asParameters, input, Limits, Settings } from './SolveFields';
 import recorded from './solve.recorded.json';
 import { VERDICTS, metricText, title, verdictTone } from './solve';
 
 const RECORDED = recorded as unknown as FullSolve[];
-const input = 'h-9 rounded-[6px] border-[1.5px] border-ink bg-surface px-2.5 text-[13px] outline-none placeholder:text-muted';
 const heading = 'serif border-b-[1.5px] border-ink pb-1.5 text-[18px]';
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -61,9 +61,14 @@ export function Solvers() {
                           <span className="serif text-[19px] leading-tight">{title(s.name)}</span>
                           <span className="text-[13px]">{s.summary}{s.missing && <span className="mt-1 block font-mono text-[11.5px]">Cannot run here: {s.missing}</span>}</span>
                         </button>
+                        {s.missing && s.saved_here && <Link to={'/app/solve/build?flow=' + s.name} className="block px-4 pb-3 text-[12.5px] font-semibold underline">Open the flow to delete it</Link>}
                       </li>
                     ))}
                   </ul>
+                  <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+                    <Button variant="outline" to="/app/solve/build"><Workflow size={15} /> Join solvers into a flow</Button>
+                    <span className="text-[12.5px] text-muted">What one makes can be what the next one takes.</span>
+                  </div>
                   {(current || from) && <Form key={(from ?? '') + (current?.name ?? '')} solvers={found.solvers} picked={current} from={from} />}
                   <History />
                 </>
@@ -79,7 +84,7 @@ export function Solvers() {
 function Recorded() {
   return (
     <>
-      <DemoNote>Real runs of the four examples, recorded on 2026-12-29</DemoNote>
+      <DemoNote>Real runs of the twelve examples and a flow, recorded on 2026-12-29</DemoNote>
       <ul className="mt-3 overflow-hidden rounded-[10px] border-2 border-ink bg-surface">
         {RECORDED.map((s) => (
           <li key={s.id} className="border-b-[1.5px] border-ink last:border-0">
@@ -121,8 +126,6 @@ function History() {
 }
 
 const asFile = (f: { name: string; content: string }) => new File([Uint8Array.from(atob(f.content), (c) => c.charCodeAt(0))], f.name);
-/** The comparison a constraint takes, read from its description. */
-const sign = (about: string) => about.match(/`(>=|<=|==)`/)?.[1] ?? '>=';
 
 function Form({ solvers, picked, from }: { solvers: SolverInfo[]; picked?: SolverInfo; from: string | null }) {
   const navigate = useNavigate();
@@ -140,7 +143,7 @@ function Form({ solvers, picked, from }: { solvers: SolverInfo[]; picked?: Solve
     setSolver(solvers.find((s) => s.name === asked.solver));
     setObjective(p.objective);
     setFiles(Object.fromEntries(Object.entries(p.datasets).map(([role, names]) => [role, [names].flat().flatMap((n) => asked.files.filter((f) => f.name === n).slice(0, 1).map(asFile))])));
-    setLimits(Object.fromEntries(p.constraints.map((c) => { const [, name, value] = c.match(/^\s*(\w+)\s*[<>=]=\s*(.+?)\s*$/) ?? []; return [name, value]; })));
+    setLimits(asLimits(p.constraints));
     setParams(p.parameters);
     setSeed(p.seed);
   }
@@ -185,8 +188,7 @@ function Form({ solvers, picked, from }: { solvers: SolverInfo[]; picked?: Solve
         solver: solver.name,
         problem: {
           objective: objective.trim(), datasets, seed,
-          constraints: Object.entries(limits).filter(([, v]) => v.trim()).map(([name, v]) => `${name} ${sign(solver.constraints[name] ?? '')} ${v.trim()}`),
-          parameters: Object.fromEntries(Object.entries(params).filter(([, v]) => v !== '' && v !== null && v !== undefined)),
+          constraints: asConstraints(solver, limits), parameters: asParameters(params),
         },
         files: sent,
       });
@@ -201,6 +203,7 @@ function Form({ solvers, picked, from }: { solvers: SolverInfo[]; picked?: Solve
     <form onSubmit={submit} className="mt-8 rounded-[10px] border-2 border-ink bg-surface shadow-lift">
       <div className="flex flex-wrap items-center gap-3 border-b-[1.5px] border-ink px-4 py-3">
         <h3 className="serif grow text-[21px]">{title(solver.name)}</h3>
+        {solver.steps.length > 0 && <Button size="sm" variant="outline" to={'/app/solve/build?flow=' + solver.name}>{solver.saved_here ? 'Change the flow' : 'Open the flow'}</Button>}
         {!!solver.example && <Button size="sm" variant="outline" disabled={!!busy} onClick={() => load('example', () => solverExample(solver.name))}>{busy === 'example' ? 'Loading' : 'Load the example'}</Button>}
       </div>
       <label className="block border-b border-line px-4 py-3">
@@ -237,37 +240,13 @@ function Form({ solvers, picked, from }: { solvers: SolverInfo[]; picked?: Solve
       {Object.keys(solver.constraints).length > 0 && (
         <fieldset className="px-4">
           <legend className="serif pt-5 text-[16px]">Limits it must keep</legend>
-          <ul className="mt-1">
-            {Object.entries(solver.constraints).map(([name, about]) => (
-              <li key={name} className="border-b border-line py-2 last:border-0">
-                <label className="flex flex-wrap items-center gap-x-4 gap-y-1">
-                  <span className="min-w-0 grow basis-60"><b className="font-semibold">{title(name)}</b> <span className="text-[12.5px] text-muted">{about.replace(/,? ?`[<>=]=`/, '')}</span></span>
-                  <span className="flex items-center gap-2"><span className="font-mono text-[12px] text-muted">{{ '>=': 'at least', '<=': 'at most', '==': 'exactly' }[sign(about)]}</span>
-                    <input value={limits[name] ?? ''} onChange={(e) => setLimits((l) => ({ ...l, [name]: e.target.value }))} pattern="\s*-?\d+(\.\d+)?\s*%?\s*" title="A number, or a percentage such as 95%" className={input + ' num w-28'} /></span>
-                </label>
-              </li>
-            ))}
-          </ul>
+          <Limits solver={solver} values={limits} onChange={setLimits} />
         </fieldset>
       )}
       <details className="px-4 pt-4">
         <summary className="cursor-pointer text-[13px] font-semibold">Settings and what it leaves out</summary>
         <ul className="mt-2 grid gap-x-8 sm:grid-cols-2">
-          {Object.entries(solver.parameters).map(([name, spec]) => {
-            const kind = spec.anyOf?.find((k) => k.type !== 'null') ?? spec;
-            const set = (v: unknown) => setParams((p) => ({ ...p, [name]: v }));
-            const value = String(params[name] ?? '');
-            return (
-              <li key={name} className="py-1.5">
-                <label className="block">
-                  <span className="text-[12.5px]"><b className="font-semibold">{title(name)}.</b> <span className="text-muted">{spec.description}</span></span>
-                  {spec.enum ? <select value={value || String(spec.default ?? '')} onChange={(e) => set(e.target.value)} className={input + ' mt-1 block w-full'}>{spec.enum.map((o) => <option key={o}>{o}</option>)}</select>
-                    : kind.type === 'integer' || kind.type === 'number' ? <input type="number" step={kind.type === 'integer' ? 1 : 'any'} value={value} placeholder={String(spec.default ?? '')} onChange={(e) => set(e.target.value === '' ? '' : +e.target.value)} className={input + ' num mt-1 block w-full'} />
-                      : <input type={kind.format === 'date' ? 'date' : 'text'} value={value} onChange={(e) => set(e.target.value)} className={input + ' mt-1 block w-full'} />}
-                </label>
-              </li>
-            );
-          })}
+          <Settings solver={solver} values={params} onChange={setParams} />
           <li className="py-1.5"><label className="block"><span className="text-[12.5px]"><b className="font-semibold">Seed.</b> <span className="text-muted">The same seed gives the same random draws</span></span><input type="number" min={0} step={1} value={seed} onChange={(e) => setSeed(Math.max(0, Math.floor(+e.target.value || 0)))} className={input + ' num mt-1 block w-full'} /></label></li>
         </ul>
         <ul className="mt-2 list-disc space-y-0.5 pl-5 text-[12.5px] text-ink-2">{solver.limitations.map((l) => <li key={l}>{l}</li>)}</ul>
@@ -375,20 +354,20 @@ function Checks({ checks }: { checks: SolveCheck[] }) {
   );
 }
 
-function Compare({ run }: { run: FullSolve }) {
+function Compare({ run, demo }: { run: FullSolve; demo: boolean }) {
   const result = run.result!;
   const { org } = useOrg();
   const [other, setOther] = useState<FullSolve | null>(null);
   const [error, setError] = useState('');
   const others = useRemote(() => (org === 'demo' ? Promise.resolve([]) : listSolves().then((s) => s.filter((x) => x.solver === run.solver && x.id !== run.id && !['running', 'failed', 'cancelled'].includes(x.status)))), 0, run.id);
   const columns: [string, string, Metrics][] = [
-    ...(result.baseline.name ? [['Usual way', String(result.baseline.name), result.baseline] as [string, string, Metrics]] : []),
+    ...(Object.keys(result.baseline).length > 1 ? [['Usual way', String(result.baseline.name), result.baseline] as [string, string, Metrics]] : []),
     ['This answer', String(result.metrics.candidate ?? ''), result.metrics],
     ...result.alternatives.map((a): [string, string, Metrics] => [title(a.name), a.checks.some((c) => c.required && !c.passed) ? 'did not pass its checks' : 'another option', a.metrics]),
     ...(other?.result ? [['Other solve', other.result.record.problem.constraints.join(', ') || ago(other.created_at), other.result.metrics] as [string, string, Metrics]] : []),
   ];
   const rows = Object.keys(result.metrics).filter((k) => k !== 'candidate' && k !== 'time_limited');
-  if (!rows.length) return null;
+  if (!rows.length || (demo && columns.length === 1)) return null;
   return (
     <section>
       <div className="flex flex-wrap items-end justify-between gap-2 border-b-[1.5px] border-ink pb-1.5">
@@ -466,7 +445,7 @@ function Finished({ run, demo = false }: { run: FullSolve; demo?: boolean }) {
             <p className="max-w-[75ch] text-[15px]">{result.summary}</p>
             {result.questions.length > 0 && <ul className="space-y-2">{result.questions.map((q) => <li key={q} className="border-l-4 border-brand pl-3 text-[14px]">{q}</li>)}</ul>}
             <SolutionView solver={run.solver} solution={result.solution} />
-            <Compare run={run} />
+            <Compare run={run} demo={demo} />
             {says.length > 0 && (
               <section>
                 <h3 className={heading}>What it says, and how sure it is</h3>
@@ -499,8 +478,8 @@ function Finished({ run, demo = false }: { run: FullSolve; demo?: boolean }) {
                   ['Time', `${result.record.seconds.toFixed(1)} s`],
                   ['AI tokens', String(result.record.model_tokens)],
                   ['Versions', [`solver ${result.record.solver_version}`, `mycel ${result.record.mycel_version}`, `Python ${result.record.python}`, ...Object.entries(result.record.libraries).map(([k, v]) => `${k} ${v}`)].join(', ')],
-                ]).map(([k, v]) => <div key={k} className="grid grid-cols-[5rem_1fr] gap-2"><dt className="text-muted">{k}</dt><dd>{v}</dd></div>)}
-                {[...Object.entries(result.record.inputs).map(([role, i]) => [title(role), i.sha256]), ['Answer', result.record.solution_sha256]].map(([k, sum]) => <div key={k} className="grid grid-cols-[5rem_1fr] gap-2"><dt className="text-muted">{k}</dt><dd className="truncate font-mono text-[11px]" title={`SHA-256 ${sum}`}>{sum.slice(0, 24)}</dd></div>)}
+                ]).map(([k, v]) => <div key={k} className="grid grid-cols-[6.5rem_1fr] gap-2"><dt className="text-muted">{k}</dt><dd>{v}</dd></div>)}
+                {[...Object.entries(result.record.inputs).map(([role, i]) => [title(role), i.sha256]), ['Answer', result.record.solution_sha256]].map(([k, sum]) => <div key={k} className="grid grid-cols-[6.5rem_1fr] gap-2"><dt className="text-muted">{k}</dt><dd className="truncate font-mono text-[11px]" title={`SHA-256 ${sum}`}>{sum.slice(0, 24)}</dd></div>)}
               </dl>
             </section>
           </aside>

@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 from . import __version__, compute
-from .core import NeedsInput, Problem, Result, Solver, catalogue, classify, listing, replay, reverify, solver_folders, read_manifest
+from .core import BUILTIN, NeedsInput, Problem, Result, Solver, catalogue, classify, listing, replay, reverify, read_manifest
 from .skills import skills
 
 MARKS = {True: "pass", False: "FAIL", None: "not run"}
@@ -89,7 +89,7 @@ def _again(run):
 
 
 def _install(args) -> int:
-    from .registry import install
+    from .registry import install, standing
 
     def agree(manifest, origin, files) -> bool:
         print(f"{manifest.name} {manifest.version} ({manifest.license}) from {origin['source']}, commit {origin['commit'][:12]}\n  {manifest.summary}")
@@ -97,12 +97,44 @@ def _install(args) -> int:
         missing = [e for e in manifest.compute if not compute.available(e)]
         if missing:
             print(f"  it also needs {', '.join(missing)}, which is not installed")
-        print("  Its code runs with your permissions when you use it from this command. Nobody has reviewed it for you.")
+        found, same = standing(manifest.name, origin["sha256"])
+        if same:
+            print(f"  {found.reviewer} read this version on {found.reviewed_on}: {found.notes}")
+        elif found:
+            print(f"  Nobody has reviewed this version. {found.reviewer} read version {found.version}, which `mycel install {found.name}` gets you.")
+        else:
+            print("  Nobody has reviewed it for you.")
+        print("  Its code runs with your permissions when you use it from this command.")
         return args.yes or input("Install it? [y/N] ").strip().lower() == "y"
 
     done = install(args.source, agree)
     print(f"Installed {done[0].name} {done[0].version}" if done else "Nothing was installed.")
     return 0 if done else 1
+
+
+def _review(args) -> int:
+    from .registry import review
+
+    entry, places = review(args.source, Path(args.to))
+    print(f"{entry['name']} {entry['version']} is in {args.to}. None of its code has run.\n")
+    print("Look at these first, and then read the rest:\n" + "\n".join(f"  {p}" for p in places) if places else "Nothing in it stands out. Read all of it still.")
+    print(f"\nIf you would trust it, add this to python/src/mycel/reviewed.json with your part filled in:\n{json.dumps(entry, indent=2)}")
+    return 0
+
+
+def _flow(args) -> int:
+    import yaml
+
+    from .flow import save
+
+    try:
+        raw = yaml.safe_load(Path(args.definition).read_text("utf-8"))
+    except yaml.YAMLError as e:
+        raise ValueError(f"{args.definition} is not valid YAML or JSON: {e}") from e
+    if not isinstance(raw, dict):
+        raise ValueError(f"{args.definition} does not describe a flow")
+    print(f"Saved to {save(raw, Path(args.to))}. Name {Path(args.to).resolve()} in MYCEL_SOLVERS to use it by name.")
+    return 0
 
 
 def _uninstall(args) -> int:
@@ -128,6 +160,12 @@ def _list(args) -> int:
     else:
         for m in found:
             print(f"{m.name} {m.version}\n  {m.summary}")
+        from .registry import reviews
+
+        have = {m.name for m in catalogue()}
+        for r in reviews():
+            if r.name not in have and needle in f"{r.name} {r.notes}".lower():
+                print(f"{r.name} {r.version}, not installed. {r.reviewer} reviewed it on {r.reviewed_on}\n  {r.notes}")
     return 0 if found else 1
 
 
@@ -141,6 +179,10 @@ def _inspect(args) -> int:
     for role, spec in m.datasets.items():
         print(f"  {role}{'' if spec.required else ' (optional)'}: {spec.description}")
         print(f"    columns: {', '.join(spec.columns)}" + (f"; optional: {', '.join(spec.optional_columns)}" if spec.optional_columns else ""))
+    if m.outputs:
+        print("\nTables it makes")
+        for name, table in m.outputs.items():
+            print(f"  {name}: {table.description}")
     print("\nConstraints")
     for name, about in m.constraints.items():
         print(f"  {name}: {about}")
@@ -190,8 +232,14 @@ def main(argv: list[str] | None = None) -> int:
     p = command("install", _install, "Install a solver from GitHub.")
     p.add_argument("source", help="github:owner/repository, then /folder and @version if needed")
     p.add_argument("--yes", action="store_true", help="do not ask first")
+    p = command("review", _review, "Download a solver to read it, and get the entry for the list of reviewed solvers.")
+    p.add_argument("source", help="github:owner/repository, then /folder and @version if needed")
+    p.add_argument("--to", required=True, help="a new folder to put it in")
     p = command("uninstall", _uninstall, "Remove an installed solver.")
     p.add_argument("name")
+    p = command("flow", _flow, "Make a solver out of other solvers, from a file that lists the steps.")
+    p.add_argument("definition")
+    p.add_argument("--to", default=".", help="the folder to put it in")
     p = command("inspect", _inspect, "Show what a solver takes, does and cannot do.")
     p.add_argument("solver")
     p.add_argument("--json", action="store_true")
@@ -216,7 +264,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("run_folder")
     p.add_argument("--json", action="store_true")
     p = command("benchmark", _benchmark, "Run a solver's benchmark.")
-    p.add_argument("solver", choices=[read_manifest(f).name for f in solver_folders() if (f / "bench.py").is_file()])
+    p.add_argument("solver", choices=[read_manifest(f).name for f in sorted(BUILTIN.iterdir()) if (f / "bench.py").is_file()])
     p.add_argument("--quick", action="store_true", help="a smaller run")
     p.add_argument("--out", help="write the results to this JSON file")
 

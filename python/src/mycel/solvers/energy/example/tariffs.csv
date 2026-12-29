@@ -1,0 +1,6 @@
+tariff,price,from,to,days,standing_per_day
+Present flat rate,0.284,,,,0.55
+Day and night,0.301,07:00,23:00,all,0.62
+Day and night,0.169,23:00,07:00,all,0.62
+Weekend saver,0.309,,,weekdays,0.48
+Weekend saver,0.171,,,weekends,0.48

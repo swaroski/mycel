@@ -1,5 +1,5 @@
 name: document-audit
-version: 1.1.0
+version: 1.2.0
 mycel: ">=0.1.0"
 summary: Matches invoices to payments, contracts, receipts and the documents behind them, and reports duplicates, missing or wrong payments, overcharges and arithmetic errors with the exact file, line and value behind each one.
 entry: solver:DocumentAudit
@@ -32,8 +32,15 @@ datasets:
   documents:
     required: false
     folder: true
-    description: A folder with the invoices themselves, as .txt or .pdf with text in them.
+    description: A folder with the invoices themselves, as text, PDF files or scans (.png, .jpg, .tif). Scans need the tesseract program on the machine.
 constraints: {}
+outputs:
+  findings:
+    description: What deserves a look, with its amount.
+    columns: [type, subject, amount, confidence, text]
+  invoices:
+    description: Every invoice with what is paid and what is open.
+    columns: [invoice_id, paid, open]
 compute: []
 skills: [tables.read, documents.text, documents.invoice]
 verification:
@@ -46,7 +53,7 @@ resources: { memory_mb: 512, seconds: 30 }
 permissions: { network: false, write_files: false }
 agent_brief: Prepare invoices and payments as CSV files with ISO dates and leave amounts exactly as printed. Quote the evidence for each finding. An uncertain finding is a question for a person, never an accusation.
 limitations:
-  - Scanned documents need text recognition first; none is built in.
+  - Text read from a scan can be wrong, above all from poor copies, so every finding that rests on one is left for a person.
   - Document reading handles labelled fields and simple item tables, not every layout.
   - Amounts in different currencies are reported, never converted.
   - Credit notes are not matched to the invoices they correct.

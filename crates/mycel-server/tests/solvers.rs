@@ -128,7 +128,7 @@ async fn a_person_solves_over_rest_and_another_agent_over_mcp() {
     let http = reqwest::Client::new();
 
     let known: Value = http.get(format!("{base}/api/solvers")).send().await.unwrap().json().await.unwrap();
-    assert_eq!((known["installed"].as_bool(), known["solvers"].as_array().unwrap().len()), (Some(true), 4));
+    assert_eq!((known["installed"].as_bool(), known["solvers"].as_array().unwrap().len()), (Some(true), 12));
 
     let encode = |text: &str| base64::engine::general_purpose::STANDARD.encode(text);
     let post = |body: Value| http.post(format!("{base}/api/solves")).json(&body).send();
@@ -163,7 +163,7 @@ async fn a_person_solves_over_rest_and_another_agent_over_mcp() {
         assert_eq!(reply["result"]["isError"], false, "{reply}");
         serde_json::from_str(reply["result"]["content"][0]["text"].as_str().unwrap()).unwrap()
     };
-    assert_eq!(rpc("mycel_list_solvers", json!({})).await.as_array().unwrap().len(), 4);
+    assert_eq!(rpc("mycel_list_solvers", json!({})).await.as_array().unwrap().len(), 12);
     let asked = rpc("mycel_solve", json!({ "solver": "document-audit", "files": { "i.csv": INVOICES, "p.csv": PAYMENTS }, "datasets": { "invoices": "i.csv", "payments": "p.csv" }, "constraints": ["colour >= 3"] })).await;
     let id = asked["id"].as_str().unwrap().to_string();
     finished(&state, &id).await;
@@ -250,4 +250,113 @@ async fn a_python_without_the_solvers_is_an_error_when_it_was_chosen() {
     let settings = Settings { solvers: SolverPython::Use("/bin/false".into()), ..Default::default() };
     let refused = build_with(open_db(":memory:").unwrap(), Arc::new(OneCall("")), settings).await.err().unwrap().to_string();
     assert!(refused.contains("MYCEL_PYTHON=/bin/false"), "{refused}");
+}
+
+#[tokio::test]
+#[ignore = "needs MYCEL_TEST_PYTHON"]
+async fn an_agent_with_its_own_machine_solves_there() {
+    use mycel_core::{AgentId, ResourcePattern};
+    use mycel_server::authz::{Authority, Gate, WARRANT};
+    use mycel_server::runner::{self, Runners};
+    use mycel_server::solvers::Solvers;
+    use mycel_server::tool::{QUOTA_BYTES, Sandbox, Shell};
+
+    const TOKEN: &str = "0123456789abcdef0123456789abcdef";
+    let python = std::env::var("MYCEL_TEST_PYTHON").unwrap();
+    let tmp = std::env::temp_dir().join(format!("mycel-test-{}", uuid::Uuid::now_v7()));
+    let sandbox = Sandbox::detect().await;
+    let shell = |root: &str, runners| Arc::new(Shell { root: tmp.join(root), sandbox: sandbox.clone(), quota_bytes: QUOTA_BYTES, runners });
+    let solvers = async |root: &str| Solvers::detect(Some(&python), sandbox.clone(), tmp.join(root)).await.unwrap().unwrap();
+
+    let caps = runner::capabilities();
+    let agent = |name: &str| AgentId::parse(&format!("spiffe://mycel.workspace/agents/{name}")).unwrap();
+    let res = |v: &[&str]| v.iter().map(|s| ResourcePattern::parse(s).unwrap()).collect::<Vec<_>>();
+    let authority = Authority::new("mycel.workspace", &caps, mycel_grant::KeyPair::generate()).unwrap();
+    let root = authority.root(agent("coordinator-1"), caps.clone(), res(&["sandbox://*", "solver://*"]), "ws-1").unwrap();
+    let full = authority.delegate(&root, agent("worker-1"), caps.clone(), res(&["sandbox://worker-1/*", "solver://worker-1/*"])).unwrap();
+    let terminal = authority.delegate(&root, agent("worker-1"), caps.clone(), res(&["sandbox://worker-1/*"])).unwrap();
+
+    let gate = || Gate::new("mycel.workspace", &authority.public_key(), &caps, 30).unwrap();
+    let serve = async |app| {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base = format!("http://{}", listener.local_addr().unwrap());
+        tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+        base
+    };
+    let there = Arc::into_inner(shell("machine", Runners::default())).unwrap();
+    let machine = serve(runner::router(there, None, Some(solvers("machine").await), TOKEN.into(), gate())).await;
+    let here = shell("server", Runners::parse(&format!("worker-1={machine}"), TOKEN).unwrap());
+    let tool = Solve { solvers: Arc::new(solvers("server").await), shell: here.clone() };
+
+    for (name, text) in [("invoices.csv", INVOICES), ("payments.csv", PAYMENTS)] {
+        WARRANT.scope(full.clone(), here.put("worker-1", name, text.into())).await.unwrap();
+    }
+    let call = "document-audit | {\"datasets\": {\"invoices\": \"attachments/invoices.csv\", \"payments\": \"attachments/payments.csv\"}}";
+    let output: Value = serde_json::from_str(&WARRANT.scope(full.clone(), tool.call("worker-1", call)).await.unwrap()).unwrap();
+    assert_eq!(output["status"], "solved", "{output}");
+    // The run is on that machine, and nothing of it is on the server.
+    let kept = output["full_result"].as_str().unwrap();
+    assert!(tmp.join("machine/worker-1").join(kept).is_file() && !tmp.join("server/worker-1").exists());
+
+    // A grant for the terminal does not cover the solvers, and no grant covers nothing.
+    assert!(WARRANT.scope(terminal, tool.call("worker-1", call)).await.unwrap_err().to_string().contains("403"));
+    assert!(tool.call("worker-1", call).await.unwrap_err().to_string().contains("carries the agent's grant"));
+    // A machine without solvers says so.
+    let bare = Arc::into_inner(shell("bare", Runners::default())).unwrap();
+    let bare = serve(runner::router(bare, None, None, TOKEN.into(), gate())).await;
+    let tool = Solve { solvers: tool.solvers.clone(), shell: shell("server", Runners::parse(&format!("worker-1={bare}"), TOKEN).unwrap()) };
+    assert!(WARRANT.scope(full, tool.call("worker-1", call)).await.unwrap_err().to_string().contains("no solvers"));
+    std::fs::remove_dir_all(&tmp).unwrap();
+}
+
+#[tokio::test]
+#[ignore = "needs MYCEL_TEST_PYTHON"]
+async fn a_flow_can_be_saved_solved_changed_and_removed() {
+    let state = server("").await;
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let base = format!("http://{}", listener.local_addr().unwrap());
+    let app = routes::router(state.clone());
+    tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+    let http = reqwest::Client::new();
+    let save = async |name: &str, body: &Value| {
+        let answer = http.put(format!("{base}/api/flows/{name}")).json(body).send().await.unwrap();
+        (answer.status().as_u16(), answer.text().await.unwrap())
+    };
+    let flow = |summary: &str| {
+        json!({ "name": "tidy-audit", "summary": summary, "steps": [
+            { "name": "tidy", "solver": "data-quality", "datasets": { "table": "payments" } },
+            { "name": "audit", "solver": "document-audit", "datasets": { "invoices": "invoices", "payments": "tidy.cleaned" } }
+        ] })
+    };
+    assert_eq!(save("tidy-audit", &flow("Cleans payments, then audits them.")).await, (204, String::new()));
+    let listed = |state: &AppState| state.solvers.as_ref().unwrap().list().into_iter().find(|s| s["name"] == "tidy-audit");
+    let found = listed(&state).unwrap();
+    assert_eq!((found["saved_here"].as_bool(), found["missing"].is_null()), (Some(true), true), "{found}");
+    assert_eq!(found["datasets"].as_object().unwrap().keys().collect::<Vec<_>>(), ["invoices", "payments"]);
+
+    let files = [("i.csv", INVOICES), ("p.csv", PAYMENTS)].map(|(name, text)| (name.to_string(), text.as_bytes().to_vec())).to_vec();
+    let problem = json!({ "objective": "March", "datasets": { "invoices": "i.csv", "payments": "p.csv" } });
+    let id = solvers::start(&state, Request { solver: "tidy-audit".into(), problem, files }).await.unwrap();
+    let done = finished(&state, &id).await;
+    assert_eq!(done["status"], "solved", "{done}");
+    let steps = done["result"]["solution"]["steps"].as_array().unwrap();
+    assert_eq!(steps.iter().map(|s| s["name"].as_str().unwrap()).collect::<Vec<_>>(), ["tidy", "audit"]);
+    let checks: Value = http.post(format!("{base}/api/solves/{id}/verify")).send().await.unwrap().json().await.unwrap();
+    assert!(checks.as_array().unwrap().iter().all(|c| c["passed"] == true || c["required"] == false), "{checks}");
+
+    // Saved again under its name it changes. A flow that could not run, and one with a name that is taken or that leaves the folder, change nothing.
+    assert_eq!(save("tidy-audit", &flow("Second version.")).await.0, 204);
+    let mut broken = flow("Third version.");
+    broken["steps"][1]["datasets"]["payments"] = "tidy.nothing".into();
+    let (status, why) = save("tidy-audit", &broken).await;
+    assert!(status == 400 && why.contains("no step before it makes") && !why.contains("the solver stopped"), "{why}");
+    let mut taken = flow("x");
+    taken["name"] = "site-planner".into();
+    assert!(save("site-planner", &taken).await.1.contains("another solver"));
+    assert_eq!((save("other-name", &flow("x")).await.0, save("..%2Fx", &flow("x")).await.0), (400, 400));
+    assert_eq!(listed(&state).unwrap()["summary"], "Second version.");
+
+    let remove = async |name: &str| http.delete(format!("{base}/api/flows/{name}")).send().await.unwrap().status().as_u16();
+    assert_eq!((remove("site-planner").await, remove("tidy-audit").await, remove("tidy-audit").await), (400, 204, 400));
+    assert!(listed(&state).is_none() && state.solvers.as_ref().unwrap().list().len() == 12);
 }

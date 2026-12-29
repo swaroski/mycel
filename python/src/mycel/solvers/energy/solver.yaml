@@ -1,0 +1,45 @@
+name: energy-saver
+version: 1.0.0
+mycel: ">=0.1.0"
+summary: Learns what a building normally uses from its meter readings, prices the unusual hours, compares tariffs and picks the savings measures that are worth their cost within a budget.
+entry: solver:EnergySaver
+problem_types: [energy_efficiency, energy_audit, tariff_choice]
+keywords: [energy, electricity, meter, kwh, tariff, consumption, heating, cooling, savings, efficiency, building, carbon, emissions]
+objective: Lower a building's yearly energy cost
+datasets:
+  readings:
+    description: One row per meter reading, an hour or less apart, in local time. `kwh` is what was used since the reading before. An outdoor `temperature` in °C sharpens the picture.
+    columns: [timestamp, kwh]
+    optional_columns: [temperature]
+  tariffs:
+    description: Offers to compare, the present one first. A tariff with several prices has a row for each, with its hours and days (all, weekdays or weekends).
+    columns: [tariff, price]
+    optional_columns: [from, to, days, standing_per_day]
+  measures:
+    required: false
+    description: Things that could be done, the share of the use they save in the hours they work, what they cost and how many years they last.
+    columns: [measure, saves_percent, cost, years]
+    optional_columns: [from, to, days]
+constraints:
+  budget: The most the measures may cost together, `<=`.
+  payback_years: The longest any measure may take to earn back its cost, `<=`.
+outputs:
+  unusual:
+    description: Stretches of unusual use.
+    columns: [from, to, kwh, normally, extra_cost]
+compute: []
+skills: [tables.read]
+verification:
+  - The bill under every tariff added up again, reading by reading, in exact decimals
+  - The saving of the chosen measures recomputed for every reading, with those that overlap acting on what the others leave
+  - Every single measure added, dropped or swapped, to see that none of it does better
+  - Every unusual stretch compared with the same hours of other weeks
+metrics: [yearly_cost, yearly_saving, yearly_kwh, upfront_cost, unusual_kwh, always_on_share]
+resources: { memory_mb: 1024, seconds: 60 }
+permissions: { network: false, write_files: false }
+agent_brief: Write the meter readings as they are, in local time, and tariffs as separate rows for each price. Savings percentages are assumptions, so ask where they come from and repeat that in the answer. Never invent a tariff or a measure.
+limitations:
+  - The savings of a measure are the ones you give. It prices them and does not judge whether they are realistic.
+  - One meter at a time. Peak-power charges, feed-in, batteries and gas are not modeled.
+  - A stretch counts as unusual against the weeks around it, so waste that goes on for weeks starts to look normal. The always-on share shows that kind.
+  - Less than a year of readings is scaled up to a year, which misses the other seasons.

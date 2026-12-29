@@ -1,0 +1,241 @@
+order,date,store,city,region,postcode,sku,product,category,quantity,price
+1001,2025-02-17,S04,Exeter,South West,EX1 1GF,FAN-12,Desk fan,Climate,6,29.90
+1002,2025-03-20,S02,York,North,YO1 7HH,FAN-12,Desk fan,Climate,6,29.90
+1003,2025-01-03,S01,Leeds,North,LS1 4AP,BLB-60,Light bulb,Lighting,2,3.80
+1004,2025-03-24,S05,Norwich,East,NR2 1TF,BLB-60,Light bulb,Lighting,6,3.80
+1005,2025-01-02,S05,Norwich,East,NR2 1TF,KET-20,Kettle,Kitchen,1,34.50
+1006,2025-02-11,S02,York,North,YO1 7HH,FAN-12,Desk fan,Climate,1,29.90
+1007,2025-03-10,S05,Norwich,East,NR2 1TF,TOA-11,Toaster,Kitchen,2,27.00
+1008,2025-02-21,S01,Leeds,North,LS1 4AP,HTR-05,Fan heater,Climate,1,52.00
+1009,2025-03-09,S04,Exeter,South West,EX1 1GF,FAN-12,Desk fan,Climate,1,29.90
+1010,2025-01-03,S02,York,North,YO1 7HH,FAN-12,Desk fan,Climate,2,29.90
+1011,2025-02-03,S04,Exeter,South West,EX1 1GF,KET-20,Kettle,Kitchen,2,34.50
+1012,2025-01-02,S06,Cambridge,East,CB2 3PP,KET-20,Kettle,Kitchen,2,34.50
+1013,2025-02-03,S04,Exeter,South West,EX1 1GF,HTR-05,Fan heater,Climate,4,52.00
+1014,2025-01-10,S06,Cambridge,East,CB2 3PP,LMP-07,Desk lamp,Lighting,3,41.25
+1015,2025-01-08,S01,Leeds,North,LS1 4AP,BLB-60,Light bulb,Lighting,1,3.80
+1016,2025-02-06,S01,Leeds,North,LS1 4AP,KET-20,Kettle,Kitchen,6,34.50
+1017,2025-03-25,S04,Exeter,South West,EX1 1GF,FAN-12,Desk fan,Climate,2,29.90
+1018,2025-01-13,S04,Exeter,South West,EX1 1GF,HTR-05,Fan heater,Climate,4,52.00
+1019,2025-03-10,S02,York,North,YO1 7HH,KET-20,Kettle,Kitchen,2,34.50
+1020,2025-03-21,S02,York,North,YO1 7HH,TOA-11,Toaster,Kitchen,4,27.00
+1021,2025-02-09,S01,Leeds,North,LS1 4AP,TOA-11,Toaster,Kitchen,2,27.00
+1022,2025-02-03,S05,Norwich,East,NR2 1TF,LMP-07,Desk lamp,Lighting,2,41.25
+1023,2025-01-20,S01,Leeds,North,LS1 4AP,TOA-11,Toaster,Kitchen,2,27.00
+1024,2025-01-19,S03,Bristol,South West,BS1 5TR,FAN-12,Desk fan,Climate,6,29.90
+1025,2025-01-21,S05,Norwich,East,NR2 1TF,TOA-11,Toaster,Kitchen,4,27.00
+1026,2025-03-07,S03,Bristol,South West,BS1 5TR,TOA-11,Toaster,Kitchen,2,27.00
+1027,2025-03-13,S06,Cambridge,East,CB2 3PP,HTR-05,Fan heater,Climate,2,52.00
+1028,2025-01-04,S05,Norwich,East,NR2 1TF,KET-20,Kettle,Kitchen,4,34.50
+1029,2025-01-24,S01,Leeds,North,LS1 4AP,FAN-12,Desk fan,Climate,2,29.90
+1030,2025-02-17,S03,Bristol,South West,BS1 5TR,BLB-60,Light bulb,Lighting,6,3.80
+1031,2025-01-16,S06,Cambridge,East,CB2 3PP,KET-20,Kettle,Kitchen,1,34.50
+1032,2025-03-01,S03,Bristol,South West,BS1 5TR,TOA-11,Toaster,Kitchen,2,27.00
+1033,2025-01-02,S03,Bristol,South West,BS1 5TR,BLB-60,Light bulb,Lighting,6,3.80
+1034,2025-03-19,S02,York,North,YO1 7HH,LMP-07,Desk lamp,Lighting,3,41.25
+1035,2025-02-11,S01,Leeds,North,LS1 4AP,LMP-07,Desk lamp,Lighting,1,41.25
+1036,2025-02-12,S05,Norwich,East,NR2 1TF,KET-20,Kettle,Kitchen,1,34.50
+1037,2025-02-03,S01,Leeds,North,LS1 4AP,KET-20,Kettle,Kitchen,1,34.50
+1038,2025-01-15,S03,Bristol,South West,BS1 5TR,TOA-11,Toaster,Kitchen,1,27.00
+1039,2025-02-12,S06,Cambridge,East,CB2 3PP,KET-20,Kettle,Kitchen,1,34.50
+1040,2025-02-26,S06,Cambridge,East,CB2 3PP,BLB-60,Light bulb,Lighting,1,3.80
+1041,2025-03-22,S04,Exeter,South West,EX1 1GF,FAN-12,Desk fan,Climate,1,29.90
+1042,2025-03-03,S04,Exeter,South West,EX1 1GF,FAN-12,Desk fan,Climate,1,29.90
+1043,2025-02-14,S01,Leeds,North,LS1 4AP,HTR-05,Fan heater,Climate,1,52.00
+1044,2025-02-15,S04,Exeter,South West,EX1 1GF,HTR-05,Fan heater,Climate,6,52.00
+1045,2025-02-20,S05,Norwich,East,NR2 1TF,FAN-12,Desk fan,Climate,1,29.90
+1046,2025-03-04,S04,Exeter,South West,EX1 1GF,KET-20,Kettle,Kitchen,2,34.50
+1047,2025-02-01,S05,Norwich,East,NR2 1TF,HTR-05,Fan heater,Climate,6,52.00
+1048,2025-03-06,S03,Bristol,South West,BS1 5TR,TOA-11,Toaster,Kitchen,2,27.00
+1049,2025-01-11,S06,Cambridge,East,CB2 3PP,BLB-60,Light bulb,Lighting,6,3.80
+1050,2025-03-14,S06,Cambridge,East,CB2 3PP,LMP-07,Desk lamp,Lighting,2,41.25
+1051,2025-03-11,S02,York,North,YO1 7HH,BLB-60,Light bulb,Lighting,2,3.80
+1052,2025-02-27,S02,York,North,YO1 7HH,TOA-11,Toaster,Kitchen,6,27.00
+1053,2025-01-04,S06,Cambridge,East,CB2 3PP,KET-20,Kettle,Kitchen,2,34.50
+1054,2025-02-13,S04,Exeter,South West,EX1 1GF,LMP-07,Desk lamp,Lighting,2,41.25
+1055,2025-02-03,S06,Cambridge,East,CB2 3PP,LMP-07,Desk lamp,Lighting,6,41.25
+1056,2025-03-23,S03,Bristol,South West,BS1 5TR,FAN-12,Desk fan,Climate,1,29.90
+1057,2025-03-26,S05,Norwich,East,NR2 1TF,LMP-07,Desk lamp,Lighting,2,41.25
+1058,2025-02-07,S06,Cambridge,East,CB2 3PP,TOA-11,Toaster,Kitchen,4,27.00
+1059,2025-01-21,S03,Bristol,South West,BS1 5TR,TOA-11,Toaster,Kitchen,1,27.00
+1060,2025-01-22,S04,Exeter,South West,EX1 1GF,KET-20,Kettle,Kitchen,3,34.50
+1061,2025-01-23,S02,York,North,YO1 7HH,BLB-60,Light bulb,Lighting,2,3.80
+1062,2025-01-08,S04,Exeter,South West,EX1 1GF,FAN-12,Desk fan,Climate,1,29.90
+1063,2025-02-28,S03,Bristol,South West,BS1 5TR,FAN-12,Desk fan,Climate,1,29.90
+1064,2025-01-15,S01,Leeds,North,LS1 4AP,BLB-60,Light bulb,Lighting,4,3.80
+1065,2025-02-18,S02,York,North,YO1 7HH,HTR-05,Fan heater,Climate,1,52.00
+1066,2025-01-24,S04,Exeter,South West,EX1 1GF,LMP-07,Desk lamp,Lighting,2,41.25
+1067,2025-01-10,S02,York,North,YO1 7HH,TOA-11,Toaster,Kitchen,4,27.00
+1068,2025-02-17,S03,Bristol,South West,BS1 5TR,HTR-05,Fan heater,Climate,1,52.00
+1069,2025-03-14,S01,Leeds,North,LS1 4AP,BLB-60,Light bulb,Lighting,3,3.80
+1070,2025-01-14,S04,Exeter,South West,EX1 1GF,KET-20,Kettle,Kitchen,2,34.50
+1071,2025-03-26,S02,York,North,YO1 7HH,FAN-12,Desk fan,Climate,3,29.90
+1072,2025-02-19,S04,Exeter,South West,EX1 1GF,TOA-11,Toaster,Kitchen,6,27.00
+1073,2025-03-18,S02,York,North,YO1 7HH,BLB-60,Light bulb,Lighting,2,3.80
+1074,2025-02-22,S05,Norwich,East,NR2 1TF,FAN-12,Desk fan,Climate,2,29.90
+1075,2025-01-18,S05,Norwich,East,NR2 1TF,TOA-11,Toaster,Kitchen,2,27.00
+1076,2025-02-18,S05,Norwich,East,NR2 1TF,BLB-60,Light bulb,Lighting,2,3.80
+1077,2025-01-18,S05,Norwich,East,NR2 1TF,KET-20,Kettle,Kitchen,4,34.50
+1078,2025-02-03,S05,Norwich,East,NR2 1TF,BLB-60,Light bulb,Lighting,1,3.80
+1079,2025-02-26,S01,Leeds,North,LS1 4AP,FAN-12,Desk fan,Climate,6,29.90
+1080,2025-02-05,S03,Bristol,South West,BS1 5TR,TOA-11,Toaster,Kitchen,6,27.00
+1081,2025-01-07,S04,Exeter,South West,EX1 1GF,BLB-60,Light bulb,Lighting,3,3.80
+1082,2025-01-23,S05,Norwich,East,NR2 1TF,KET-20,Kettle,Kitchen,2,34.50
+1083,2025-01-01,S01,Leeds,North,LS1 4AP,TOA-11,Toaster,Kitchen,1,27.00
+1084,2025-01-20,S03,Bristol,South West,BS1 5TR,HTR-05,Fan heater,Climate,3,52.00
+1085,2025-03-20,S01,Leeds,North,LS1 4AP,BLB-60,Light bulb,Lighting,1,3.80
+1086,2025-01-13,S06,Cambridge,East,CB2 3PP,TOA-11,Toaster,Kitchen,4,27.00
+1087,2025-03-07,S05,Norwich,East,NR2 1TF,FAN-12,Desk fan,Climate,1,29.90
+1088,2025-01-24,S05,Norwich,East,NR2 1TF,TOA-11,Toaster,Kitchen,1,27.00
+1089,2025-01-07,S02,York,North,YO1 7HH,LMP-07,Desk lamp,Lighting,3,41.25
+1090,2025-01-24,S01,Leeds,North,LS1 4AP,TOA-11,Toaster,Kitchen,2,27.00
+1091,2025-02-27,S03,Bristol,South West,BS1 5TR,BLB-60,Light bulb,Lighting,1,3.80
+1092,2025-01-13,S05,Norwich,East,NR2 1TF,HTR-05,Fan heater,Climate,1,52.00
+1093,2025-02-04,S01,Leeds,North,LS1 4AP,TOA-11,Toaster,Kitchen,3,27.00
+1094,2025-01-16,S05,Norwich,East,NR2 1TF,HTR-05,Fan heater,Climate,2,52.00
+1095,2025-01-07,S01,Leeds,North,LS1 4AP,KET-20,Kettle,Kitchen,6,34.50
+1096,2025-01-10,S01,Leeds,North,LS1 4AP,TOA-11,Toaster,Kitchen,1,27.00
+1097,2025-03-15,S05,Norwich,East,NR2 1TF,KET-20,Kettle,Kitchen,1,34.50
+1098,2025-02-14,S01,Leeds,North,LS1 4AP,LMP-07,Desk lamp,Lighting,4,41.25
+1099,2025-01-21,S04,Exeter,South West,EX1 1GF,TOA-11,Toaster,Kitchen,3,27.00
+1100,2025-02-12,S02,York,North,YO1 7HH,TOA-11,Toaster,Kitchen,4,27.00
+1101,2025-01-17,S04,Exeter,South West,EX1 1GF,TOA-11,Toaster,Kitchen,1,27.00
+1102,2025-03-20,S03,Bristol,South West,BS1 5TR,KET-20,Kettle,Kitchen,4,34.50
+1103,2025-02-09,S05,Norwich,East,NR2 1TF,FAN-12,Desk fan,Climate,3,29.90
+1104,2025-02-05,S06,Cambridge,East,CB2 3PP,HTR-05,Fan heater,Climate,1,52.00
+1105,2025-02-25,S05,Norwich,East,NR2 1TF,HTR-05,Fan heater,Climate,3,52.00
+1106,2025-01-26,S04,Exeter,South West,EX1 1GF,TOA-11,Toaster,Kitchen,1,27.00
+1107,2025-01-12,S03,Bristol,South West,BS1 5TR,BLB-60,Light bulb,Lighting,1,3.80
+1108,2025-02-07,S02,York,North,YO1 7HH,LMP-07,Desk lamp,Lighting,2,41.25
+1109,2025-02-17,S05,Norwich,East,NR2 1TF,TOA-11,Toaster,Kitchen,1,27.00
+1110,2025-02-19,S06,Cambridge,East,CB2 3PP,TOA-11,Toaster,Kitchen,1,27.00
+1111,2025-03-08,S01,Leeds,North,LS1 4AP,FAN-12,Desk fan,Climate,1,29.90
+1112,2025-01-21,S04,Exeter,South West,EX1 1GF,BLB-60,Light bulb,Lighting,1,3.80
+1113,2025-02-09,S01,Leeds,North,LS1 4AP,KET-20,Kettle,Kitchen,2,34.50
+1114,2025-03-19,S05,Norwich,East,NR2 1TF,FAN-12,Desk fan,Climate,4,29.90
+1115,2025-03-20,S06,Cambridge,East,CB2 3PP,BLB-60,Light bulb,Lighting,1,3.80
+1116,2025-02-06,S04,Exeter,South West,EX1 1GF,TOA-11,Toaster,Kitchen,4,27.00
+1117,2025-02-16,S05,Norwich,East,NR2 1TF,FAN-12,Desk fan,Climate,1,29.90
+1118,2025-03-10,S03,Bristol,South West,BS1 5TR,FAN-12,Desk fan,Climate,4,29.90
+1119,2025-03-09,S05,Norwich,East,NR2 1TF,LMP-07,Desk lamp,Lighting,6,41.25
+1120,2025-01-01,S06,Cambridge,East,CB2 3PP,HTR-05,Fan heater,Climate,2,52.00
+1121,2025-02-25,S05,Norwich,East,NR2 1TF,KET-20,Kettle,Kitchen,1,34.50
+1122,2025-01-19,S01,Leeds,North,LS1 4AP,LMP-07,Desk lamp,Lighting,4,41.25
+1123,2025-03-16,S01,Leeds,North,LS1 4AP,TOA-11,Toaster,Kitchen,4,27.00
+1124,2025-03-15,S02,York,North,YO1 7HH,KET-20,Kettle,Kitchen,1,34.50
+1125,2025-01-20,S02,York,North,YO1 7HH,FAN-12,Desk fan,Climate,1,29.90
+1126,2025-01-12,S04,Exeter,South West,EX1 1GF,KET-20,Kettle,Kitchen,2,34.50
+1127,2025-01-22,S01,Leeds,North,LS1 4AP,LMP-07,Desk lamp,Lighting,6,41.25
+1128,2025-03-19,S04,Exeter,South West,EX1 1GF,FAN-12,Desk fan,Climate,2,29.90
+1129,2025-02-24,S03,Bristol,South West,BS1 5TR,HTR-05,Fan heater,Climate,1,52.00
+1130,2025-03-10,S02,York,North,YO1 7HH,BLB-60,Light bulb,Lighting,1,3.80
+1131,2025-03-09,S03,Bristol,South West,BS1 5TR,LMP-07,Desk lamp,Lighting,2,41.25
+1132,2025-03-02,S02,York,North,YO1 7HH,TOA-11,Toaster,Kitchen,2,27.00
+1133,2025-02-01,S01,Leeds,North,LS1 4AP,LMP-07,Desk lamp,Lighting,2,41.25
+1134,2025-01-25,S01,Leeds,North,LS1 4AP,TOA-11,Toaster,Kitchen,2,27.00
+1135,2025-03-12,S06,Cambridge,East,CB2 3PP,TOA-11,Toaster,Kitchen,2,27.00
+1136,2025-02-11,S04,Exeter,South West,EX1 1GF,LMP-07,Desk lamp,Lighting,2,41.25
+1137,2025-01-15,S06,Cambridge,East,CB2 3PP,TOA-11,Toaster,Kitchen,1,27.00
+1138,2025-02-26,S04,Exeter,South West,EX1 1GF,BLB-60,Light bulb,Lighting,2,3.80
+1139,2025-02-18,S03,Bristol,South West,BS1 5TR,TOA-11,Toaster,Kitchen,3,27.00
+1140,2025-03-04,S04,Exeter,South West,EX1 1GF,HTR-05,Fan heater,Climate,3,52.00
+1141,2025-02-19,S03,Bristol,South West,BS1 5TR,KET-20,Kettle,Kitchen,1,34.50
+1142,2025-01-03,S06,Cambridge,East,CB2 3PP,BLB-60,Light bulb,Lighting,2,3.80
+1143,2025-03-10,S02,York,North,YO1 7HH,HTR-05,Fan heater,Climate,1,52.00
+1144,2025-02-05,S06,Cambridge,East,CB2 3PP,HTR-05,Fan heater,Climate,3,52.00
+1145,2025-02-04,S03,Bristol,South West,BS1 5TR,HTR-05,Fan heater,Climate,3,52.00
+1146,2025-02-17,S06,Cambridge,East,CB2 3PP,BLB-60,Light bulb,Lighting,2,3.80
+1147,2025-02-24,S04,Exeter,South West,EX1 1GF,LMP-07,Desk lamp,Lighting,2,41.25
+1148,2025-01-12,S01,Leeds,North,LS1 4AP,LMP-07,Desk lamp,Lighting,3,41.25
+1149,2025-03-19,S05,Norwich,East,NR2 1TF,BLB-60,Light bulb,Lighting,2,3.80
+1150,2025-03-19,S04,Exeter,South West,EX1 1GF,FAN-12,Desk fan,Climate,1,29.90
+1151,2025-02-26,S02,York,North,YO1 7HH,KET-20,Kettle,Kitchen,6,34.50
+1152,2025-03-06,S02,York,North,YO1 7HH,FAN-12,Desk fan,Climate,1,29.90
+1153,2025-01-19,S01,Leeds,North,LS1 4AP,HTR-05,Fan heater,Climate,4,52.00
+1154,2025-01-09,S05,Norwich,East,NR2 1TF,KET-20,Kettle,Kitchen,3,34.50
+1155,2025-03-21,S03,Bristol,South West,BS1 5TR,KET-20,Kettle,Kitchen,1,34.50
+1156,2025-01-23,S01,Leeds,North,LS1 4AP,HTR-05,Fan heater,Climate,4,52.00
+1157,2025-02-13,S04,Exeter,South West,EX1 1GF,FAN-12,Desk fan,Climate,3,29.90
+1158,2025-02-16,S03,Bristol,South West,BS1 5TR,LMP-07,Desk lamp,Lighting,1,41.25
+1159,2025-02-25,S06,Cambridge,East,CB2 3PP,FAN-12,Desk fan,Climate,1,29.90
+1160,2025-02-18,S01,Leeds,North,LS1 4AP,BLB-60,Light bulb,Lighting,1,3.80
+1161,2025-01-14,S05,Norwich,East,NR2 1TF,LMP-07,Desk lamp,Lighting,1,41.25
+1162,2025-03-13,S02,York,North,YO1 7HH,TOA-11,Toaster,Kitchen,1,27.00
+1163,2025-02-17,S03,Bristol,South West,BS1 5TR,TOA-11,Toaster,Kitchen,4,27.00
+1164,2025-02-24,S03,Bristol,South West,BS1 5TR,KET-20,Kettle,Kitchen,6,34.50
+1165,2025-01-02,S03,Bristol,South West,BS1 5TR,HTR-05,Fan heater,Climate,1,52.00
+1166,2025-01-11,S01,Leeds,North,LS1 4AP,FAN-12,Desk fan,Climate,6,29.90
+1167,2025-01-19,S02,York,North,YO1 7HH,TOA-11,Toaster,Kitchen,3,27.00
+1168,2025-03-17,S05,Norwich,East,NR2 1TF,HTR-05,Fan heater,Climate,6,52.00
+1169,2025-02-06,S04,Exeter,South West,EX1 1GF,TOA-11,Toaster,Kitchen,2,27.00
+1170,2025-02-16,S06,Cambridge,East,CB2 3PP,FAN-12,Desk fan,Climate,6,29.90
+1171,2025-02-28,S03,Bristol,South West,BS1 5TR,HTR-05,Fan heater,Climate,1,52.00
+1172,2025-01-26,S04,Exeter,South West,EX1 1GF,KET-20,Kettle,Kitchen,2,34.50
+1173,2025-01-22,S05,Norwich,East,NR2 1TF,FAN-12,Desk fan,Climate,2,29.90
+1174,2025-02-26,S01,Leeds,North,LS1 4AP,BLB-60,Light bulb,Lighting,3,3.80
+1175,2025-02-06,S06,Cambridge,East,CB2 3PP,BLB-60,Light bulb,Lighting,1,3.80
+1176,2025-03-24,S02,York,North,YO1 7HH,LMP-07,Desk lamp,Lighting,1,41.25
+1177,2025-01-19,S05,Norwich,East,NR2 1TF,FAN-12,Desk fan,Climate,1,29.90
+1178,2025-01-03,S01,Leeds,North,LS1 4AP,TOA-11,Toaster,Kitchen,1,27.00
+1179,2025-02-23,S03,Bristol,South West,BS1 5TR,FAN-12,Desk fan,Climate,1,29.90
+1180,2025-01-26,S01,Leeds,North,LS1 4AP,HTR-05,Fan heater,Climate,2,52.00
+1181,2025-02-07,S04,Exeter,South West,EX1 1GF,TOA-11,Toaster,Kitchen,1,27.00
+1182,2025-01-27,S05,Norwich,East,NR2 1TF,BLB-60,Light bulb,Lighting,6,3.80
+1183,2025-01-18,S03,Bristol,South West,BS1 5TR,LMP-07,Desk lamp,Lighting,4,41.25
+1184,2025-02-03,S04,Exeter,South West,EX1 1GF,HTR-05,Fan heater,Climate,1,52.00
+1185,2025-03-15,S01,Leeds,North,LS1 4AP,HTR-05,Fan heater,Climate,4,52.00
+1186,2025-02-23,S06,Cambridge,East,CB2 3PP,BLB-60,Light bulb,Lighting,1,3.80
+1187,2025-02-25,S02,York,North,YO1 7HH,LMP-07,Desk lamp,Lighting,1,41.25
+1188,2025-02-21,S06,Cambridge,East,CB2 3PP,TOA-11,Toaster,Kitchen,1,27.00
+1189,2025-02-25,S05,Norwich,East,NR2 1TF,HTR-05,Fan heater,Climate,2,52.00
+1190,2025-02-07,S05,Norwich,East,NR2 1TF,HTR-05,Fan heater,Climate,1,52.00
+1191,2025-02-10,S04,Exeter,South West,EX1 1GF,HTR-05,Fan heater,Climate,1,52.00
+1192,2025-02-27,S05,Norwich,East,NR2 1TF,BLB-60,Light bulb,Lighting,3,3.80
+1193,2025-03-04,S01,Leeds,North,LS1 4AP,KET-20,Kettle,Kitchen,1,34.50
+1194,2025-01-07,S06,Cambridge,East,CB2 3PP,HTR-05,Fan heater,Climate,1,52.00
+1195,2025-01-08,S01,Leeds,North,LS1 4AP,BLB-60,Light bulb,Lighting,1,3.80
+1196,2025-02-25,S02,York,North,YO1 7HH,KET-20,Kettle,Kitchen,4,34.50
+1197,2025-03-07,S03,Bristol,South West,BS1 5TR,BLB-60,Light bulb,Lighting,1,3.80
+1198,2025-02-14,S06,Cambridge,East,CB2 3PP,BLB-60,Light bulb,Lighting,6,3.80
+1199,2025-01-22,S06,Cambridge,East,CB2 3PP,BLB-60,Light bulb,Lighting,3,3.80
+1200,2025-02-10,S03,Bristol,South West,BS1 5TR,LMP-07,Desk lamp,Lighting,2,41.25
+1201,2025-01-17,S01,Leeds,North,LS1 4AP,FAN-12,Desk fan,Climate,4,29.90
+1202,2025-02-25,S03,Bristol,South West,BS1 5TR,KET-20,Kettle,Kitchen,1,34.50
+1203,2025-03-17,S05,Norwich,East,NR2 1TF,TOA-11,Toaster,Kitchen,3,27.00
+1204,2025-03-23,S05,Norwich,East,NR2 1TF,HTR-05,Fan heater,Climate,2,52.00
+1205,2025-01-05,S05,Norwich,East,NR2 1TF,KET-20,Kettle,Kitchen,2,34.50
+1206,2025-03-11,S04,Exeter,South West,EX1 1GF,FAN-12,Desk fan,Climate,4,29.90
+1207,2025-02-04,S01,Leeds,North,LS1 4AP,LMP-07,Desk lamp,Lighting,2,41.25
+1208,2025-03-18,S06,Cambridge,East,CB2 3PP,TOA-11,Toaster,Kitchen,2,27.00
+1209,2025-03-27,S05,Norwich,East,NR2 1TF,LMP-07,Desk lamp,Lighting,1,41.25
+1210,2025-01-10,S05,Norwich,East,NR2 1TF,TOA-11,Toaster,Kitchen,1,27.00
+1211,2025-01-06,S02,York,North,YO1 7HH,FAN-12,Desk fan,Climate,3,29.90
+1212,2025-01-26,S04,Exeter,South West,EX1 1GF,KET-20,Kettle,Kitchen,4,34.50
+1213,2025-03-19,S03,Bristol,South West,BS1 5TR,HTR-05,Fan heater,Climate,4,52.00
+1214,2025-02-02,S02,York,North,YO1 7HH,TOA-11,Toaster,Kitchen,4,27.00
+1215,2025-03-13,S05,Norwich,East,NR2 1TF,BLB-60,Light bulb,Lighting,1,3.80
+1216,2025-02-08,S03,Bristol,South West,BS1 5TR,FAN-12,Desk fan,Climate,1,29.90
+1217,2025-03-22,S01,Leeds,North,LS1 4AP,HTR-05,Fan heater,Climate,1,52.00
+1218,2025-02-12,S04,Exeter,South West,EX1 1GF,BLB-60,Light bulb,Lighting,1,3.80
+1219,2025-02-16,S05,Norwich,East,NR2 1TF,HTR-05,Fan heater,Climate,4,52.00
+1220,2025-01-19,S06,Cambridge,East,CB2 3PP,BLB-60,Light bulb,Lighting,4,3.80
+1221,2025-02-01,S05,Norwich,East,NR2 1TF,LMP-07,Desk lamp,Lighting,4,41.25
+1222,2025-03-13,S01,Leeds,North,LS1 4AP,LMP-07,Desk lamp,Lighting,4,41.25
+1223,2025-01-04,S03,Bristol,South West,BS1 5TR,FAN-12,Desk fan,Climate,1,29.90
+1224,2025-01-16,S02,York,North,YO1 7HH,FAN-12,Desk fan,Climate,4,29.90
+1225,2025-03-13,S05,Norwich,East,NR2 1TF,TOA-11,Toaster,Kitchen,2,27.00
+1226,2025-03-14,S01,Leeds,North,LS1 4AP,HTR-05,Fan heater,Climate,3,52.00
+1227,2025-03-04,S02,York,North,YO1 7HH,HTR-05,Fan heater,Climate,4,52.00
+1228,2025-01-18,S01,Leeds,North,LS1 4AP,FAN-12,Desk fan,Climate,1,29.90
+1229,2025-03-10,S01,Leeds,North,LS1 4AP,LMP-07,Desk lamp,Lighting,2,41.25
+1230,2025-02-15,S03,Bristol,South West,BS1 5TR,TOA-11,Toaster,Kitchen,1,27.00
+1231,2025-01-10,S02,York,North,YO1 7HH,LMP-07,Desk lamp,Lighting,2,41.25
+1232,2025-02-16,S04,Exeter,South West,EX1 1GF,LMP-07,Desk lamp,Lighting,2,41.25
+1233,2025-02-28,S04,Exeter,South West,EX1 1GF,TOA-11,Toaster,Kitchen,2,27.00
+1234,2025-02-01,S02,York,North,YO1 7HH,LMP-07,Desk lamp,Lighting,3,41.25
+1235,2025-03-21,S06,Cambridge,East,CB2 3PP,HTR-05,Fan heater,Climate,2,52.00
+1236,2025-02-24,S02,York,North,YO1 7HH,KET-20,Kettle,Kitchen,1,34.50
+1237,2025-02-23,S03,Bristol,South West,BS1 5TR,BLB-60,Light bulb,Lighting,1,3.80
+1238,2025-01-28,S04,Exeter,South West,EX1 1GF,KET-20,Kettle,Kitchen,1,34.50
+1239,2025-02-06,S01,Leeds,North,LS1 4AP,HTR-05,Fan heater,Climate,2,52.00
+1240,2025-02-12,S05,Norwich,East,NR2 1TF,HTR-05,Fan heater,Climate,2,52.00

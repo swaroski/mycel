@@ -1,0 +1,39 @@
+name: data-quality
+version: 1.0.0
+mycel: ">=0.1.0"
+summary: Finds spoiled cells, gaps, duplicates and drift in a table, and proposes a repair for each with its reason. Every repair can be undone.
+entry: solver:DataQuality
+problem_types: [data_quality, data_cleaning, anomaly_detection]
+keywords: [data, quality, clean, cleaning, duplicates, missing, typo, typos, corrupted, anomaly, outlier, drift, schema, csv, table]
+objective: Find what is wrong in a table and repair what the table itself can settle
+datasets:
+  table:
+    description: Any CSV file with a header row. Every column is examined.
+    columns: []
+  earlier:
+    required: false
+    description: An earlier delivery of the same table, to see what changed in its columns.
+    columns: []
+constraints: {}
+outputs:
+  cleaned:
+    description: The table with the repairs made. It has the columns of the table that went in.
+  repairs:
+    description: Every repair, with what was there before.
+    columns: [row, column, before, after, kind, confidence, reason]
+compute: []
+skills: []
+verification:
+  - Every repair compared with the cell it changes, and undone again to get the original table back exactly
+  - The reason of every repair counted again on the repaired table by code that shares nothing with the search
+  - Every duplicate and every column change recomputed from the files
+metrics: [repairs, certain_repairs, likely_repairs, uncertain_repairs, flagged_cells, duplicate_rows, cells]
+resources: { memory_mb: 2048, seconds: 120 }
+permissions: { network: false, write_files: false }
+agent_brief: Give the CSV file as `table`. Put columns that must be unique in `key`, and ones nobody may touch in `keep`. Report certain, likely and uncertain repairs separately, and say that a repair follows from the rest of the table and was not looked up at the source.
+limitations:
+  - It knows only the table. A wrong value that agrees with everything around it stays unnoticed.
+  - A repair is what the other rows suggest. It is not a lookup of the true value.
+  - Rules between columns need repeated values, so a table where every row is unique gets fewer repairs.
+  - Dates are compared as text. It does not guess whether 3/4 is in March or April.
+  - At most 50,000 rows and 1,000,000 cells.

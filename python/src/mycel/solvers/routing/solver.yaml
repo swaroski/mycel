@@ -26,6 +26,13 @@ datasets:
     description: A public benchmark instance in VRPLIB format, used instead of the files above.
 constraints:
   max_route_minutes: The longest any vehicle may be out, from leaving the depot to coming back, `<=`.
+outputs:
+  visits:
+    description: Every stop with its vehicle and time.
+    columns: [vehicle, order, stop, demand, service_begins]
+  routes:
+    description: Every vehicle with its load, distance and cost.
+    columns: [vehicle, load, capacity, leaves, back, distance_km, cost]
 compute: [pyvrp]
 skills: [tables.read]
 verification:

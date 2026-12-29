@@ -82,12 +82,12 @@ function Roster({ solution }: { solution: Row }) {
 }
 
 /** One measure over a few settings, as labelled bars from zero. */
-function Bars({ rows, label, value }: { rows: Row[]; label: (r: Row) => string; value: string }) {
+function Bars({ rows, label, value, wide }: { rows: Row[]; label: (r: Row) => string; value: string; wide?: boolean }) {
   const top = Math.max(...rows.map((r) => Number(r[value]) || 0));
   return (
     <dl className="mt-3 space-y-1.5 text-[13px]">
       {rows.map((r) => (
-        <div key={label(r)} className="grid grid-cols-[4rem_1fr_5rem] items-center gap-3" title={`${label(r)}: ${metricText(value, r[value])}`}>
+        <div key={label(r)} className={'grid items-center gap-3 ' + (wide ? 'grid-cols-[8rem_1fr_5rem]' : 'grid-cols-[4rem_1fr_5rem]')} title={`${label(r)}: ${metricText(value, r[value])}`}>
           <dt className="num">{label(r)}</dt>
           <dd aria-hidden className="h-4 rounded-r-[4px] bg-brand" style={{ width: `${(100 * (Number(r[value]) || 0)) / (top || 1)}%` }} />
           <dd className="num text-right">{metricText(value, r[value])}</dd>
@@ -202,11 +202,363 @@ function Routes({ solution }: { solution: Row }) {
   );
 }
 
+/** The plan as bars over working days. Violet bars cannot start later unless something else moves too. */
+function Timeline({ solution }: { solution: Row }) {
+  const tasks = rowsOf(solution.tasks);
+  const last = Math.max(...tasks.map((t) => Number(t.last_day)));
+  const step = [1, 2, 5, 10, 20, 50, 100, 200, 500].find((s) => last / s <= 12) ?? 1000;
+  const marks = Array.from({ length: Math.floor(last / step) }, (_, i) => (i + 1) * step);
+  const slack = tasks.some((t) => 'can_slip_days' in t);
+  const at = (day: number) => `${(100 * day) / last}%`;
+  const when = (t: Row) => (t.starts ? `${t.starts} to ${t.ends}` : `day ${t.first_day} to ${t.last_day}`);
+  const simulated = rowsOf(solution.simulated);
+  return (
+    <>
+      <Section name="Timeline" rows={tasks}>
+        {slack && (
+          <ul className="flex flex-wrap gap-x-5 gap-y-1 py-2.5 text-[12.5px]">
+            <li className="flex items-center gap-1.5"><span aria-hidden className="h-3.5 w-6 rounded-[3px] border border-ink bg-brand" />No room to move</li>
+            <li className="flex items-center gap-1.5"><span aria-hidden className="h-3.5 w-6 rounded-[3px] border border-ink bg-pop" />Can start later</li>
+            <li className="flex items-center gap-1.5"><span aria-hidden className="h-0 w-6 border-t-2 border-dashed border-ink-2" />By this much</li>
+          </ul>
+        )}
+        <div className="relative overflow-x-auto pb-1">
+          <div className="min-w-[640px]">
+            <div className="grid grid-cols-[11rem_1fr] text-[11px] text-muted"><span>Working day</span><div aria-hidden className="relative h-5">{marks.map((m) => <span key={m} className="num absolute -translate-x-full pr-1" style={{ left: at(m) }}>{m}</span>)}</div></div>
+            <ol>
+              {tasks.map((t) => {
+                const [first, days, slip] = [Number(t.first_day) - 1, Number(t.days), Number(t.can_slip_days ?? 0)];
+                return (
+                  <li key={String(t.task)} className="grid grid-cols-[11rem_1fr] items-center border-t border-line text-[12.5px]" title={`${t.task}: ${when(t)}${slip ? `, can start ${slip} days later` : ''}`}>
+                    <span className="truncate py-1 pr-3">{String(t.task)}<span className="sr-only">, {when(t)}{slack && (slip ? `, can start ${slip} days later` : ', no room to move')}</span></span>
+                    <div aria-hidden className="relative h-6">
+                      {marks.map((m) => <span key={m} className="absolute inset-y-0 border-l border-line" style={{ left: at(m) }} />)}
+                      {slip > 0 && <span className="absolute top-1/2 border-t-2 border-dashed border-ink-2" style={{ left: at(first + days), width: at(slip) }} />}
+                      <span className={'absolute inset-y-1 rounded-[3px] border border-ink ' + (slack && !slip ? 'bg-brand' : 'bg-pop')} style={{ left: at(first), width: days ? at(days) : '3px' }} />
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
+          </div>
+        </div>
+      </Section>
+      {simulated.length > 0 && <Section name="If tasks run early or late" about="Share of simulated runs that finish by each working day."><Table rows={simulated.map((r) => ({ share_of_runs: metricText('share', r.chance), done_by_day: r.finish_days }))} /></Section>}
+      <Section name="Tasks"><Table rows={tasks} columns={['task', 'starts', 'ends', 'first_day', 'last_day', 'days', 'supplier', 'amount', 'can_slip_days'].filter((c) => tasks.some((t) => c in t && t[c] !== '') && !(c.endsWith('_day') && tasks[0].starts))} /></Section>
+    </>
+  );
+}
+
+const quoted = (v: unknown) => (v === '' ? <i className="text-muted">empty</i> : <span className="font-mono text-[12.5px] break-all">{String(v)}</span>);
+
+function Repairs({ solution }: { solution: Row }) {
+  const repairs = rowsOf(solution.repairs);
+  const [column, setColumn] = useState('');
+  const [all, setAll] = useState(false);
+  const columns = [...new Set(repairs.map((r) => String(r.column)))];
+  const wanted = repairs.filter((r) => !column || r.column === column);
+  const cleaned = rowsOf(solution.cleaned);
+  const more = [['Left for a person', 'flags'], ['Repeated rows', 'duplicates'], ['Changed since the earlier table', 'changes_since_earlier'], ['Columns', 'columns']] as const;
+  return (
+    <>
+      <Section name="Repairs" rows={repairs} about="Row numbers are the ones a spreadsheet shows. The file holds every old value, so each repair can be undone.">
+        <div className="flex flex-wrap items-center gap-3 pt-3 text-[12.5px]">
+          {columns.length > 1 && <label className="flex items-center gap-2">Column <select value={column} onChange={(e) => setColumn(e.target.value)} className="h-8 rounded-[6px] border-[1.5px] border-ink bg-surface px-2"><option value="">all of them</option>{columns.map((c) => <option key={c} value={c}>{c} ({repairs.filter((r) => r.column === c).length})</option>)}</select></label>}
+          {cleaned.length > 0 && <Button size="sm" variant="outline" onClick={() => save('repaired-table', cleaned)}><Download size={13} /> Repaired table</Button>}
+        </div>
+        {repairs.length === 0 && <p className="py-3 text-[13.5px]">Nothing needed a repair.</p>}
+        <ul>
+          {(all ? wanted : wanted.slice(0, 20)).map((r) => (
+            <li key={`${r.row}|${r.column}`} className="grid gap-x-4 border-b border-line py-2 text-[13px] last:border-0 sm:grid-cols-[9rem_1fr]">
+              <span className="text-muted"><span className="num">Row {String(r.row)}</span>, {String(r.column)}</span>
+              <div><p><del className="no-underline"><span className="sr-only">was </span>{quoted(r.before)}</del> <span aria-hidden>→</span><span className="sr-only"> becomes </span> <ins className="rounded-[3px] bg-pop px-1 font-semibold text-pop-ink no-underline">{quoted(r.after)}</ins>{r.confidence === 'uncertain' && <span className="ml-2 rounded-[4px] border border-ink bg-amber-wash px-1.5 text-[11.5px] font-medium text-amber">a person should decide</span>}</p><p className="text-[12px] text-muted">{String(r.reason)}</p></div>
+            </li>
+          ))}
+        </ul>
+        {wanted.length > 20 && <Button size="sm" variant="ghost" onClick={() => setAll(!all)}>{all ? 'Show fewer' : `Show all ${wanted.length}`}</Button>}
+      </Section>
+      {more.map(([name, key]) => rowsOf(solution[key]).length > 0 && <Section key={key} name={name} rows={rowsOf(solution[key])}><Table rows={rowsOf(solution[key])} /></Section>)}
+    </>
+  );
+}
+
+const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+function Energy({ solution }: { solution: Row }) {
+  const week = rowsOf(solution.typical_week);
+  const use = new Map(week.map((w) => [`${w.day}|${w.hour}`, Number(w.kwh)]));
+  const top = Math.max(...use.values());
+  const options = rowsOf(solution.options);
+  const unusual = rowsOf(solution.unusual);
+  return (
+    <>
+      <Section name="Tariffs" about="A year of the present use under each."><Bars wide rows={rowsOf(solution.tariffs)} label={(r) => String(r.tariff)} value="yearly_cost" /></Section>
+      {options.length > 0 && <Section name="Measures" rows={options}><Table rows={options.map((o) => ({ ...o, chosen: o.chosen ? 'yes' : '' }))} columns={['measure', 'chosen', 'cost', 'saves_alone_per_year', 'payback_years']} /></Section>}
+      <Section name="A typical week" about={`Average use for each hour. The darkest cell is ${metricText('kwh', top)} kWh.`} rows={week}>
+        <div className="relative overflow-x-auto pt-3 pb-1">
+          <table className="w-full min-w-[560px] table-fixed border-separate border-spacing-[2px] text-[11px]">
+            <thead><tr><th className="w-10"><span className="sr-only">Day</span></th>{Array.from({ length: 24 }, (_, h) => <th key={h} className="num font-medium text-muted">{h % 3 ? <span className="sr-only">{h}</span> : h}</th>)}</tr></thead>
+            <tbody>{WEEKDAYS.map((d, i) => <tr key={d}><th scope="row" className="pr-2 text-left font-medium">{d}</th>{Array.from({ length: 24 }, (_, h) => { const k = use.get(`${i}|${h}`); return <td key={h} title={k === undefined ? `${d} ${h}:00, no readings` : `${d} ${h}:00, ${metricText('kwh', k)} kWh`} className="h-6 rounded-[3px] border border-line bg-surface p-0"><span className="block h-full rounded-[2px] bg-brand" style={{ opacity: k === undefined ? 0 : Math.max(0.04, k / top) }} /><span className="sr-only">{k === undefined ? 'none' : metricText('kwh', k)}</span></td>; })}</tr>)}</tbody>
+          </table>
+        </div>
+      </Section>
+      {unusual.length > 0 && <Section name="More than normal" rows={unusual} about="The costliest first. Each may have a good reason, so ask before you act."><Table rows={unusual} /></Section>}
+    </>
+  );
+}
+
+/** One class, teacher or room at a time, as the grid that hangs on its door. */
+function Timetable({ solution }: { solution: Row }) {
+  const lessons = rowsOf(solution.lessons);
+  const by = { class: 'Class', teacher: 'Teacher', room: 'Room' } as const;
+  const names = (l: Row, k: string) => (k === 'class' ? String(l.class ?? '').split('; ') : [String(l[k])]).filter(Boolean);
+  const all = (k: string) => [...new Set(lessons.flatMap((l) => names(l, k)))].sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
+  const kinds = (Object.keys(by) as (keyof typeof by)[]).filter((k) => all(k).length > 0);
+  const [kind, setKind] = useState<keyof typeof by>(kinds[0]);
+  const [name, setName] = useState(all(kinds[0])[0]);
+  // The rows are in the order of the week, so the first of each day gives the order of the days.
+  const days = [...new Set(lessons.map((l) => String(l.day)))];
+  const periods = lessons.map((l) => Number(l.period));
+  const rows = Array.from({ length: Math.max(...periods) - Math.min(...periods) + 1 }, (_, i) => Math.min(...periods) + i);
+  const mine = lessons.filter((l) => names(l, kind).includes(name));
+  const pick = 'h-8 rounded-[6px] border-[1.5px] border-ink bg-surface px-2';
+  return (
+    <Section name="Timetable" rows={lessons} about="The file holds every lesson of the week.">
+      <div className="flex flex-wrap gap-4 py-3 text-[12.5px]">
+        <label className="flex items-center gap-2">For a <select value={kind} onChange={(e) => { const k = e.target.value as keyof typeof by; setKind(k); setName(all(k)[0]); }} className={pick}>{kinds.map((k) => <option key={k} value={k}>{by[k].toLowerCase()}</option>)}</select></label>
+        <label className="flex items-center gap-2">{by[kind]} <select value={name} onChange={(e) => setName(e.target.value)} className={pick}>{all(kind).map((n) => <option key={n}>{n}</option>)}</select></label>
+      </div>
+      <div className="relative overflow-x-auto pb-1">
+        <table className="w-full min-w-[620px] table-fixed border-separate border-spacing-[3px] text-[12.5px]">
+          <caption className="sr-only">Week of {name}</caption>
+          <thead><tr><th className="w-8"><span className="sr-only">Period</span></th>{days.map((d) => <th key={d} className="pb-1 text-left text-[12px] font-semibold">{d}</th>)}</tr></thead>
+          <tbody>
+            {rows.map((p) => (
+              <tr key={p}>
+                <th scope="row" className="num text-left font-medium text-muted">{p}</th>
+                {days.map((d) => {
+                  const l = mine.find((x) => x.day === d && Number(x.period) === p);
+                  return <td key={d} className={'h-14 rounded-[4px] border p-1.5 align-top ' + (l ? 'border-ink bg-surface' : 'border-line bg-sunk')}>{l ? <><b className="block truncate font-semibold">{String(l.subject)}</b><span className="block truncate text-[11.5px] text-muted">{[kind !== 'class' && l.class, kind !== 'teacher' && l.teacher, kind !== 'room' && l.room].filter(Boolean).join(', ')}</span></> : <span className="sr-only">free</span>}</td>;
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </Section>
+  );
+}
+
+const wash = 'rounded-[4px] border border-ink bg-amber-wash px-1.5 text-[11.5px] font-medium text-amber';
+
+function Suspects({ solution }: { solution: Row }) {
+  const suspects = rowsOf(solution.suspects);
+  const chart = solution.chart as { service: string; metric: string; points: { minute: number; value: number }[] } | null;
+  const lines = rowsOf(solution.new_lines);
+  const top = Math.max(...suspects.map((s) => Number(s.score)), 1e-9);
+  const [w, h] = [640, 190];
+  const minutes = chart?.points.map((p) => p.minute) ?? [];
+  const values = chart?.points.map((p) => p.value) ?? [];
+  const [x0, x1, y1] = [Math.min(...minutes), Math.max(...minutes), Math.max(...values, 1e-9)];
+  const x = (m: number) => 8 + ((m - x0) / (x1 - x0 || 1)) * (w - 16);
+  const y = (v: number) => h - 26 - (v / y1) * (h - 50);
+  return (
+    <>
+      <Section name="Where to look first" rows={suspects.map((s) => ({ service: s.service, score: s.score }))} about="Longer bars stand for services that changed more when the incident began.">
+        <ol className="mt-2">
+          {suspects.map((s, i) => {
+            const signals = rowsOf(s.signals).filter((m) => Number(m.times_usual) >= 1);
+            const crash = s.crash as Row | null;
+            return (
+              <li key={String(s.service)} className="border-b border-line py-2.5 last:border-0">
+                <div className="grid grid-cols-[8.5rem_1fr_3rem] items-center gap-3">
+                  <span className={i ? 'truncate' : 'serif truncate text-[18px]'}>{String(s.service)}</span>
+                  <span aria-hidden className={'h-4 rounded-r-[4px] ' + (i ? 'bg-ink/30' : 'bg-brand')} style={{ width: `${Math.max(0, 100 * Number(s.score)) / top}%` }} />
+                  <span className="num text-right">{metricText('score', s.score)}</span>
+                </div>
+                {i < 3 && (signals.length > 0 || crash) && (
+                  <ul className="mt-1 space-y-0.5 text-[12.5px] text-ink-2">
+                    {signals.map((m) => <li key={String(m.metric)}>{title(String(m.metric))} went from <span className="num">{metricText('v', m.before)}</span> to <span className="num">{metricText('v', m.after)}</span></li>)}
+                    {crash && <li><pre className="mt-1 max-h-28 overflow-auto rounded-[4px] border border-line bg-sunk p-2 font-mono text-[11.5px] whitespace-pre-wrap">{String(crash.text)}</pre>{String(crash.after)} times since the start, {String(crash.before)} before</li>}
+                  </ul>
+                )}
+              </li>
+            );
+          })}
+        </ol>
+      </Section>
+      {chart && chart.points.length > 1 && (
+        <Section name={`${title(chart.metric)} of ${chart.service}`} rows={chart.points as unknown as Row[]} about="The signal that moved most, by minutes from the start of the incident.">
+          <svg viewBox={`0 0 ${w} ${h}`} className="mt-3 w-full rounded-[8px] border-[1.5px] border-ink bg-surface" role="img" aria-label={`${title(chart.metric)} of ${chart.service} over time. It is at most ${metricText('v', y1)}. The file holds the values.`}>
+            <rect x={x(0)} y={0} width={w - x(0)} height={h} className="fill-lilac-wash" />
+            <line x1={8} x2={w - 8} y1={y(0)} y2={y(0)} className="stroke-line-2" />
+            <line x1={x(0)} x2={x(0)} y1={0} y2={h} className="stroke-ink" strokeWidth={1.5} strokeDasharray="4 3" />
+            <text x={x(0) + 6} y={14} className="fill-ink text-[11px] font-semibold">Start</text>
+            <polyline points={chart.points.map((p) => `${x(p.minute).toFixed(1)},${y(p.value).toFixed(1)}`).join(' ')} fill="none" strokeLinejoin="round" strokeWidth={2} className="stroke-brand" />
+            {chart.points.map((p) => <circle key={p.minute} cx={x(p.minute)} cy={y(p.value)} r={7} fill="transparent"><title>{`${metricText('m', p.minute)} min: ${metricText('v', p.value)}`}</title></circle>)}
+            <text x={8} y={h - 8} className="num fill-muted text-[11px]">{Math.round(x0)} min</text>
+            <text x={w - 8} y={h - 8} textAnchor="end" className="num fill-muted text-[11px]">{Math.round(x1)} min</text>
+            <text x={8} y={14} className="num fill-muted text-[11px]">{metricText('v', y1)}</text>
+          </svg>
+        </Section>
+      )}
+      {lines.length > 0 && <Section name="New in the logs" rows={lines} about="Lines that did not appear before the start. Numbers are left out as #."><ul>{lines.map((l, i) => <li key={i} className="flex gap-3 border-b border-line py-2 text-[12.5px] last:border-0"><b className="w-24 shrink-0 truncate font-semibold">{String(l.service)}</b><span className="min-w-0 grow font-mono text-[11.5px] break-words">{String(l.text).split('\n')[0]}</span><span className="num shrink-0">{String(l.count)}</span></li>)}</ul></Section>}
+    </>
+  );
+}
+
+/** Each difference with its interval, on one scale per outcome. */
+function Comparisons({ solution }: { solution: Row }) {
+  const rows = rowsOf(solution.comparisons);
+  const outcomes = [...new Set(rows.map((r) => String(r.outcome)))];
+  const pooled = solution.pooled as Row | undefined;
+  return (
+    <>
+      <Section name="Differences" rows={rows} about="The dot is the difference and the line is its interval. A line across the middle mark can be chance.">
+        {outcomes.map((o) => {
+          const mine = rows.filter((r) => r.outcome === o);
+          const far = Math.max(...mine.flatMap((r) => [Math.abs(Number(r.low)), Math.abs(Number(r.high))]), 1e-12);
+          const at = (v: unknown) => 50 + (48 * Number(v)) / far;
+          return (
+            <div key={o} className="border-b border-line py-3 last:border-0">
+              <h4 className="serif text-[16px]">{title(o)}</h4>
+              <ul className="mt-1">
+                {mine.map((r) => {
+                  const real = r.answer === 'higher' || r.answer === 'lower';
+                  return (
+                    <li key={`${r.group}|${r.control}`} className="grid grid-cols-[1fr_auto] items-center gap-x-3 py-1 text-[13px] sm:grid-cols-[10rem_1fr_11rem]" title={`${metricText('v', r.difference)}, between ${metricText('v', r.low)} and ${metricText('v', r.high)}`}>
+                      <span className="truncate">{String(r.group)} <span className="text-muted">against {String(r.control)}</span></span>
+                      <svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden className="order-last col-span-2 h-5 w-full sm:order-none sm:col-span-1">
+                        <line x1={50} x2={50} y1={0} y2={10} vectorEffect="non-scaling-stroke" className="stroke-ink" strokeWidth={1} />
+                        <line x1={at(r.low)} x2={at(r.high)} y1={5} y2={5} vectorEffect="non-scaling-stroke" className={real ? 'stroke-brand' : 'stroke-muted'} strokeWidth={3} />
+                        <line x1={at(r.difference)} x2={at(r.difference)} y1={5} y2={5} vectorEffect="non-scaling-stroke" strokeLinecap="round" className={real ? 'stroke-brand' : 'stroke-muted'} strokeWidth={11} />
+                      </svg>
+                      <span className={'num text-right ' + (real ? 'font-semibold' : 'text-muted')}>{Number(r.difference) > 0 ? '+' : ''}{metricText('v', r.difference)}, {String(r.answer)}</span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          );
+        })}
+      </Section>
+      {pooled && <Section name="With the earlier studies" rows={rowsOf(solution.studies)} about={`Together they give ${metricText('v', pooled.difference)}, between ${metricText('v', pooled.low)} and ${metricText('v', pooled.high)}.`}><Table rows={rowsOf(solution.studies)} /></Section>}
+      <Section name="Averages" rows={rowsOf(solution.groups)}><Table rows={rowsOf(solution.groups)} /></Section>
+    </>
+  );
+}
+
+function Sites({ solution }: { solution: Row }) {
+  const open = rowsOf(solution.open);
+  const places = rowsOf(solution.places);
+  const map = solution.map as { places: [number, number][]; sites: { site: string; at: [number, number]; open: boolean; new: boolean }[] };
+  const scenarios = rowsOf(solution.scenarios);
+  const groups = rowsOf(solution.groups);
+  const unit = String(solution.unit ?? 'km');
+  const all = [...(map?.places ?? []), ...(map?.sites ?? []).map((s) => s.at)];
+  // Positions on the globe get their true shape. Plain x and y are left as they are.
+  const globe = all.every(([x, y]) => Math.abs(x) <= 180 && Math.abs(y) <= 90);
+  const squeeze = globe && all.length ? Math.cos((all[0][1] * Math.PI) / 180) : 1;
+  const [x0, x1] = [Math.min(...all.map((p) => p[0])) * squeeze, Math.max(...all.map((p) => p[0])) * squeeze];
+  const [y0, y1] = [Math.min(...all.map((p) => p[1])), Math.max(...all.map((p) => p[1]))];
+  const scale = Math.min(640 / (x1 - x0 || 1e-9), 460 / (y1 - y0 || 1e-9));
+  const at = ([x, y]: [number, number]) => [28 + (x * squeeze - x0) * scale, 28 + (y1 - y) * scale];
+  const site = new Map(map?.sites.map((s) => [s.site, at(s.at)]));
+  const most = Math.max(...places.map((p) => Number(p.people)), 1);
+  return (
+    <>
+      <Section name="Open sites" rows={places} about="The file holds every place with its nearest site.">
+        {all.length > 0 && (
+          <>
+            <svg viewBox={`0 0 ${((x1 - x0) * scale + 56).toFixed(0)} ${((y1 - y0) * scale + 56).toFixed(0)}`} className="mt-3 max-h-[500px] w-full rounded-[8px] border-[1.5px] border-ink bg-surface" role="img" aria-label={`Map of ${places.length} places, each joined to the nearest of ${open.length} open sites. The tables below hold the same.`}>
+              {places.map((p, i) => { const [a, b] = at(map.places[i]); const s = site.get(String(p.site)); return s && <line key={i} x1={a} y1={b} x2={s[0]} y2={s[1]} className="stroke-ink" strokeOpacity={0.3} />; })}
+              {places.map((p, i) => { const [a, b] = at(map.places[i]); return <circle key={i} cx={a} cy={b} r={3 + 9 * Math.sqrt(Number(p.people) / most)} className="fill-lilac-wash stroke-ink" strokeWidth={1}><title>{`${p.place}, ${metricText('n', p.people)} people, ${metricText('d', p.distance)} ${unit} to ${p.site}`}</title></circle>; })}
+              {map.sites.filter((s) => !s.open).map((s) => { const [a, b] = at(s.at); return <rect key={s.site} x={a - 4} y={b - 4} width={8} height={8} className="fill-surface stroke-ink" strokeWidth={1}><title>{`${s.site}, not chosen`}</title></rect>; })}
+              {map.sites.filter((s) => s.open).map((s) => { const [a, b] = at(s.at); const end = a > (x1 - x0) * scale - 50; return <g key={s.site}><title>{`${s.site}, ${s.new ? 'to be opened' : 'open today'}`}</title><rect x={a - 8} y={b - 8} width={16} height={16} rx={3} className={(s.new ? 'fill-brand' : 'fill-pop') + ' stroke-ink'} strokeWidth={1.5} /><text x={end ? a - 12 : a + 12} y={b + 4} textAnchor={end ? 'end' : 'start'} className="fill-ink stroke-surface text-[12px] font-semibold" strokeWidth={3} paintOrder="stroke">{s.site}</text></g>; })}
+            </svg>
+            <ul className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-[12.5px]">
+              <li className="flex items-center gap-1.5"><span className="size-3.5 rounded-[3px] border border-ink bg-brand" />to be opened</li>
+              {map.sites.some((s) => s.open && !s.new) && <li className="flex items-center gap-1.5"><span className="size-3.5 rounded-[3px] border border-ink bg-pop" />open today</li>}
+              <li className="flex items-center gap-1.5"><span className="size-2.5 border border-ink bg-surface" />not chosen</li>
+              <li className="flex items-center gap-1.5"><span className="size-3 rounded-full border border-ink bg-lilac-wash" />place, larger with more people</li>
+            </ul>
+          </>
+        )}
+        <Table rows={open} columns={['site', 'new', 'people', ...(open.some((s) => Number(s.cost)) ? ['cost'] : [])]} />
+      </Section>
+      <div className="grid gap-x-10 gap-y-9 md:grid-cols-2">
+        {scenarios.length > 1 && <Section name="With less and with more" rows={scenarios} about={`The average way in ${unit}, by ${scenarios[0].kind === 'budget' ? 'budget' : 'number of open sites'}.`}><Bars wide rows={scenarios} label={(r) => metricText('n', r.limit)} value="average_distance" /></Section>}
+        {groups.length > 0 && <Section name="Who it serves" rows={groups} about={`The average and the longest way of each group in ${unit}.`}><Table rows={groups} columns={['group', 'people', 'average', 'farthest']} /></Section>}
+      </div>
+    </>
+  );
+}
+
+const ASKED: Record<string, string> = { over_cost: 'Over cost', late: 'Late', contracts_over_project: 'Contracts over the project', split: 'Under the tender limit in parts', repeated: 'Entered twice', one_bid: 'One bid', one_supplier: 'Mostly one supplier' };
+
+function Questions({ solution }: { solution: Row }) {
+  const rows = rowsOf(solution.questions);
+  const counts = solution.counts as Record<string, number>;
+  const [kind, setKind] = useState('');
+  const [all, setAll] = useState(false);
+  const found = rows.filter((r) => !kind || r.kind === kind);
+  const from = (r: Row, what: string) => (Array.isArray(r[what]) && (r[what] as number[]).length ? `${what === 'contract_lines' ? 'contracts' : 'projects'} line ${(r[what] as number[]).slice(0, 8).join(', ')}${(r[what] as number[]).length > 8 ? ' and more' : ''}` : '');
+  return (
+    <>
+      <Section name="Worth a question" rows={rows.map((r) => ({ kind: r.kind, who: r.who, amount: r.amount, detail: r.detail, contract_lines: String(r.contract_lines), project_lines: String(r.project_lines) }))} about="Each can have an ordinary reason. None shows that anyone did something wrong.">
+        {rows.length === 0 && <p className="py-3 text-[13.5px]">None of the rules found anything.</p>}
+        {Object.keys(counts).length > 1 && <label className="flex items-center gap-2 pt-3 text-[12.5px]">Show<select value={kind} onChange={(e) => setKind(e.target.value)} className="h-8 rounded-[6px] border-[1.5px] border-ink bg-surface px-2"><option value="">everything</option>{Object.entries(counts).map(([k, n]) => <option key={k} value={k}>{(ASKED[k] ?? title(k)).toLowerCase()} ({n})</option>)}</select></label>}
+        <ul>
+          {found.slice(0, all ? undefined : 12).map((q, i) => (
+            <li key={i} className="border-b border-line py-3 last:border-0">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-4"><b className="font-semibold">{String(q.who)} <span className={'ml-1 ' + wash}>{ASKED[String(q.kind)] ?? title(String(q.kind))}</span></b>{Number(q.amount) > 0 && <span className="num serif text-[16px]">{metricText('amount', q.amount)}</span>}</div>
+              <p className="mt-0.5 text-[13.5px]">{String(q.detail).replace(/^./, (c) => c.toUpperCase())}.</p>
+              <p className="mt-1 font-mono text-[11.5px] text-muted">{[from(q, 'project_lines'), from(q, 'contract_lines')].filter(Boolean).join('; ')}</p>
+            </li>
+          ))}
+        </ul>
+        {found.length > 12 && <Button size="sm" variant="ghost" onClick={() => setAll(!all)}>{all ? 'Show fewer' : `Show all ${found.length}`}</Button>}
+      </Section>
+      {rowsOf(solution.buyers).length > 0 && <Section name="Spent by each buyer" rows={rowsOf(solution.buyers)}><Table rows={rowsOf(solution.buyers)} /></Section>}
+    </>
+  );
+}
+
+/** A flow: what every step found, one step at a time. The last one is what was asked for. */
+function FlowSteps({ solution }: { solution: Row }) {
+  const steps = rowsOf(solution.steps);
+  const [open, setOpen] = useState(steps.length - 1);
+  const step = steps[open];
+  return (
+    <>
+      <ol className="flex flex-wrap items-stretch gap-2" aria-label="Steps">
+        {steps.map((s, i) => (
+          <li key={String(s.name)} className="flex items-center gap-2">
+            {i > 0 && <span aria-hidden className="h-[2px] w-4 bg-ink" />}
+            <button type="button" aria-pressed={i === open} onClick={() => setOpen(i)} className={'rounded-[6px] border-[1.5px] border-ink px-3 py-1.5 text-left text-[13px] ' + (i === open ? 'bg-brand text-brand-ink' : 'bg-surface')}><b className="block font-semibold">{i + 1}. {title(String(s.name))}</b><span className="text-[12px]">{title(String(s.solver))}</span></button>
+          </li>
+        ))}
+      </ol>
+      <p className="text-[14.5px]">{String(step.summary)}</p>
+      <SolutionView key={open} solver={String(step.solver)} solution={step.solution as Row} />
+    </>
+  );
+}
+
 export function SolutionView({ solver, solution }: { solver: string; solution: Row }) {
   if (solver === 'workforce-scheduler' && rowsOf(solution.assignments).length) return <Roster solution={solution} />;
   if (solver === 'inventory-optimizer' && rowsOf(solution.policies).length) return <Stock solution={solution} />;
   if (solver === 'vehicle-router' && rowsOf(solution.routes).length) return <Routes solution={solution} />;
   if (solver === 'document-audit' && Array.isArray(solution.findings)) return <Findings solution={solution} />;
+  if (solver === 'project-planner' && rowsOf(solution.tasks).length) return <Timeline solution={solution} />;
+  if (solver === 'data-quality' && Array.isArray(solution.repairs)) return <Repairs solution={solution} />;
+  if (solver === 'energy-saver' && rowsOf(solution.typical_week).length) return <Energy solution={solution} />;
+  if (solver === 'timetable-planner' && rowsOf(solution.lessons).length) return <Timetable solution={solution} />;
+  if (solver === 'incident-finder' && rowsOf(solution.suspects).length) return <Suspects solution={solution} />;
+  if (solver === 'experiment-analyst' && rowsOf(solution.comparisons).length) return <Comparisons solution={solution} />;
+  if (solver === 'site-planner' && rowsOf(solution.open).length) return <Sites solution={solution} />;
+  if (solver === 'spending-review' && Array.isArray(solution.questions)) return <Questions solution={solution} />;
+  if (rowsOf(solution.steps).length && rowsOf(solution.steps).every((s) => s.solver && s.solution)) return <FlowSteps solution={solution} />;
   const plain = Object.entries(solution).filter(([, v]) => v === null || typeof v !== 'object');
   return (
     <>

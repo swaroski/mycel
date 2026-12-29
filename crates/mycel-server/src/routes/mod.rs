@@ -31,6 +31,7 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/api/solves/{id}/verify", post(solves::verify))
         .route("/api/solves/{id}/replay", post(solves::replay))
         .route("/api/solvers/{name}/example", get(solves::example))
+        .route("/api/flows/{name}", axum::routing::put(solves::save_flow).delete(solves::remove_flow))
         .route("/api/solvers", get(solves::solvers))
         .route("/api/connections", get(system::list_connections))
         .route("/api/audit", get(system::list_audit))

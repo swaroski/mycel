@@ -1,0 +1,8 @@
+solver: data-quality
+objective: Check this quarter's orders for spoiled cells and duplicates before they are loaded
+datasets:
+  table: orders.csv
+  earlier: last_quarter.csv
+parameters:
+  key: [order]
+  keep: [order, date]

@@ -44,9 +44,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
+      - run: sudo apt-get update && sudo apt-get install -y tesseract-ocr
       - run: pip install -e '.[dev]'
       - run: pytest -q
       - run: mycel benchmark document-audit --quick
+      - run: mycel benchmark project-planner --quick
 
   web:
     runs-on: ubuntu-latest

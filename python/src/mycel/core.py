@@ -75,7 +75,7 @@ class Constraint(Strict):
         return abs(value - self.value) <= tolerance
 
     def __str__(self) -> str:
-        return f"{self.name} {self.op} {self.value:g}"
+        return f"{self.name} {self.op} {self.value:.15g}"
 
 
 class Problem(Strict):
@@ -194,9 +194,10 @@ class Result(Strict):
         inputs = {}
         for role, item in self.record.get("inputs", {}).items():
             source = Path(item["path"])
-            kept = f"inputs/{role}{source.suffix}"
+            # Under its own name, since an answer can quote a file by it.
+            kept = f"inputs/{role}" if source.is_dir() else f"inputs/{role}/{source.name}"
+            (folder / "inputs" / role).mkdir(exist_ok=True)
             if source.is_dir():
-                (folder / kept).mkdir(exist_ok=True)
                 for file in sorted(p for p in source.iterdir() if p.is_file()):
                     (folder / kept / file.name).write_bytes(file.read_bytes())
             else:
@@ -216,6 +217,13 @@ class DatasetSpec(Strict):
     folder: bool = Field(False, description="Takes a folder of files instead of one file")
 
 
+class OutputSpec(Strict):
+    """A table in the solution that another solver can take as a file."""
+
+    description: str
+    columns: list[str] = Field(default_factory=list, description="Left out when they are those of the file it came from")
+
+
 class Manifest(Strict):
     """`solver.yaml`, the package specification."""
 
@@ -223,13 +231,15 @@ class Manifest(Strict):
     version: str = Field(pattern=r"^\d+\.\d+\.\d+$")
     mycel: str = Field(description="Lowest mycel version it works with, as `>=x.y.z`", pattern=r"^>=\d+\.\d+\.\d+$")
     summary: str
-    entry: str = Field(pattern=r"^[a-z_][a-z0-9_]*:[A-Za-z_][A-Za-z0-9_]*$")
+    entry: str = Field("", pattern=r"^([a-z_][a-z0-9_]*:[A-Za-z_][A-Za-z0-9_]*)?$")
+    steps: list[dict[str, Any]] = Field(default_factory=list, description="In a flow, the solvers it runs in turn, in place of an entry")
     license: str = "Apache-2.0"
     problem_types: list[str]
     keywords: list[str] = Field(default_factory=list)
     objective: str
     datasets: dict[str, DatasetSpec]
     constraints: dict[str, str] = Field(default_factory=dict)
+    outputs: dict[str, OutputSpec] = Field(default_factory=dict)
     compute: list[str] = Field(default_factory=list)
     optional_compute: list[str] = Field(default_factory=list)
     skills: list[str] = Field(default_factory=list)
@@ -249,10 +259,27 @@ def _version(text: str) -> tuple[int, ...]:
     return tuple(int(n) for n in re.findall(r"\d+", text)[:3])
 
 
+def raw_manifest(folder: Path) -> dict[str, Any]:
+    """The file as it is, or nothing where it cannot be read."""
+    try:
+        raw = yaml.safe_load((folder / "solver.yaml").read_text("utf-8"))
+    except (yaml.YAMLError, UnicodeDecodeError):
+        return {}
+    return raw if isinstance(raw, dict) else {}
+
+
 def read_manifest(folder: Path) -> Manifest:
     try:
-        return Manifest(**yaml.safe_load((folder / "solver.yaml").read_text("utf-8")))
-    except (ValidationError, yaml.YAMLError, TypeError) as e:
+        raw = yaml.safe_load((folder / "solver.yaml").read_text("utf-8"))
+        if "steps" in raw:
+            from . import flow
+
+            return flow.manifest(flow.define(raw))
+        found = Manifest(**raw)
+        if not found.entry:
+            raise ValueError("it needs an entry or steps")
+        return found
+    except (ValueError, yaml.YAMLError, TypeError) as e:
         raise ValueError(f"{folder / 'solver.yaml'} is not a valid solver manifest: {e}") from e
 
 
@@ -273,17 +300,34 @@ def solver_folders() -> list[Path]:
     return [f.parent for root in roots for f in sorted(root.glob("*/solver.yaml"))]
 
 
+def _read() -> list[tuple[Path, Manifest, str | None]]:
+    """Every solver with its manifest, and what is wrong with it. One that was
+    added and cannot be read must not hide the others."""
+    out = []
+    for folder in solver_folders():
+        try:
+            out.append((folder, read_manifest(folder), None))
+        except ValueError as e:
+            if folder.parent == BUILTIN:
+                raise
+            blank = Manifest(name="unreadable", version="0.0.0", mycel=">=0.0.0", summary="It cannot be read.", datasets={}, problem_types=[], objective="", verification=[], metrics=[], agent_brief="", limitations=[])
+            out.append((folder, blank.model_copy(update={"name": folder.name}), str(e)))
+    return out
+
+
 def catalogue() -> list[Manifest]:
-    return [read_manifest(f) for f in solver_folders()]
+    return [manifest for _, manifest, wrong in _read() if not wrong]
 
 
 def listing() -> list[dict[str, Any]]:
     """Every solver as a program needs it: the manifest, the parameters as JSON
     schema, the example problem, and what is missing if it cannot run here."""
     out = []
-    for folder in solver_folders():
-        manifest = read_manifest(folder)
-        row = {**manifest.model_dump(), "parameters": {}, "missing": None, "example": None}
+    for folder, manifest, wrong in _read():
+        row = {**manifest.model_dump(), "parameters": {}, "missing": wrong, "example": None}
+        if wrong:
+            out.append(row)
+            continue
         try:
             row["parameters"] = Solver.load(manifest.name).Params.model_json_schema().get("properties", {})
         except Exception as e:  # noqa: BLE001  one broken solver must not hide the others
@@ -324,7 +368,8 @@ class Solver(ABC):
         Loading a solver from a path runs its code, so only load ones you trust."""
         folder = Path(name) if (Path(name) / "solver.yaml").is_file() else None
         if folder is None:
-            folder = next((f for f in solver_folders() if read_manifest(f).name == name), None)
+            # By the raw name: to read a flow is to load its steps, which leads back here.
+            folder = next((f for f in solver_folders() if raw_manifest(f).get("name") == name), None)
         if folder is None:
             raise LookupError(f"no solver is called {name!r}; there are: {', '.join(m.name for m in catalogue())}")
         manifest = read_manifest(folder)
@@ -333,6 +378,12 @@ class Solver(ABC):
         origin = folder.parent / f"{folder.name}.json"
         if folder.parent == installed_root() and json.loads(origin.read_text("utf-8"))["sha256"] != tree_digest(folder):
             raise LookupError(f"{manifest.name} was changed since it was installed. Install it again")
+        if manifest.steps:
+            from .flow import Flow
+
+            whole = Flow(folder)
+            whole.manifest = manifest
+            return whole
         module, cls = manifest.entry.split(":")
         # Each solver folder is imported as a package, so its files can import each other.
         package = "mycel_solver_" + manifest.name.replace("-", "_") + "_" + digest(str(folder.resolve()))[:8]
@@ -515,6 +566,8 @@ def reverify(folder: str | Path) -> list[Check]:
     _, problem, result, solver = _saved(folder)
     same = digest(result.solution) == result.record["solution_sha256"]
     seal = Check(name="solution", kind="evidence", passed=same, detail="matches its recorded SHA-256" if same else "was edited after the run")
+    if not result.solution:
+        return [_inputs_unchanged(problem, result), Check(name="solution", kind="evidence", passed=None, detail="the run ended without a solution to check")]
     return [_inputs_unchanged(problem, result), seal, *solver.check(problem, solver.params(problem), result.solution)]
 
 

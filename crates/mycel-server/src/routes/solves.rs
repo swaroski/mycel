@@ -105,3 +105,19 @@ pub async fn remove(State(state): State<Arc<AppState>>, Path(id): Path<String>) 
         Err(why) => (StatusCode::CONFLICT, why).into_response(),
     }
 }
+
+/// Saves a solver made of other solvers. `mycel flow` takes the same definition.
+pub async fn save_flow(State(state): State<Arc<AppState>>, Path(name): Path<String>, Json(definition): Json<serde_json::Value>) -> Response {
+    changed(solvers::change_flow(&state, &name, Some(&definition)).await)
+}
+
+pub async fn remove_flow(State(state): State<Arc<AppState>>, Path(name): Path<String>) -> Response {
+    changed(solvers::change_flow(&state, &name, None).await)
+}
+
+fn changed(done: Result<(), String>) -> Response {
+    match done {
+        Ok(()) => StatusCode::NO_CONTENT.into_response(),
+        Err(why) => (StatusCode::BAD_REQUEST, why).into_response(),
+    }
+}

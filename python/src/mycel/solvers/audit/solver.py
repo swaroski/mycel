@@ -88,6 +88,7 @@ class Data:
     contracts: list[tables.Row]
     receipts: list[tables.Row]
     papers: list[documents.Document]
+    unread: list[str]
     as_of: dt.date
 
 
@@ -110,13 +111,15 @@ class DocumentAudit(Solver):
         known = {r["invoice_id"] for r in invoices}
         strays = sorted({r["invoice_id"] for r in [*lines, *receipts]} - known)
         ask += [f"lines or receipts mention invoice {i}, which invoices does not list." for i in strays[:5]]
-        papers = []
+        papers, unread = [], []
         if "documents" in files:
             folder = Path(files["documents"])
             if not folder.is_dir():
                 ask.append("documents must be a folder.")
             else:
-                papers = [documents.invoice(p) for p in sorted(folder.iterdir()) if p.suffix.lower() in (".txt", ".pdf")]
+                kept = [p for p in sorted(folder.iterdir()) if p.is_file() and not p.name.startswith(".")]
+                papers = [documents.invoice(p) for p in kept if p.suffix.lower() in documents.READABLE]
+                unread = [p.name for p in kept if p.suffix.lower() not in documents.READABLE]
         if ask:
             raise NeedsInput(ask)
         grouped = defaultdict(list)
@@ -124,7 +127,7 @@ class DocumentAudit(Solver):
             grouped[r["invoice_id"]].append(r)
         bills = [Bill(r["invoice_id"], r["vendor"], r["date"], r["due_date"] or r["date"] + dt.timedelta(params.payment_terms_days), r["total"], (r["currency"] or "").upper(), r.line) for r in invoices]
         as_of = params.as_of or max(r["date"] for r in payments)
-        return Data(params, {role: Path(p).name for role, p in files.items()}, bills, payments, grouped, contracts, receipts, papers, as_of)
+        return Data(params, {role: Path(p).name for role, p in files.items()}, bills, payments, grouped, contracts, receipts, papers, unread, as_of)
 
     def baseline(self, data: Data) -> Candidate:
         """What a spreadsheet lookup finds: the same reference, the same amount."""
@@ -401,7 +404,11 @@ class DocumentAudit(Solver):
         entered: dict[str, Bill] = {}
         for b in data.bills:
             entered.setdefault(squash(b.id), b)
+        for name in data.unread:
+            found.append(_finding("unreadable_document", name, Decimal(0), "uncertain", f"{name} is not a kind of file this solver reads", []))
         for d in data.papers:
+            # Recognition can misread a digit, so what a scan says is for a person to confirm.
+            sure, scan = ("uncertain", ", read from a scan") if d.scanned else ("certain", "")
             number, total = d.fields.get("invoice_id"), d.fields.get("total")
             if not number or not total:
                 absent = " or ".join(n for n, f in (("invoice number", number), ("total", total)) if not f)
@@ -415,10 +422,10 @@ class DocumentAudit(Solver):
                 continue
             b = entered.get(squash(number.value))
             if b is None:
-                found.append(_finding("document_not_entered", d.file, amount, "certain", f"{d.file} is invoice {number.value}, which is not in the register", quoted, other=number.value))
+                found.append(_finding("document_not_entered", d.file, amount, sure, f"{d.file}{scan}, is invoice {number.value}, which is not in the register" if scan else f"{d.file} is invoice {number.value}, which is not in the register", quoted, other=number.value))
             elif b.total != amount:
-                text = f"{d.file} says {money(amount)}, and invoice {b.id} was entered as {money(b.total)}"
-                found.append(_finding("entered_wrong", b.id, b.total - amount, "certain", text, [*quoted, evidence(data.names["invoices"], b.line, "total", money(b.total))], other=d.file))
+                text = f"{d.file}{scan}{',' if scan else ''} says {money(amount)}, and invoice {b.id} was entered as {money(b.total)}"
+                found.append(_finding("entered_wrong", b.id, b.total - amount, sure, text, [*quoted, evidence(data.names["invoices"], b.line, "total", money(b.total))], other=d.file))
 
     def check(self, problem: Problem, params: Params, solution: dict[str, Any]) -> list[Check]:
         return check(problem, solution, params.payment_terms_days)

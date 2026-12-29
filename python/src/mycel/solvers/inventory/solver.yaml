@@ -23,6 +23,10 @@ constraints:
   service_level: Share of all units asked for that is met from stock, `>=`. 0.95 when not given.
   item_service_level: The same share for every single product, `>=`. Ten points below service_level when not given.
   inventory_budget: The most the stock may be worth with every product at its order-up-to level, `<=`.
+outputs:
+  policies:
+    description: What to order now, and when to order again.
+    columns: [sku, location, reorder_point, order_up_to, order_now, weekly_forecast, safety_stock, expected_service]
 compute: [highs]
 optional_compute: [cpsat]
 skills: [tables.read, forecasting.outlook, statistics.bootstrap_interval]

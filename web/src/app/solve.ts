@@ -18,7 +18,7 @@ export const VERDICTS: Record<string, { short: string; long: string }> = {
 
 export const verdictTone = (status: string): Tone => (({ running: 'active', solved: 'done', unverified: 'waiting', infeasible: 'waiting', needs_input: 'waiting', cancelled: 'idle' }) as Record<string, Tone>)[status] ?? 'failed';
 
-const SHARE = /(^|_)(level|coverage|value_matched|matched_value|share|gap|service|normally|served)$/;
+const SHARE = /(^|_)(level|coverage|value_matched|matched_value|share|gap|service|normally|served|pattern_error|chance_of_deadline|share_near)$/;
 
 /** A metric as a person reads it. Shares are kept as fractions in results. */
 export function metricText(name: string, value: unknown): string {
@@ -26,6 +26,7 @@ export function metricText(name: string, value: unknown): string {
   if (typeof value === 'boolean') return value ? 'yes' : 'no';
   if (typeof value !== 'number') return String(value);
   if (SHARE.test(name) && Math.abs(value) <= 1) return (value * 100).toFixed(value === 1 || value === 0 ? 0 : 1) + '%';
+  if (value && Math.abs(value) < 0.01) return value.toLocaleString('en-US', { maximumSignificantDigits: 2 });
   return value.toLocaleString('en-US', { maximumFractionDigits: Math.abs(value) >= 1000 ? 0 : 2 });
 }
 

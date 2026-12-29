@@ -1,0 +1,127 @@
+{
+  "solver": "experiment-analyst",
+  "version": "1.0.0",
+  "mycel": "0.1.0",
+  "about": "five datasets with certified results from NIST (digits that agree, of about 15), a published pooling of 13 tuberculosis vaccine trials, and invented experiments in which the truth is known.",
+  "python": "3.10.12",
+  "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+  "quick": false,
+  "model_tokens": 0,
+  "summary": {
+    "fewest_digits_that_agree": 4.4,
+    "vaccine_trials_as_published": true,
+    "experiments_with_a_false_claim": "94 of 2000",
+    "the_same_uncorrected": "566 of 2000",
+    "real_differences_found": "578 of 1000",
+    "intervals_that_hold": 0.9521
+  },
+  "cases": [
+    {
+      "case": "SiRstv",
+      "status": "solved",
+      "digits_that_agree": 13.1,
+      "seconds": 2.0
+    },
+    {
+      "case": "SmLs01",
+      "status": "solved",
+      "digits_that_agree": 15.0,
+      "seconds": 6.7
+    },
+    {
+      "case": "SmLs04",
+      "status": "solved",
+      "digits_that_agree": 10.4,
+      "seconds": 6.2
+    },
+    {
+      "case": "SmLs07",
+      "status": "unverified",
+      "digits_that_agree": 4.4,
+      "seconds": 6.8
+    },
+    {
+      "case": "AtmWtAg",
+      "status": "solved",
+      "digits_that_agree": 10.2,
+      "seconds": 2.0
+    },
+    {
+      "case": "vaccine trials",
+      "status": "solved",
+      "seconds": 1.6
+    },
+    {
+      "case": "nothing real 1",
+      "experiments": 250,
+      "false_claims": 10,
+      "false_claims_uncorrected": 73,
+      "real_one_found": null,
+      "intervals_that_hold": 0.951,
+      "seconds": 4.3
+    },
+    {
+      "case": "nothing real 2",
+      "experiments": 250,
+      "false_claims": 13,
+      "false_claims_uncorrected": 78,
+      "real_one_found": null,
+      "intervals_that_hold": 0.9485,
+      "seconds": 3.9
+    },
+    {
+      "case": "nothing real 3",
+      "experiments": 250,
+      "false_claims": 16,
+      "false_claims_uncorrected": 84,
+      "real_one_found": null,
+      "intervals_that_hold": 0.947,
+      "seconds": 4.6
+    },
+    {
+      "case": "nothing real 4",
+      "experiments": 250,
+      "false_claims": 6,
+      "false_claims_uncorrected": 63,
+      "real_one_found": null,
+      "intervals_that_hold": 0.962,
+      "seconds": 4.2
+    },
+    {
+      "case": "one real 1",
+      "experiments": 250,
+      "false_claims": 12,
+      "false_claims_uncorrected": 68,
+      "real_one_found": 139,
+      "intervals_that_hold": 0.951,
+      "seconds": 4.4
+    },
+    {
+      "case": "one real 2",
+      "experiments": 250,
+      "false_claims": 14,
+      "false_claims_uncorrected": 67,
+      "real_one_found": 130,
+      "intervals_that_hold": 0.9485,
+      "seconds": 4.1
+    },
+    {
+      "case": "one real 3",
+      "experiments": 250,
+      "false_claims": 17,
+      "false_claims_uncorrected": 78,
+      "real_one_found": 148,
+      "intervals_that_hold": 0.947,
+      "seconds": 4.2
+    },
+    {
+      "case": "one real 4",
+      "experiments": 250,
+      "false_claims": 6,
+      "false_claims_uncorrected": 55,
+      "real_one_found": 161,
+      "intervals_that_hold": 0.962,
+      "seconds": 4.3
+    }
+  ]
+}

@@ -1,0 +1,150 @@
+"""How far each signal moved when the incident began, and what that says about
+each service. A crash in a service's own log counts too. Lines that only
+report a failed call do not say much: they are written by the callers."""
+
+from __future__ import annotations
+
+import math
+import re
+from bisect import bisect_left
+from collections import Counter, defaultdict
+from dataclasses import dataclass, field
+from statistics import median
+
+# What a service is asked to do is a consequence elsewhere, not a sign of its own fault.
+# `requests_per_second` is demand, and `request_duration` is not.
+DEMAND = re.compile(r"^(work)?load\b|^(http_)?(requests?|rps|qps|throughput|traffic)(\b|_(per|rate|count|total|in)(_|\b))", re.I)
+CRASH = re.compile(r"traceback \(most recent|exception|panic:|\bfatal\b|segfault|out of memory|\n\s+at \S+\(|stack ?trace|unhandled|uncaught", re.I)
+CALL = re.compile(r"rpc error|connection refused|connect(?:ion)? (?:timed out|reset)|econnrefused|upstream|status code|deadline exceeded", re.I)
+VARIES = re.compile(r"\S*\d\S*")
+CRASH_WEIGHT, CALLEE_WEIGHT, FLOOR, FEWEST = 2.0, 0.25, 0.05, 5
+BINS = 60
+
+
+@dataclass
+class Signal:
+    service: str
+    metric: str
+    times: list[float]
+    values: list[float]
+
+
+@dataclass
+class Move:
+    signal: Signal
+    before: float
+    after: float
+    spread: float
+
+    @property
+    def times_spread(self) -> float:
+        return abs(self.after - self.before) / self.spread
+
+
+@dataclass
+class Line:
+    service: str
+    text: str
+    before: int
+    after: int
+
+    @property
+    def weight(self) -> float:
+        grown = math.log1p(self.after) - math.log1p(self.before)
+        if self.after < 2 or grown <= 1 or not CRASH.search(self.text):
+            return 0.0
+        return CRASH_WEIGHT * grown * (0.5 if CALL.search(self.text) else 1)
+
+
+@dataclass
+class Suspect:
+    service: str
+    score: float = 0.0
+    moves: list[Move] = field(default_factory=list)
+    crash: Line | None = None
+
+
+def shape(message: str) -> str:
+    """A log line without the parts that differ each time."""
+    return VARIES.sub("#", message)[:160]
+
+
+def at(ordered: list[float], share: float) -> float:
+    place = share * (len(ordered) - 1)
+    low = int(place)
+    return ordered[low] + (ordered[min(low + 1, len(ordered) - 1)] - ordered[low]) * (place - low)
+
+
+def move(s: Signal, start: float) -> Move | None:
+    cut = bisect_left(s.times, start)
+    before, after = sorted(s.values[:cut]), s.values[cut:]
+    if len(before) < FEWEST or len(after) < FEWEST:
+        return None
+    middle, now = median(before), median(after)
+    # A flat signal has no spread. One twentieth of its level stands in for it.
+    spread = max(at(before, 0.9) - at(before, 0.1), FLOOR * abs(middle)) or max(FLOOR * abs(now), 1e-9)
+    return Move(s, middle, now, spread)
+
+
+def lines(log: list[tuple[float, str, str]], start: float) -> list[Line]:
+    before, after = Counter(), Counter()
+    for when, service, message in log:
+        (after if when >= start else before)[service, shape(message)] += 1
+    return [Line(service, text, before[service, text], n) for (service, text), n in after.items()]
+
+
+def rank(signals: list[Signal], log: list[Line], calls: list[tuple[str, str]], start: float) -> list[Suspect]:
+    found: dict[str, Suspect] = {}
+    for s in signals:
+        suspect = found.setdefault(s.service, Suspect(s.service))
+        if not DEMAND.search(s.metric) and (m := move(s, start)):
+            suspect.moves.append(m)
+            suspect.score += math.log1p(m.times_spread)
+    for line in log:
+        if line.weight:
+            suspect = found.setdefault(line.service, Suspect(line.service))
+            if suspect.crash is None or line.weight > suspect.crash.weight:
+                suspect.crash = line
+    for s in found.values():
+        s.score += s.crash.weight if s.crash else 0.0
+    own = {name: s.score for name, s in found.items()}
+    callees = defaultdict(set)
+    for caller, callee in calls:
+        if caller != callee:
+            callees[caller].add(callee)
+    for name, s in found.items():
+        s.score -= CALLEE_WEIGHT * max((own.get(c, 0.0) for c in callees[name]), default=0.0)
+        s.moves.sort(key=lambda m: -m.times_spread)
+    return sorted(found.values(), key=lambda s: (-s.score, s.service))
+
+
+def begin(signals: list[Signal]) -> float | None:
+    """The moment that best divides the measurements into two kinds, or None if
+    none does. Each signal votes with how unlikely its ranks are to split so."""
+    first, last = min(s.times[0] for s in signals), max(s.times[-1] for s in signals)
+    width = (last - first) / BINS
+    if width <= 0:
+        return None
+    votes = [0.0] * BINS
+    for s in signals:
+        if DEMAND.search(s.metric):
+            continue
+        boxes = defaultdict(list)
+        for t, v in zip(s.times, s.values):
+            boxes[min(BINS - 1, int((t - first) / width))].append(v)
+        filled = sorted(boxes)
+        middles = [median(boxes[b]) for b in filled]
+        n = len(middles)
+        if n < 12 or min(middles) == max(middles):
+            continue
+        # Equal values share a rank.
+        ordered = sorted(middles)
+        ranks = [bisect_left(ordered, v) + (ordered.count(v) - 1) / 2 - (n - 1) / 2 for v in middles]
+        deviation = math.sqrt(sum(r * r for r in ranks) / n)
+        total = 0.0
+        for i in range(1, n):
+            total += ranks[i - 1]
+            if FEWEST <= i <= n - 3:
+                votes[filled[i]] += max(0.0, abs(total) / math.sqrt(i * (n - i) / n) / deviation - 3) ** 2
+    best = max(range(BINS), key=votes.__getitem__)
+    return first + best * width if votes[best] > 0 else None

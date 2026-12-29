@@ -1,6 +1,6 @@
-//! An agent's terminal and browser on a machine of its own. `mycel-server
-//! runner` runs there, executes that agent's commands in the same sandbox
-//! and drives its browser. The server sends each step only after its own
+//! An agent's terminal, solvers and browser on a machine of its own. `mycel-server
+//! runner` runs there, executes that agent's commands and solves in the same
+//! sandbox and drives its browser. The server sends each step only after its own
 //! grant, policy and audit steps, and the runner checks the grant again:
 //! the token alone runs nothing. Every call has to carry a grant chain
 //! signed under the organization's key and the agent's proof for those
@@ -23,6 +23,7 @@ use mycel_core::{Capability, ResourcePattern};
 
 use crate::auth;
 use crate::authz::{Gate, WARRANT};
+use crate::solvers::{SOLVER_RUN, Solvers};
 use crate::state::org;
 use crate::tool::{BROWSER_ACT, BROWSER_READ, BROWSER_SECRET, Browser, SHELL_EXEC, Sandbox, Shell, Step, Tool, ToolError};
 
@@ -49,8 +50,14 @@ struct Browse {
     step: Step,
 }
 
-/// A request about a file in an agent's directory. `name` and `content`
-/// (base64) put one there, `path` reads one, and neither lists them all.
+/// A problem about files that are in the agent's directory already.
+#[derive(Deserialize)]
+struct Solving {
+    agent: String,
+    solver: String,
+    problem: serde_json::Value,
+}
+
 #[derive(Deserialize)]
 struct Retire {
     agent: String,
@@ -78,6 +85,8 @@ async fn retire(State(machine): State<Machine>, axum::Json(body): axum::Json<Ret
 /// the agents' directories. No agent can write there: each sees only its own.
 const RETIRED: &str = ".retired";
 
+/// A request about a file in an agent's directory. `name` and `content`
+/// (base64) put one there, `path` reads one, and neither lists them all.
 #[derive(Deserialize)]
 struct Files {
     agent: String,
@@ -96,6 +105,7 @@ struct Files {
 struct Machine {
     shell: Arc<Shell>,
     browser: Option<Arc<Browser>>,
+    solvers: Option<Arc<Solvers>>,
     gate: Arc<Gate>,
 }
 
@@ -137,6 +147,22 @@ async fn exec(State(machine): State<Machine>, headers: HeaderMap, raw: Bytes) ->
         return refused;
     }
     reply(machine.shell.call(&body.agent, &body.command).await)
+}
+
+async fn solve(State(machine): State<Machine>, headers: HeaderMap, raw: Bytes) -> Response {
+    let Ok(body) = serde_json::from_slice::<Solving>(&raw) else {
+        return (StatusCode::BAD_REQUEST, "not a problem").into_response();
+    };
+    if !plain_name(&body.agent) || !plain_name(&body.solver) {
+        return (StatusCode::BAD_REQUEST, "not an agent name, or not a solver's").into_response();
+    }
+    if let Err(refused) = machine.admit(&headers, &raw, &body.agent, SOLVER_RUN, &format!("solver://{}/{}", body.agent, body.solver)) {
+        return refused;
+    }
+    match &machine.solvers {
+        Some(solvers) => reply(solvers.for_agent(&machine.shell.root, &body.agent, &body.solver, &body.problem).await),
+        None => reply(Err(ToolError::Refused("this machine has no solvers. Install the package in python/ there and set MYCEL_PYTHON".into()))),
+    }
 }
 
 async fn browse(State(machine): State<Machine>, headers: HeaderMap, raw: Bytes) -> Response {
@@ -198,17 +224,17 @@ async fn files(State(machine): State<Machine>, headers: HeaderMap, raw: Bytes) -
 
 /// What a runner can be asked to do, and so all its gate will accept.
 pub fn capabilities() -> Vec<Capability> {
-    [SHELL_EXEC, BROWSER_READ, BROWSER_ACT, BROWSER_SECRET].iter().filter_map(|c| Capability::parse(c).ok()).collect()
+    [SHELL_EXEC, SOLVER_RUN, BROWSER_READ, BROWSER_ACT, BROWSER_SECRET].iter().filter_map(|c| Capability::parse(c).ok()).collect()
 }
 
 /// The runner's API, closed to anyone without the token, and to any call
 /// `gate` does not find a grant for.
-pub fn router(shell: Shell, browser: Option<Browser>, token: String, gate: Gate) -> Router {
+pub fn router(shell: Shell, browser: Option<Browser>, solvers: Option<Solvers>, token: String, gate: Gate) -> Router {
     for name in std::fs::read_to_string(shell.root.join(RETIRED)).unwrap_or_default().lines().filter(|name| plain_name(name)) {
         gate.revoke(&crate::agents::agent_id(name));
     }
-    let machine = Machine { shell: Arc::new(shell), browser: browser.map(Arc::new), gate: Arc::new(gate) };
-    let api = Router::new().route("/api/retire", post(retire)).route("/api/exec", post(exec)).route("/api/browser", post(browse)).route("/api/files", post(files).layer(axum::extract::DefaultBodyLimit::max(32 << 20)));
+    let machine = Machine { shell: Arc::new(shell), browser: browser.map(Arc::new), solvers: solvers.map(Arc::new), gate: Arc::new(gate) };
+    let api = Router::new().route("/api/retire", post(retire)).route("/api/exec", post(exec)).route("/api/solve", post(solve)).route("/api/browser", post(browse)).route("/api/files", post(files).layer(axum::extract::DefaultBodyLimit::max(32 << 20)));
     auth::protect(api.with_state(machine), Some(token))
 }
 
@@ -232,10 +258,13 @@ pub async fn serve() -> anyhow::Result<()> {
     let root = std::env::var("MYCEL_RUNNER_DIR").unwrap_or_else(|_| "mycel-agents".into());
     let root = std::path::PathBuf::from(root);
     let browser = Browser::detect(root.clone()).await;
+    let python = std::env::var("MYCEL_PYTHON").ok().filter(|p| !p.is_empty());
+    let solvers = Solvers::detect(python.as_deref(), sandbox.clone(), root.clone()).await?;
     let shell = Shell { root, sandbox, quota_bytes: crate::tool::QUOTA_BYTES, runners: Runners::default() };
     let listener = tokio::net::TcpListener::bind(&addr).await?;
-    tracing::info!("mycel runner listening on {addr}, {} a browser", if browser.is_some() { "with" } else { "without" });
-    axum::serve(listener, router(shell, browser, token, gate)).await?;
+    let with = |has: bool| if has { "with" } else { "without" };
+    tracing::info!("mycel runner listening on {addr}, {} a browser and {} solvers", with(browser.is_some()), with(solvers.is_some()));
+    axum::serve(listener, router(shell, browser, solvers, token, gate)).await?;
     Ok(())
 }
 
@@ -316,6 +345,12 @@ impl Runners {
         Ok(String::from_utf8_lossy(&output).into_owned())
     }
 
+    /// What `Solve` gives an agent, from a solve on its own machine.
+    pub async fn solve(&self, machine: &str, agent: &str, solver: &str, problem: &serde_json::Value) -> Result<String, ToolError> {
+        let output = self.post(machine, "solve", agent, json!({ "agent": agent, "solver": solver, "problem": problem })).await?;
+        Ok(String::from_utf8_lossy(&output).into_owned())
+    }
+
     pub async fn browser(&self, machine: &str, agent: &str, step: &Step) -> Result<String, ToolError> {
         let output = self.post(machine, "browser", agent, json!({ "agent": agent, "step": step })).await?;
         Ok(String::from_utf8_lossy(&output).into_owned())
@@ -345,6 +380,8 @@ impl Runners {
         };
         let request = self.client.post(format!("{machine}/api/{call}")).bearer_auth(&self.token);
         let request = request.header(GRANTS, grants).header(PROOF, proof).header("content-type", "application/json");
+        // The machine ends a solve by itself, and it may have to wait its turn.
+        let request = if call == "solve" { request.timeout(2 * crate::solvers::TIMEOUT) } else { request };
         let response = request.body(body).send().await?;
         let status = response.status();
         let answer = response.bytes().await?.to_vec();

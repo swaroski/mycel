@@ -81,13 +81,13 @@ def test_a_saved_run_can_be_replayed_and_an_edit_is_noticed(tmp_path):
     (run / "result.json").write_text(json.dumps(saved))
     failed = {c.name for c in reverify(run) if not c.passed}
     assert {"solution", "arithmetic"} <= failed
-    (run / "inputs" / "payments.csv").write_text((run / "inputs" / "payments.csv").read_text().replace("922.50", "922.51"))
+    (run / "inputs" / "payments" / "payments.csv").write_text((run / "inputs" / "payments" / "payments.csv").read_text().replace("922.50", "922.51"))
     assert "inputs" in {c.name for c in reverify(run) if not c.passed}
 
 
 def test_every_builtin_solver_is_described_and_found_by_its_problem():
-    assert {m.name for m in catalogue()} == {"document-audit", "inventory-optimizer", "vehicle-router", "workforce-scheduler"}
-    for folder in ("audit", "inventory", "routing", "workforce"):
+    assert {m.name for m in catalogue()} == {"data-quality", "document-audit", "energy-saver", "experiment-analyst", "incident-finder", "inventory-optimizer", "project-planner", "site-planner", "spending-review", "timetable-planner", "vehicle-router", "workforce-scheduler"}
+    for folder in ("audit", "energy", "experiment", "incident", "inventory", "project", "quality", "routing", "siting", "spending", "timetable", "workforce"):
         problem = Problem.from_file(BUILTIN / folder / "example" / "problem.yaml")
         name = next(m.name for m in catalogue() if Solver.load(m.name).folder.name == folder)
         assert classify(problem)[0][0] == name

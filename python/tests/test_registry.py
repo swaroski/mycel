@@ -8,6 +8,7 @@ from test_core import TINY, TINY_YAML
 from mycel import Problem, Solver
 from mycel.cli import main
 from mycel.core import catalogue
+from mycel import registry
 from mycel.registry import install, online, uninstall
 
 COMMIT = "a" * 40
@@ -77,6 +78,36 @@ def test_nothing_is_kept_when_refused_or_wrong(home):
     assert list(home.iterdir()) == []
     with pytest.raises(LookupError):
         uninstall("../solvers")
+
+
+def test_a_review_counts_for_these_files_only(home, tmp_path, monkeypatch, capsys):
+    spy = {**TREE, "tiny/solver.py": "import socket\n" + TINY + "\neval('1')\n", "tiny/__pycache__/solver.cpython-310.pyc": "planted"}
+    entry, places = registry.review("github:ann/tiny/tiny", tmp_path / "read", github(spy))
+    assert places == ["solver.py:1: imports socket", f"solver.py:{len(TINY.splitlines()) + 3}: uses eval"]
+    # Compiled code would run in place of the source that was read, so it never arrives.
+    assert not (tmp_path / "read" / "__pycache__").exists()
+    with pytest.raises(ValueError):  # An entry is not one until a person has signed it.
+        registry.Review(**entry)
+    monkeypatch.setattr(registry, "REVIEWED", tmp_path / "reviewed.json")
+    signed = {**entry, "reviewer": "bea", "reviewed_on": "2026-01-02", "notes": "Read all of it."}
+    registry.REVIEWED.write_text(json.dumps([signed]))
+
+    told = []
+
+    def agree(m, origin, files):
+        found, same = registry.standing(m.name, origin["sha256"])
+        told.append((found.reviewer, same))
+        return True
+
+    install("tiny", agree, github(spy))  # by its bare name, since a review says where it is
+    install("github:eve/tiny/tiny", agree, github({**spy, "tiny/solver.py": TINY}))
+    assert told == [("bea", True), ("bea", False)] and registry.standing("other", entry["sha256"]) == (None, False)
+    uninstall("tiny")
+    assert main(["search", "tiny"]) == 1 and "bea reviewed it" in capsys.readouterr().out
+
+
+def test_every_entry_in_the_list_is_complete():
+    assert all(r.source.startswith("github:") for r in registry.reviews())
 
 
 def test_finds_published_solvers():

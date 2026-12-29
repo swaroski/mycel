@@ -1,0 +1,240 @@
+{
+  "solver": "energy-saver",
+  "version": "1.0.0",
+  "mycel": "0.1.0",
+  "about": "a year of hourly readings from 20 real buildings of the Building Data Genome Project (Miller and Meggers, 2017). None of them was used to adjust the method. Errors are on weeks left out: lower is better.",
+  "python": "3.10.12",
+  "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+  "quick": false,
+  "model_tokens": 0,
+  "summary": {
+    "plans_that_pass_every_check": "20 of 20",
+    "median_pattern_error": 0.155,
+    "median_average_error": 0.211,
+    "better_than_the_average": "20 of 20",
+    "planted_faults_found": "178 of 200",
+    "median_stretches_a_year": 30.0
+  },
+  "cases": [
+    {
+      "case": "Office_Elizabeth",
+      "status": "solved",
+      "pattern_error": 0.314,
+      "average_error": 0.341,
+      "weather_helps": true,
+      "faults_found": 7,
+      "of": 10,
+      "stretches_a_year": 71,
+      "seconds": 11.6
+    },
+    {
+      "case": "PrimClass_Ebony",
+      "status": "solved",
+      "pattern_error": 0.168,
+      "average_error": 0.198,
+      "weather_helps": true,
+      "faults_found": 10,
+      "of": 10,
+      "stretches_a_year": 34,
+      "seconds": 11.9
+    },
+    {
+      "case": "Office_Ellis",
+      "status": "solved",
+      "pattern_error": 0.156,
+      "average_error": 0.197,
+      "weather_helps": false,
+      "faults_found": 8,
+      "of": 10,
+      "stretches_a_year": 35,
+      "seconds": 7.6
+    },
+    {
+      "case": "PrimClass_Jody",
+      "status": "solved",
+      "pattern_error": 0.587,
+      "average_error": 0.641,
+      "weather_helps": true,
+      "faults_found": 5,
+      "of": 10,
+      "stretches_a_year": 44,
+      "seconds": 11.7
+    },
+    {
+      "case": "PrimClass_Janie",
+      "status": "solved",
+      "pattern_error": 0.601,
+      "average_error": 0.618,
+      "weather_helps": true,
+      "faults_found": 8,
+      "of": 10,
+      "stretches_a_year": 20,
+      "seconds": 11.6
+    },
+    {
+      "case": "UnivDorm_Christi",
+      "status": "solved",
+      "pattern_error": 0.266,
+      "average_error": 0.416,
+      "weather_helps": false,
+      "faults_found": 9,
+      "of": 10,
+      "stretches_a_year": 42,
+      "seconds": 6.8
+    },
+    {
+      "case": "Office_Skyler",
+      "status": "solved",
+      "pattern_error": 0.224,
+      "average_error": 0.24,
+      "weather_helps": false,
+      "faults_found": 9,
+      "of": 10,
+      "stretches_a_year": 41,
+      "seconds": 5.2
+    },
+    {
+      "case": "Office_Allyson",
+      "status": "solved",
+      "pattern_error": 0.263,
+      "average_error": 0.28,
+      "weather_helps": true,
+      "faults_found": 9,
+      "of": 10,
+      "stretches_a_year": 89,
+      "seconds": 9.6
+    },
+    {
+      "case": "UnivClass_Andy",
+      "status": "solved",
+      "pattern_error": 0.534,
+      "average_error": 0.597,
+      "weather_helps": true,
+      "faults_found": 5,
+      "of": 10,
+      "stretches_a_year": 76,
+      "seconds": 9.9
+    },
+    {
+      "case": "UnivClass_Beatrice",
+      "status": "solved",
+      "pattern_error": 0.203,
+      "average_error": 0.224,
+      "weather_helps": false,
+      "faults_found": 10,
+      "of": 10,
+      "stretches_a_year": 18,
+      "seconds": 6.5
+    },
+    {
+      "case": "UnivClass_Philip",
+      "status": "solved",
+      "pattern_error": 0.123,
+      "average_error": 0.136,
+      "weather_helps": false,
+      "faults_found": 9,
+      "of": 10,
+      "stretches_a_year": 47,
+      "seconds": 5.6
+    },
+    {
+      "case": "UnivClass_Nathaniel",
+      "status": "solved",
+      "pattern_error": 0.105,
+      "average_error": 0.144,
+      "weather_helps": false,
+      "faults_found": 10,
+      "of": 10,
+      "stretches_a_year": 20,
+      "seconds": 5.4
+    },
+    {
+      "case": "Office_Phebian",
+      "status": "solved",
+      "pattern_error": 0.155,
+      "average_error": 0.231,
+      "weather_helps": true,
+      "faults_found": 9,
+      "of": 10,
+      "stretches_a_year": 26,
+      "seconds": 8.7
+    },
+    {
+      "case": "Office_Natasha",
+      "status": "solved",
+      "pattern_error": 0.063,
+      "average_error": 0.069,
+      "weather_helps": false,
+      "faults_found": 10,
+      "of": 10,
+      "stretches_a_year": 32,
+      "seconds": 5.6
+    },
+    {
+      "case": "UnivLab_Ali",
+      "status": "solved",
+      "pattern_error": 0.079,
+      "average_error": 0.187,
+      "weather_helps": false,
+      "faults_found": 10,
+      "of": 10,
+      "stretches_a_year": 27,
+      "seconds": 5.5
+    },
+    {
+      "case": "Office_Curt",
+      "status": "solved",
+      "pattern_error": 0.082,
+      "average_error": 0.114,
+      "weather_helps": false,
+      "faults_found": 10,
+      "of": 10,
+      "stretches_a_year": 10,
+      "seconds": 5.3
+    },
+    {
+      "case": "Office_Paula",
+      "status": "solved",
+      "pattern_error": 0.121,
+      "average_error": 0.247,
+      "weather_helps": true,
+      "faults_found": 10,
+      "of": 10,
+      "stretches_a_year": 17,
+      "seconds": 8.4
+    },
+    {
+      "case": "UnivLab_Amaya",
+      "status": "solved",
+      "pattern_error": 0.043,
+      "average_error": 0.058,
+      "weather_helps": false,
+      "faults_found": 10,
+      "of": 10,
+      "stretches_a_year": 11,
+      "seconds": 5.1
+    },
+    {
+      "case": "UnivLab_Cristian",
+      "status": "solved",
+      "pattern_error": 0.026,
+      "average_error": 0.06,
+      "weather_helps": false,
+      "faults_found": 10,
+      "of": 10,
+      "stretches_a_year": 11,
+      "seconds": 4.8
+    },
+    {
+      "case": "Office_Lane",
+      "status": "solved",
+      "pattern_error": 0.064,
+      "average_error": 0.078,
+      "weather_helps": true,
+      "faults_found": 10,
+      "of": 10,
+      "stretches_a_year": 28,
+      "seconds": 7.1
+    }
+  ]
+}
