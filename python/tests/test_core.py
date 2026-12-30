@@ -161,3 +161,15 @@ def test_what_an_engine_prints_stays_out_of_the_answer(tiny, tmp_path):
     (tmp_path / "tiny" / "solver.py").write_text(noisy)
     done = subprocess.run([sys.executable, "-m", "mycel", "solve", str(tmp_path / "tiny"), "--constraint", "at_least >= 7", "--json", "--out", "none"], capture_output=True, text=True)
     assert json.loads(done.stdout)["solution"]["number"] == 7 and "noise" not in done.stderr
+
+
+def test_a_solver_can_be_tried_on_its_own_example(capsys):
+    assert main(["solve", "document-audit", "--example", "--out", "none"]) == 0 and "document-audit: solved" in capsys.readouterr().out
+    assert main(["solve", "auto", "--example"]) != 0
+
+
+def test_every_question_in_the_readme_finds_its_solver():
+    readme = (BUILTIN.parents[3] / "README.md").read_text("utf-8")
+    asked = [line.split("|")[2:4] for line in readme.split("## Problems it solves")[1].split("## Install")[0].splitlines() if "?" in line and line.startswith("|")]
+    assert {name.strip(" `") for _, name in asked} == {m.name for m in catalogue()}
+    assert not [(q, classify(Problem(objective=q))[:2]) for q, name in asked if classify(Problem(objective=q))[:1][0][0] != name.strip(" `")]

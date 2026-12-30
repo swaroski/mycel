@@ -2,45 +2,150 @@
 
 # mycel
 
-**infrastructure and a runtime for ai agent swarms**
+**Solve practical problems with algorithms, and get answers that have been checked**
 
 [![status](https://img.shields.io/badge/status-early--stage-f5a623)]()
-[![license](https://img.shields.io/badge/license-Apache--2.0-5eead4)]()
-[![rust](https://img.shields.io/badge/rust-1.89-5eead4)]()
+[![license](https://img.shields.io/badge/license-Apache--2.0-5eead4)](LICENSE)
 
-[dashboard](apps/dashboard/index.html) · [architecture](ARCHITECTURE.md) · [roadmap](ROADMAP.md)
+[Problems it solves](#problems-it-solves) · [Install](#install) · [Use your own files](#use-your-own-files) · [AI agents](#ai-agents) · [Known limits](#known-limits)
 
 </div>
 
+Which invoices were paid twice? How much stock should we hold? Who works which shift?
+Mycel answers questions like these from your own files. An ordinary algorithm works out
+the answer, and separate code then reads the same files again and checks it. If the check
+fails, Mycel says so.
+
+It is free, runs on your own computer, and needs no AI model or account. If you want AI
+agents, it also has a server where they can use these solvers, and where nothing sensitive
+happens until you approve it.
+
+![An answer in the web app: ten problems found in a set of invoices, each with the file and line it came from, and five checks that passed](docs/images/solved.png)
+
+## Problems it solves
+
+There are 21 solvers.
+
+| area | question | solver |
+|---|---|---|
+| Money | Which invoices are unpaid, paid twice or wrong? | `document-audit` |
+| | Why did the cloud bill go up? | `cloud-costs` |
+| | Which public contracts and projects deserve a question? | `spending-review` |
+| | Which tariff and which energy savings are worth it? | `energy-saver` |
+| Operations | How much stock should we hold, and when do we reorder? | `inventory-optimizer` |
+| | Who works which shift? | `workforce-scheduler` |
+| | Which lesson goes in which period and room? | `timetable-planner` |
+| | When does each task of a project start, and which quote do we take? | `project-planner` |
+| Transport and places | Which vehicle visits which stop? | `vehicle-router` |
+| | Which warehouses do we run, and what does each ship? | `distribution-planner` |
+| | Where should a clinic, school or depot open? | `site-planner` |
+| | Which road works save drivers the most time? | `traffic-planner` |
+| Software | Which service caused the incident? | `incident-finder` |
+| | Which small edit makes the failing tests pass? | `code-repair` |
+| | Which imports go round in a circle? | `architecture-review` |
+| | Where did our AI agents go wrong? | `agent-review` |
+| Data and research | What is wrong in this table, and how do we repair it? | `data-quality` |
+| | Is the difference between these groups real? | `experiment-analyst` |
+| | Which patterns in this data hold up? | `hypothesis-finder` |
+| | What did earlier studies measure? | `literature-finder` |
+| | Is this Lean 4 statement true? | `theorem-prover` |
+
+Each one was [measured](#09-solvers), on public data where there was some. You can also
+[write your own](docs/writing-a-solver.md).
+
+## Install
+
+### The solvers
+
+You need Python 3.10 or later and git. This was tested on Linux and on Windows with WSL 2.
+
+```bash
+python3 -m venv mycel-env && . mycel-env/bin/activate
+pip install "mycel[all] @ git+https://github.com/swaroski/mycel#subdirectory=python"
+mycel solve document-audit --example
+```
+
+The last line solves the example that comes with a solver. `mycel list` shows all of them.
+`pip install mycel` without the address gets you a different project with the same name.
+
+### The web app and AI agents
+
+You need Docker and a key for a model, here one from Anthropic.
+
+```bash
+git clone https://github.com/swaroski/mycel && cd mycel
+umask 077
+echo "MYCEL_MODEL=claude-opus-5-6
+ANTHROPIC_API_KEY=your key
+MYCEL_TOKEN=$(openssl rand -hex 32)" > .env
+docker compose up --build
+```
+
+Open http://localhost:4000 and sign in with the `MYCEL_TOKEN` in the file `.env`. The first
+build takes a few minutes, and the image is 1.6 GB. To use only the solvers, leave out the
+first two lines of `.env`. The image has every solver except `theorem-prover`, which needs
+Lean.
+
+Other models work too, such as those of OpenAI, Google and DeepSeek, or local ones with
+Ollama. The [settings](#08-running-the-server) list them all, and how to run the server
+without Docker.
+
+## Use your own files
+
+Ask which solver fits, see which files and columns it takes, and run it:
+
+```bash
+mycel suggest "which invoices were paid twice"
+mycel inspect document-audit
+mycel solve document-audit --dataset invoices=invoices.csv --dataset payments=bank.csv
+```
+
+Add limits with `--constraint`, as in `--constraint "service_level >= 95%"`. Each run is
+saved with its files in `mycel-runs/`, together with a report you can open in a browser.
+`mycel verify` checks a saved run again.
+
+From Python:
+
+```python
+from mycel import Problem, Solver
+
+problem = Problem(
+    objective="Minimize warehouse inventory costs",
+    datasets=["inventory.csv", "sales.csv"],
+    constraints=["service_level >= 0.98", "monthly_budget <= 100000"],
+)
+result = Solver.load("inventory-optimizer").solve(problem)
+print(result.summary)
+```
+
+[python/README.md](python/README.md) goes further.
+
+## AI agents
+
+`mycel-server` gives each agent a terminal in a sandbox, a browser, a mailbox and the
+solvers. You describe an objective, and the agents split the work and check each other's
+results. Every call is held against what the agent was allowed to do, and written to a log
+that shows if anyone changes it. Sending an email, clicking in a page or calling a service
+you connected waits for your approval.
+
+[Running the server](#08-running-the-server) explains all of this. If you build agents of
+your own, you can use the Rust crates underneath with the framework you have.
+
+## Known limits
+
+- This is early software. Parts of it will change between versions.
+- An answer is only as good as the files and prices you give it.
+- On small cases a language model alone does as well as most of the solvers. What the
+  solvers add there is speed, no cost per run and a checked answer.
+- [Progress](docs/solver-progress.md) lists the weaknesses of each solver.
+
+To help, see [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ---
 
-### `$` what is this
+# How it works inside
 
-Mycel is a set of Rust crates for running groups of AI agents under signed
-grants that can only get narrower, and a server built from those crates.
-Agents discover capabilities, share tasks in a swarm, work with other
-organizations, recover from a failed tool and keep the fix. Every tool call
-is checked against the agent's grant and a policy, then written to an audit
-log.
-
-You can use the crates beside the agent framework, tools and model provider
-you already have. Or run `mycel-server` (§08), which gives each agent a
-terminal, a browser and a mailbox, and gives you a web workspace where you
-approve what agents do.
-
-```
-$ git clone https://github.com/swaroski/mycel
-$ cargo test --workspace
-```
-
-### `$` why
-
-Single agents and fixed orchestrator/worker pipelines break down once a task
-needs an unfamiliar capability, cross-organization collaboration, or
-recovery from an unexpected failure. Mycel adds that adaptive layer without
-asking every team to standardize on one framework.
-
----
+The rest of this page is for developers.
 
 ### §01 separation of authorities
 
@@ -251,20 +356,8 @@ $ MYCEL_MODEL=openrouter:anthropic/claude-haiku-5.5 cargo run -p mycel-server
 $ open http://127.0.0.1:4000
 ```
 
-With Docker, write a file named `.env` with your model, its API key and a password for the
-server, and start it:
-
-```bash
-umask 077
-echo "MYCEL_MODEL=claude-opus-5-6
-ANTHROPIC_API_KEY=your key
-MYCEL_TOKEN=$(openssl rand -hex 32)" > .env
-docker compose up --build
-```
-
-The server is then at http://localhost:4000 and asks for the `MYCEL_TOKEN` in that file. Its
-data is kept in a volume. The first build takes a few minutes and the image is 1.6 GB. It has
-every solver except `theorem-prover`, which needs Lean.
+You need Rust 1.89, Node 22 and, on Linux, `bubblewrap`. [Install](#install) has the commands
+for Docker, which keeps the server's data in a volume.
 
 An objective goes to a coordinator agent, which decides whether to split it. Parts
 that do not need each other are worked on at the same time, and a part that needs

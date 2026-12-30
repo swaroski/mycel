@@ -35,34 +35,15 @@ Twenty-one are included:
 
 You need Python 3.10 or later.
 
-```
-$ cd python
-$ python3 -m venv .venv && . .venv/bin/activate
-$ pip install -e '.[all]'
-$ mycel solve document-audit --config src/mycel/solvers/audit/example/problem.yaml
-$ mycel solve inventory-optimizer --config src/mycel/solvers/inventory/example/problem.yaml
-$ mycel solve workforce-scheduler --config src/mycel/solvers/workforce/example/problem.yaml
-$ mycel solve vehicle-router --config src/mycel/solvers/routing/example/problem.yaml
-$ mycel solve project-planner --config src/mycel/solvers/project/example/problem.yaml
-$ mycel solve timetable-planner --config src/mycel/solvers/timetable/example/problem.yaml
-$ mycel solve data-quality --config src/mycel/solvers/quality/example/problem.yaml
-$ mycel solve energy-saver --config src/mycel/solvers/energy/example/problem.yaml
-$ mycel solve site-planner --config src/mycel/solvers/siting/example/problem.yaml
-$ mycel solve incident-finder --config src/mycel/solvers/incident/example/problem.yaml
-$ mycel solve experiment-analyst --config src/mycel/solvers/experiment/example/problem.yaml
-$ mycel solve spending-review --config src/mycel/solvers/spending/example/problem.yaml
-$ mycel solve cloud-costs --config src/mycel/solvers/billing/example/problem.yaml
-$ mycel solve code-repair --config src/mycel/solvers/repair/example/problem.yaml
-$ mycel solve traffic-planner --config src/mycel/solvers/traffic/example/problem.yaml
-$ mycel solve distribution-planner --config src/mycel/solvers/distribution/example/problem.yaml
-$ mycel solve architecture-review --config src/mycel/solvers/architecture/example/problem.yaml
-$ mycel solve agent-review --config src/mycel/solvers/agents/example/problem.yaml
-$ mycel solve theorem-prover --config src/mycel/solvers/theorem/example/problem.yaml
-$ mycel solve literature-finder --config src/mycel/solvers/literature/example/problem.yaml
-$ mycel solve hypothesis-finder --config src/mycel/solvers/hypothesis/example/problem.yaml
+```bash
+pip install "mycel[all] @ git+https://github.com/swaroski/mycel#subdirectory=python"
+mycel solve document-audit --example
 ```
 
-`pip install -e .` alone is enough for `document-audit`, `data-quality`,
+`--example` works with every solver in the table above. In a copy of the repository, install
+with `pip install -e '.[all]'` in the `python` folder instead.
+
+Without `[all]`, the install is enough for `document-audit`, `data-quality`,
 `energy-saver`, `incident-finder`, `spending-review`, `cloud-costs` and
 `literature-finder`. The `optimize` extra adds
 NumPy and SciPy for `inventory-optimizer`, `workforce-scheduler`, `site-planner`,
@@ -86,12 +67,12 @@ SCIP as its first engine, with `engine: scip`.
 $ mycel suggest "choose which clinics to open within a budget"
 ```
 
-`mycel install` with the name of one you have says so, and with any other name tells you
-what does the same or how to look on GitHub.
-
 This compares your words with what each solver says about itself. No model is used.
 `mycel solve auto` goes one step further and solves the problem with the best match. If that
 solver needs a table that another one can make from your files, it runs both.
+
+`mycel install` with the name of one you have says so, and with any other name tells you
+what does the same or how to look on GitHub.
 
 ## What a problem looks like
 

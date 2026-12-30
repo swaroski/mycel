@@ -60,6 +60,10 @@ def _problem(args) -> Problem:
 
 
 def _solve(args) -> int:
+    if args.example:
+        if args.config or args.solver == "auto":
+            raise ValueError("--example needs the name of a solver, and no --config")
+        args.config = Solver.load(args.solver).folder / "example" / "problem.yaml"
     problem = _problem(args)
     name = args.solver
     if name == "auto":
@@ -425,6 +429,7 @@ def main(argv: list[str] | None = None) -> int:
     p = command("solve", _solve, "Solve a problem. Exits 0 only when the solution passed every required check.")
     p.add_argument("solver", help="a solver's name, a folder with a solver.yaml, or auto")
     p.add_argument("--config", help="the problem as YAML or JSON")
+    p.add_argument("--example", action="store_true", help="solve the example that comes with the solver")
     p.add_argument("--dataset", action="append", default=[], metavar="ROLE=FILE")
     p.add_argument("--constraint", action="append", default=[], metavar="'NAME >= NUMBER'")
     p.add_argument("--objective")

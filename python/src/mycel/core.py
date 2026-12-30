@@ -651,12 +651,13 @@ def classify(problem: Problem, leaning: dict[str, float] | None = None) -> list[
     plain = lambda text: {re.sub(r"(?<=[^s]{3})s$", "", w) for w in re.findall(r"[a-z0-9]{3,}", text.lower())}  # noqa: E731
     words = plain(problem.objective)
     names = {c.name for c in problem.limits()}
-    scored = []
-    for m in catalogue():
-        about = plain(" ".join(m.keywords))
+    scored, known = [], [(m, plain(" ".join(m.keywords))) for m in catalogue()]
+    for m, about in known:
         required = {r for r, s in m.datasets.items() if s.required}
         fit = 2.0 * len(problem.datasets.keys() & required) / max(1, len(required))
         fit += len(words & about) / max(3, len(words)) + 0.5 * len(names & m.constraints.keys())
+        # Between equals, a word that few solvers use says more.
+        fit += sum(0.01 / sum(w in other for _, other in known) for w in words & about)
         if fit > 0:
             scored.append((m.name, round(fit + (leaning or {}).get(m.name, 0.0), 3)))
     return sorted(scored, key=lambda s: (-s[1], s[0]))

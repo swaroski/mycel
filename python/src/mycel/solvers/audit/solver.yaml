@@ -4,7 +4,7 @@ mycel: ">=0.1.0"
 summary: Matches invoices to payments, contracts, receipts and the documents behind them, and reports duplicates, missing or wrong payments, overcharges and arithmetic errors with the exact file, line and value behind each one.
 entry: solver:DocumentAudit
 problem_types: [reconciliation, financial_audit, invoice_matching]
-keywords: [invoice, payment, reconcile, reconciliation, audit, duplicate, receipt, contract, statement, bank, ledger, overcharge]
+keywords: [invoice, payment, paid, unpaid, overpaid, reconcile, reconciliation, audit, duplicate, receipt, contract, statement, bank, ledger, overcharge]
 objective: Account for every payment once, exactly, and explain every difference
 datasets:
   invoices:
