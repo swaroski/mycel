@@ -2,6 +2,7 @@ name: cloud-costs
 version: 1.0.0
 mycel: ">=0.1.0"
 summary: Reads a cloud bill by day and finds which services began to cost more, since when, by how much, and in which region, account or resource the extra money went.
+area: Money
 entry: solver:CloudCosts
 problem_types: [cloud_cost_analysis, cost_anomaly, bill_analysis]
 keywords: [cloud, bill, billing, cost, costs, aws, azure, gcp, focus, finops, infrastructure, spend, invoice, anomaly, spike, usage, hosting]

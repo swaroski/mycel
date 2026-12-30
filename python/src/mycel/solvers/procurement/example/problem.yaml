@@ -1,0 +1,9 @@
+solver: procurement-optimizer
+objective: Split a purchase of 12 kitchen items over the quotes of 5 invented suppliers
+datasets:
+  needs: needs.csv
+  offers: offers.csv
+  suppliers: suppliers.csv
+constraints:
+  - share <= 40%
+  - reliability >= 90%

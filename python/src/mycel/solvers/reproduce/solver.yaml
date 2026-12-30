@@ -1,0 +1,41 @@
+name: research-reproducer
+version: 1.0.0
+mycel: ">=0.1.0"
+summary: Computes the numbers claimed in a paper again from its data, or tests whether they fit each other, and says which match, which do not and which cannot be checked.
+area: Data and research
+entry: solver:ResearchReproducer
+problem_types: [reproducibility, research_verification, statistical_check]
+keywords: [reproduce, reproducible, replicate, paper, study, claims, reported, published, results, recalculate, statistics, p value, mean, standard deviation, t test, error, errors, peer review, data, table, impossible]
+objective: Check every number claimed in a paper against its data or its other numbers
+datasets:
+  claims:
+    description: "One row per claim, with the number as `reported` in the paper, all its decimals included, such as 5.20 or <0.001. `statistic` is count, percent, sum, mean, median, sd, se, min, max, difference, d, t, f, r, chi2 or p, where a p from data says of what: p of t, p of f, p of r, p of chi2. From data: name the `column`, and `by` and `groups` such as `drug; placebo` to choose rows or compare groups. `with` is the second column of r, or of a paired difference or t. `equals` is the value that count and percent look for. From numbers alone: write them as printed in `given`, such as `t=2.10; df=28` or `n=28; items=1`."
+    columns: [claim, statistic, reported]
+    optional_columns: [column, with, equals, by, groups, given]
+  data:
+    required: false
+    description: The data of the paper, one row per person or measurement, with any columns. Empty cells count as missing.
+constraints: {}
+outputs:
+  claims:
+    description: Every claim with its verdict, the number found and how it was computed. `low` and `high` differ when the numbers given are rounded.
+    columns: [claim, statistic, reported, verdict, value, low, high, way, rows, note]
+compute: [scipy]
+skills: [tables.read]
+strategies:
+  the usual formula: Computes each number once with the usual formula and compares it with the paper.
+  usual formula and known variants: Allows for the rounding of all printed numbers, and where the usual formula does not match, tries the variants that papers often use without saying so.
+verification:
+  - Every number computed again from the files by other formulas, without the solver's statistics library
+  - Every verdict drawn again from the rounding of the reported number
+  - Whether a mean, percentage or standard deviation is possible tried by going through the possible totals
+metrics: [claims, match, other_way, differ, not_checked, turned]
+resources: { memory_mb: 1024, seconds: 120, processors: 1 }
+permissions: { network: false, write_files: false }
+agent_brief: Copy each number as printed, with its zeros at the end, because the decimals say how exact it is. Take the claims from the text and tables before looking at the data, and include those that look right. Use `items=1` only if every answer was a whole number, and items=k for a mean over k such answers. Before anyone calls a claim wrong, look for excluded rows, weights and other tests in the methods section, and ask the authors.
+limitations:
+  - A claim that differs is a reason to ask. Excluded rows, weights, corrections and typing errors all lead to it, and it says nothing about intent.
+  - A claim that matches is computed right. Whether the study was planned well and the data are true is a different question.
+  - With few decimals a variant can match by chance.
+  - The test of a standard deviation finds many impossible ones and not all of them. The tests of a mean, percentage or standard deviation need whole numbers as answers and small groups.
+  - Regressions with several variables, mixed models, survival times and exact tests are not covered. Up to 500 claims and 200,000 rows. The example is invented.

@@ -1,0 +1,5 @@
+solver: agent-debugger
+objective: Find out why an invented support agent refused a refund in run 3 that it gave in four other runs
+datasets:
+  calls: calls.csv
+  runs: runs.csv

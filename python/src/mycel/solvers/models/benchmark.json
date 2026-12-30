@@ -1,0 +1,63 @@
+{
+  "solver": "llm-optimizer",
+  "version": "1.0.0",
+  "mycel": "0.1.0",
+  "about": "invented measurements of eight models whose true quality is known, 100 draws for each number of items. It counts the choices that are in truth under the floor, and compares with taking the cheapest model whose average is above it.",
+  "python": "3.10.12",
+  "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+  "quick": false,
+  "model_tokens": 0,
+  "summary": {
+    "answers_given": "366 of 400",
+    "failed_own_checks": 0,
+    "choices_under_the_floor": "1 of 366",
+    "the_same_by_average_alone": "127 of 400",
+    "times_the_least_possible_cost": 1.66
+  },
+  "cases": [
+    {
+      "case": "50 items",
+      "draws": 100,
+      "answers": 71,
+      "no_answer": 29,
+      "failed_own_checks": 0,
+      "under_the_floor": 0,
+      "under_the_floor_by_average": 50,
+      "times_the_least_possible_cost": 4.16,
+      "seconds": 3.8
+    },
+    {
+      "case": "100 items",
+      "draws": 100,
+      "answers": 95,
+      "no_answer": 5,
+      "failed_own_checks": 0,
+      "under_the_floor": 0,
+      "under_the_floor_by_average": 43,
+      "times_the_least_possible_cost": 3.66,
+      "seconds": 5.5
+    },
+    {
+      "case": "300 items",
+      "draws": 100,
+      "answers": 100,
+      "no_answer": 0,
+      "failed_own_checks": 0,
+      "under_the_floor": 1,
+      "under_the_floor_by_average": 25,
+      "times_the_least_possible_cost": 2.08,
+      "seconds": 13.4
+    },
+    {
+      "case": "1000 items",
+      "draws": 100,
+      "answers": 100,
+      "no_answer": 0,
+      "failed_own_checks": 0,
+      "under_the_floor": 0,
+      "under_the_floor_by_average": 9,
+      "times_the_least_possible_cost": 1.66,
+      "seconds": 42.6
+    }
+  ]
+}

@@ -1,0 +1,128 @@
+{
+  "solver": "public-transit",
+  "version": "1.0.0",
+  "mycel": "0.1.0",
+  "about": "Mandl's network of 15 stops and 15,570 trips with line plans published for it, taken as one hour. The fleet, the bus size and the frequencies are chosen here, so the figures cannot be set beside those of the papers.",
+  "python": "3.10.12",
+  "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+  "quick": false,
+  "model_tokens": 0,
+  "summary": {
+    "solved": "10 of 10",
+    "proven_best_or_within_1_percent": 10,
+    "simple_way_overfills_buses": 0,
+    "mean_saving_where_it_does_not": "3.2%"
+  },
+  "cases": [
+    {
+      "case": "Mandl (1980) 4 routes",
+      "lines": 4,
+      "status": "solved",
+      "minutes": 13.8735,
+      "simple_way": 13.9491,
+      "highest_load": 0.9714,
+      "simple_way_load": 0.8095,
+      "gap": 0.0,
+      "seconds": 1.2
+    },
+    {
+      "case": "Baaj and Mahmassani (1991) 6 lines",
+      "lines": 6,
+      "status": "solved",
+      "minutes": 13.1251,
+      "simple_way": 13.1712,
+      "highest_load": 0.82,
+      "simple_way_load": 0.7625,
+      "gap": 0.0,
+      "seconds": 1.4
+    },
+    {
+      "case": "Baaj and Mahmassani (1991) 7 lines",
+      "lines": 7,
+      "status": "solved",
+      "minutes": 13.6873,
+      "simple_way": 14.0703,
+      "highest_load": 0.8946,
+      "simple_way_load": 0.7157,
+      "gap": 0.0,
+      "seconds": 1.3
+    },
+    {
+      "case": "Baaj and Mahmassani (1991) 8 lines",
+      "lines": 8,
+      "status": "solved",
+      "minutes": 12.9637,
+      "simple_way": 13.4656,
+      "highest_load": 0.9643,
+      "simple_way_load": 0.8524,
+      "gap": 0.0,
+      "seconds": 2.1
+    },
+    {
+      "case": "Nikolic (2013) 4 routes",
+      "lines": 4,
+      "status": "solved",
+      "minutes": 12.3012,
+      "simple_way": 12.4776,
+      "highest_load": 0.9214,
+      "simple_way_load": 0.7976,
+      "gap": 0.0,
+      "seconds": 1.2
+    },
+    {
+      "case": "Nikolic (2013) 6 routes",
+      "lines": 6,
+      "status": "solved",
+      "minutes": 12.045,
+      "simple_way": 12.5106,
+      "highest_load": 0.9167,
+      "simple_way_load": 0.8048,
+      "gap": 0.0,
+      "seconds": 3.8
+    },
+    {
+      "case": "Nikolic (2013) 7 routes",
+      "lines": 7,
+      "status": "solved",
+      "minutes": 12.0222,
+      "simple_way": 12.672,
+      "highest_load": 0.8381,
+      "simple_way_load": 0.8155,
+      "gap": 0.0,
+      "seconds": 2.0
+    },
+    {
+      "case": "Nikolic (2013) 8 routes",
+      "lines": 8,
+      "status": "solved",
+      "minutes": 12.0281,
+      "simple_way": 12.5521,
+      "highest_load": 0.9071,
+      "simple_way_load": 0.8095,
+      "gap": 0.0,
+      "seconds": 4.6
+    },
+    {
+      "case": "Bagloee and Ceder (2011) 12 routes",
+      "lines": 12,
+      "status": "solved",
+      "minutes": 13.0613,
+      "simple_way": 13.6566,
+      "highest_load": 0.9429,
+      "simple_way_load": 0.8196,
+      "gap": 0.0,
+      "seconds": 7.1
+    },
+    {
+      "case": "Buba and Lee (2018) 12 routes",
+      "lines": 12,
+      "status": "solved",
+      "minutes": 12.2763,
+      "simple_way": 13.0167,
+      "highest_load": 0.931,
+      "simple_way_load": 0.8857,
+      "gap": 0.0,
+      "seconds": 9.9
+    }
+  ]
+}

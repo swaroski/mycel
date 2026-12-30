@@ -1,0 +1,9 @@
+solver: process-miner
+objective: Find out how claims really run at an invented insurer, where they lose time and which ones break the rules
+datasets:
+  events: events.csv
+  rules: rules.csv
+parameters:
+  ends: [Claim closed]
+constraints:
+  - connections <= 18

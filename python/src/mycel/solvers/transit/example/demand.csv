@@ -1,0 +1,167 @@
+from,to,passengers
+Airport,Business park,15
+Airport,Fishmarket,7
+Airport,Hospital,8
+Airport,Library,9
+Airport,Mill Road,9
+Airport,Museum,10
+Airport,Station,18
+Airport,Town hall,12
+Airport,University,8
+Airport,Westwood,7
+Business park,Fishmarket,21
+Business park,Garden city,14
+Business park,Harbour,8
+Business park,Hospital,21
+Business park,Library,34
+Business park,Mill Road,21
+Business park,Museum,29
+Business park,Northfield,15
+Business park,Southgate,15
+Business park,Stadium,10
+Business park,Station,48
+Business park,Town hall,29
+Business park,University,20
+Business park,Westwood,16
+Fishmarket,Airport,7
+Fishmarket,Hospital,9
+Fishmarket,Library,10
+Fishmarket,Mill Road,8
+Fishmarket,Museum,7
+Fishmarket,Northfield,8
+Fishmarket,Station,11
+Fishmarket,Town hall,17
+Fishmarket,University,12
+Fishmarket,Westwood,8
+Garden city,Business park,7
+Garden city,Museum,8
+Garden city,Station,7
+Garden city,Town hall,9
+Garden city,Westwood,8
+Harbour,Business park,12
+Harbour,Mill Road,8
+Harbour,Museum,7
+Harbour,Station,16
+Hospital,Business park,24
+Hospital,Fishmarket,21
+Hospital,Garden city,7
+Hospital,Library,8
+Hospital,Mill Road,10
+Hospital,Museum,26
+Hospital,Northfield,8
+Hospital,Southgate,11
+Hospital,Station,71
+Hospital,Town hall,29
+Hospital,University,23
+Hospital,Westwood,8
+Library,Business park,11
+Library,Fishmarket,12
+Library,Hospital,21
+Library,Mill Road,9
+Library,Museum,23
+Library,Southgate,12
+Library,Stadium,11
+Library,Station,27
+Library,Town hall,40
+Library,University,28
+Library,Westwood,10
+Mill Road,Business park,7
+Mill Road,Fishmarket,8
+Mill Road,Harbour,8
+Mill Road,Hospital,28
+Mill Road,Library,14
+Mill Road,Station,18
+Mill Road,Town hall,33
+Mill Road,University,13
+Museum,Airport,11
+Museum,Business park,21
+Museum,Fishmarket,14
+Museum,Harbour,8
+Museum,Hospital,23
+Museum,Library,19
+Museum,Mill Road,17
+Museum,Station,42
+Museum,Town hall,33
+Museum,University,40
+Museum,Westwood,11
+Northfield,Business park,14
+Northfield,Hospital,12
+Northfield,Library,9
+Northfield,Museum,10
+Northfield,Southgate,9
+Northfield,Station,24
+Northfield,Town hall,18
+Northfield,University,17
+Southgate,Airport,8
+Southgate,Business park,7
+Southgate,Fishmarket,11
+Southgate,Hospital,8
+Southgate,Library,13
+Southgate,Mill Road,11
+Southgate,Museum,13
+Southgate,Northfield,8
+Southgate,Station,7
+Southgate,Town hall,27
+Southgate,Westwood,17
+Stadium,Business park,16
+Stadium,Fishmarket,7
+Stadium,Hospital,17
+Stadium,Mill Road,9
+Stadium,Southgate,8
+Stadium,Station,15
+Stadium,Town hall,13
+Station,Airport,17
+Station,Business park,41
+Station,Fishmarket,28
+Station,Garden city,15
+Station,Hospital,34
+Station,Library,42
+Station,Mill Road,29
+Station,Museum,9
+Station,Northfield,21
+Station,Southgate,32
+Station,Stadium,7
+Station,Town hall,50
+Station,University,47
+Station,Westwood,44
+Town hall,Airport,8
+Town hall,Business park,20
+Town hall,Fishmarket,14
+Town hall,Garden city,17
+Town hall,Hospital,15
+Town hall,Library,28
+Town hall,Mill Road,33
+Town hall,Museum,21
+Town hall,Northfield,10
+Town hall,Southgate,25
+Town hall,Stadium,17
+Town hall,Station,18
+Town hall,University,66
+Town hall,Westwood,14
+University,Airport,10
+University,Business park,57
+University,Fishmarket,15
+University,Garden city,17
+University,Hospital,59
+University,Library,16
+University,Mill Road,13
+University,Museum,25
+University,Northfield,10
+University,Southgate,21
+University,Stadium,23
+University,Station,73
+University,Town hall,13
+University,Westwood,21
+Westwood,Airport,8
+Westwood,Business park,21
+Westwood,Fishmarket,12
+Westwood,Hospital,14
+Westwood,Library,23
+Westwood,Mill Road,11
+Westwood,Museum,19
+Westwood,Northfield,12
+Westwood,Southgate,13
+Westwood,Stadium,10
+Westwood,Station,36
+Westwood,Town hall,18
+Westwood,University,45

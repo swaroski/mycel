@@ -96,3 +96,27 @@ def test_the_benchmark_checker_scores_a_known_roster_by_hand(tmp_path):
     worse = {"assignments": [{"name": "B", "day": 0, "shift": "N"}, {"name": "B", "day": 1, "shift": "D"}, {"name": "A", "day": 0, "shift": "D"}], "totals": {"penalty": 3}}
     failed = {c.name for c in solver.check(problem, solver.params(problem), worse) if c.passed is False}
     assert {"rotation", "days_off"} <= failed
+
+
+def test_a_sick_person_is_replaced_with_few_changes(solved, tmp_path):
+    # Hugo falls ill, so the roster in force has to change, and only as far as needed.
+    example = Problem.from_file(EXAMPLE)
+    rows = solved.solution["assignments"]
+    current = tmp_path / "current.csv"
+    current.write_text("name,date,shift,skill\n" + "".join(f"{r['name']},{r['date']},{r['shift']},{r['skill']}\n" for r in rows))
+    wishes = tmp_path / "requests.csv"
+    ill = sorted({r["date"] for r in rows if r["name"] == "Hugo Berg"})
+    assert ill
+    kept = [line for line in open(example.datasets["requests"]).read().splitlines() if not line.startswith("Hugo Berg")]
+    head = kept[0].split(",")
+    wishes.write_text("\n".join([*kept, *(",".join({"name": "Hugo Berg", "date": d, "want": "unavailable"}.get(h, "") for h in head) for d in ill)]) + "\n")
+    problem = example.model_copy(update={"datasets": {**example.datasets, "current": str(current), "requests": str(wishes)}})
+    result = Solver.load("workforce-scheduler").solve(problem, time_limit=30)
+    assert result.status == "solved", result.summary
+    assert not [r for r in result.solution["assignments"] if r["name"] == "Hugo Berg" and r["date"] in ill]
+    # His days go, and each needs somebody else. A roster made by hand moves far more.
+    assert 2 * len(ill) <= result.metrics["changes"] <= 6 * len(ill) < result.baseline["changes"], (len(ill), result.metrics, result.baseline)
+    # A plan that says it changes less than it does is caught.
+    result.solution["totals"]["changes"] -= 1
+    solver = Solver.load("workforce-scheduler")
+    assert "changes" in [c.name for c in solver.check(problem, solver.params(problem), result.solution) if not c.passed]

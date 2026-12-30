@@ -1,0 +1,47 @@
+name: design-optimizer
+version: 1.0.0
+mycel: ">=0.1.0"
+summary: Finds the best values for the parameters of a design from formulas for its goals and limits, or the front of best compromises when goals conflict.
+area: Science and engineering
+entry: solver:DesignOptimizer
+problem_types: [engineering_design, nonlinear_optimization, pareto_front]
+keywords: [design, engineering, optimize, parameters, dimensions, formula, equation, nonlinear, minimize, weight, stress, deflection, thickness, diameter, vessel, beam, spring, truss, pareto, trade-off, tolerance]
+objective: Find the dimensions that make a design as good as possible while it keeps every limit
+datasets:
+  parameters:
+    description: What may be chosen, with its `low` and `high` end. `step` is for sizes that come in steps, counted from the low end, such as 1 for a number of bolts. A parameter with the same low and high is a constant.
+    columns: [parameter, low, high]
+    optional_columns: [step, unit]
+  formulas:
+    description: "One row per quantity, with a `name` and a `formula` of parameters and of names in rows above it, such as `pi * r^2 * h`. `aim` is low or high for a goal. `least` and `most` are limits. A row with none of the three is a step of the calculation. Formulas take + - * / ^, comparisons, `pi`, `sqrt`, `exp`, `log`, `sin`, `cos`, `tan`, `abs`, `min`, `max` and `when(condition, a, b)`."
+    columns: [name, formula]
+    optional_columns: [aim, least, most, unit]
+outputs:
+  design:
+    description: The chosen value of each parameter.
+    columns: [parameter, value]
+  values:
+    description: Every quantity of the design, with its limits.
+    columns: [name, value, least, most]
+  front:
+    description: With two or more goals, designs of which none is better than another at every goal, with a column for each parameter and goal.
+compute: [scipy]
+skills: [tables.read, formulas.read, formulas.allowed]
+strategies:
+  one parameter at a time: Starts in the middle and moves one parameter after the other over a grid until nothing improves.
+  global search: Several starts of differential evolution over the whole range, each finished by a method that follows slopes. When every parameter has steps and there are at most six million combinations, it tries all of them.
+verification:
+  - Every formula read and worked out again by a separate evaluator
+  - Every limit and every range tested on the result
+  - Another kind of search, with its own formulas, looks for a better design
+  - No design on the front beaten by another
+metrics: [starts_that_agree, all_tried, on_front]
+resources: { memory_mb: 1024, seconds: 180, processors: 1 }
+permissions: { network: false, write_files: false }
+agent_brief: Take the formulas from a design code, a textbook or the person, name the source, and keep one system of units throughout. Give every limit its own row, and also put physical common sense into limits, since the search uses every gap in the formulas. Show the person which limits the design touches, because a change there changes the design. The parameters stay names, so `d` and `D` are two different ones.
+limitations:
+  - The answer is as good as the formulas. Whatever they leave out, such as fatigue, buckling or making the part, is not looked at.
+  - It is a search. Except when all combinations are tried, nothing proves that no better design exists.
+  - A design often sits exactly on a limit. Add your own safety margin and tolerances to the limits.
+  - Each design is worked out from formulas. It does not run simulations or finite elements.
+  - Up to 30 parameters, 100 formulas and 4 goals. The example is invented.

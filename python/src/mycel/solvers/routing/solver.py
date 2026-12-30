@@ -5,7 +5,9 @@ from typing import Any, Literal
 from pydantic import Field
 
 from mycel import compute
-from mycel.core import Candidate, Check, Finding, Infeasible, Problem, Solver, Strict
+from mycel.answer import ALONE, names, same
+from mycel.core import Candidate, Check, Finding, Infeasible, NeedsInput, Problem, Solver, Strict
+from mycel.skills import tables
 
 from . import model
 from .check import check_instance, check_plan
@@ -82,6 +84,40 @@ class VehicleRouter(Solver):
         # The preferred plan wins; the other is offered beside it.
         first = (len(routes), cost) if data.params.priority == "fewest_vehicles" and not net.benchmark else (0, cost)
         return Candidate(name=name, solution=solution, metrics={**total, "stops_served": round(len(seen) / (len(net.places) - 1), 4)}, score=1e12 * len(left) + 1e9 * first[0] + first[1], time_limited=limited)
+
+    answer = ({"vehicle": tables.text, "stop": tables.text}, {"order": tables.whole, "service_begins": tables.clock})
+
+    def outside(self, data: Data, rows: list[tables.Row]) -> tuple[Candidate, list[Check]]:
+        net = data.net
+        if net.benchmark:
+            raise NeedsInput(ALONE)
+        vans, stops = {same(v.name): k for k, v in enumerate(net.vehicles)}, {same(p): i for i, p in enumerate(net.places)}
+        routes, strange = {}, []
+        if all(r.values.get("order") is not None for r in rows):
+            rows = sorted(rows, key=lambda r: r["order"])
+        for r in rows:
+            k, i = vans.get(same(r["vehicle"])), stops.get(same(r["stop"]))
+            if k is None or i is None:
+                strange.append(f"there is no vehicle called {r['vehicle']}" if k is None else f"{r['stop']} is not a stop")
+            elif i:  # the depot is where every route starts and ends
+                routes.setdefault(k, []).append((i, r.values.get("service_begins")))
+        c = self._candidate(data, "the answer", [(k, [i for i, _ in v]) for k, v in routes.items()])
+        for (k, visits), row in zip(routes.items(), c.solution["routes"]):
+            if any(t is None for _, t in visits):
+                continue  # without times, the best ones for this order were worked out
+            opens = max(net.vehicles[k].start, net.windows[0][0])
+            begins, now, last = [], opens, 0
+            for i, minute in visits:
+                soonest = now + net.service[last] + net.seconds[last][i]
+                # A time in whole minutes may be up to one short of the real one.
+                now = soonest if 0 < soonest - minute * 60 < 60 else minute * 60
+                begins.append(now)
+                last = i
+            row["leaves"] = clock(max(opens, begins[0] - net.seconds[0][visits[0][0]]))
+            row["back"] = clock(now + net.service[last] + net.seconds[last][0])
+            for v, t in zip((v for v in c.solution["visits"] if v["vehicle"] == row["vehicle"]), begins):
+                v["service_begins"] = clock(t)
+        return c, [names(list(dict.fromkeys(strange)))]
 
     def baseline(self, data: Data) -> Candidate:
         """Each vehicle in turn drives to the nearest stop it can still serve."""

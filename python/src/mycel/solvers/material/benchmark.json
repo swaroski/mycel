@@ -1,0 +1,42 @@
+{
+  "solver": "material-selector",
+  "version": "1.0.0",
+  "mycel": "0.1.0",
+  "about": "the published choice of a material for the mast of a sailing boat among 15 (Farag, Quantitative Methods of Materials Selection, in Kutz, Handbook of Materials Selection, Wiley 2002, tables 4 to 6), and invented tables with up to 3,000 materials for the time it takes.",
+  "python": "3.10.12",
+  "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+  "quick": false,
+  "model_tokens": 0,
+  "summary": {
+    "same_choice_as_published": true,
+    "indices_as_published": "14 of 15",
+    "solved": "3 of 3",
+    "slowest_seconds": 3.3
+  },
+  "cases": [
+    {
+      "case": "mast",
+      "status": "solved",
+      "choice": "Epoxy-carbon",
+      "on_front": 10,
+      "published_choice": "Epoxy-carbon",
+      "indices_as_published": "14 of 15",
+      "others": "AISI 4130 +5.9",
+      "seconds": 0.7
+    },
+    {
+      "case": "300 invented",
+      "status": "solved",
+      "choice": "m150",
+      "on_front": 109,
+      "seconds": 0.8
+    },
+    {
+      "case": "3000 invented",
+      "status": "solved",
+      "choice": "m876",
+      "on_front": 435,
+      "seconds": 3.3
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+solver: gpu-planner
+objective: Run three days of invented training and evaluation jobs for the least rent
+datasets:
+  jobs: jobs.csv
+  servers: servers.csv
+constraints:
+  - budget <= 650

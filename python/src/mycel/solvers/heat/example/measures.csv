@@ -1,0 +1,13 @@
+measure,district,cost,cooling,most
+Street trees (100),,85000,0.14,12
+Street trees (100),Old Town,140000,0.12,4
+Street trees (100),Hill Park,85000,0.09,5
+Pocket park,,420000,0.55,2
+Pocket park,Old Town,690000,0.5,1
+Light roofs,,160000,0.24,6
+Light roofs,Harbor,120000,0.3,8
+Green roofs,,390000,0.35,4
+Shaded squares,,95000,0.13,5
+Opened stream,Riverside,1300000,1.4,1
+Opened stream,Mill Lane,1650000,1.6,1
+Unsealed car parks,,60000,0.07,6

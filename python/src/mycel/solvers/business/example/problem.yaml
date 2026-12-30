@@ -1,0 +1,11 @@
+solver: business-simulator
+objective: See if an invented bakery runs out of cash this year, and which change helps most
+datasets:
+  flows: flows.csv
+  changes: changes.csv
+parameters:
+  cash: 21000
+  first: 2026-01
+  months: 12
+constraints:
+  - changes <= 2

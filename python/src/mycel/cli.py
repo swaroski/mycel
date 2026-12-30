@@ -7,7 +7,9 @@ import datetime as dt
 import json
 import os
 import re
+import secrets
 import sys
+import tempfile
 from pathlib import Path
 
 import yaml
@@ -94,6 +96,27 @@ def _solve(args) -> int:
     return 0 if result.status == "solved" else 2
 
 
+def _check(args) -> int:
+    text = sys.stdin.read() if args.answer == "-" else Path(args.answer).read_text("utf-8-sig")
+    if not text.strip():
+        raise ValueError("The answer is empty.")
+    result = Solver.load(args.solver).solve(_problem(args).model_copy(update={"answer": text}), time_limit=args.time_limit)
+    if args.json:
+        print(result.model_dump_json())
+        return 0 if result.verified else 2
+    print("\n".join([result.summary, *result.questions]))
+    if result.verification:
+        print()
+        _checks(result.verification)
+    if both := [k for k, v in result.metrics.items() if k in result.baseline and isinstance(v, (int, float)) and not isinstance(v, bool)]:
+        print(f"\n  {'':24}{'the answer':>14}{'mycel':>14}")
+        for k in both:
+            print(f"  {k:24}{result.metrics[k]:>14,}{result.baseline[k]:>14,}")
+    for f in result.findings:
+        print(f"\n{f.text}")
+    return 0 if result.verified else 2
+
+
 def _suggest(args) -> int:
     ranked = classify(Problem(objective=args.text))[:5]
     print(json.dumps([n for n, _ in ranked]) if args.json else "\n".join(n for n, _ in ranked) or "No installed solver suits this.")
@@ -146,6 +169,120 @@ def _sensitivity(args) -> int:
     for t in found.trials:
         moved = ", ".join(f"{k} {v:+g}" for k, v in t.change.items() if v) or "the same numbers"
         print(f"  {t.limit} {t.tried:g} (was {t.given:g}): {t.status}" + (f", {moved}" if t.change else "") + (" (stopped on the time limit)" if t.time_limited else ""))
+    return 0
+
+
+def _whatif(args) -> int:
+    from .scenarios import facts, spread, what_if
+
+    problem, solver = _problem(args), Solver.load(args.solver)
+    if args.facts:
+        print(json.dumps(facts(problem)))
+        return 0
+    if not args.change and not args.scenarios:
+        raise NeedsInput("say what changes with --change")
+    # Each change on its own, or all of them at once, many times where they are random.
+    cases = json.loads(Path(args.scenarios).read_text("utf-8")) if args.scenarios else {c: [c] for c in args.change} if args.runs == 1 and not args.together else {f"run {i + 1}": args.change for i in range(args.runs)}
+    found = what_if(solver, problem, cases, args.time_limit, problem.seed, args.seconds)
+    if args.json:
+        print(found.model_dump_json())
+        return 0
+    print(f"As it is: {found.summary}")
+    for s in found.scenarios if args.runs == 1 else []:
+        moved = ", ".join(f"{k} {v:+g}" for k, v in s.change.items() if v) or "the same numbers"
+        print(f"\n{s.name}\n  the best plan then: {s.status}" + (f", {moved}" if s.change else f". {s.summary}"))
+        if s.time_limited:
+            print("  time ran out, so small differences mean little. Try a longer --time-limit")
+        if s.holds is not None:
+            print("  the plan you have: " + ("still keeps every limit" if s.holds else "no longer works. " + "; ".join(s.breaks[:3])))
+        if s.kept and s.holds:
+            print("    and comes to " + ", ".join(f"{k} {v:g}" for k, v in s.kept.items() if k in s.metrics and s.metrics[k] != v))
+    known = [s for s in found.scenarios if s.holds is not None]
+    if args.runs > 1:
+        print(f"\n{sum(s.status == 'solved' for s in found.scenarios)} of {args.runs} runs have an answer." + (f" The plan you have keeps every limit in {sum(bool(s.holds) for s in known)} of {len(known)}." if known else ""))
+        print(f"\n  {'':28}{'now':>12}{'10% below':>12}{'middle':>12}{'10% above':>12}")
+        for k, (low, middle, high) in spread(found).items():
+            print(f"  {k:28}{found.metrics[k]:>12,g}{low:>12,g}{middle:>12,g}{high:>12,g}")
+    return 0
+
+
+def _react(args) -> int:
+    from .scenarios import react
+
+    path = Path(args.file)
+    asked = json.loads(path.read_text("utf-8"))
+    problem = Problem(**asked["problem"]).relative_to(path.parent)
+    now, holds, breaks = react(Solver.load(args.solver), problem, asked["event"], asked["plan"])
+    # Named as they were given, next to the event.
+    inside = {role: str(Path(p).relative_to(path.parent)) for role, p in now.datasets.items()}
+    print(json.dumps({"problem": now.model_copy(update={"datasets": inside}).model_dump(), "holds": holds, "breaks": breaks}))
+    return 0
+
+
+def _prove(args) -> int:
+    from .prove import prove
+    from .written import write
+
+    with tempfile.TemporaryDirectory() as folder:
+        if args.solver.endswith(".json"):
+            args.solver = str(write(json.loads(Path(args.solver).read_text("utf-8")), Path(folder)))
+        return _proved(args, Solver.load(args.solver), prove)
+
+
+def _proved(args, solver: Solver, prove) -> int:
+    config = args.config or solver.folder / "example" / "problem.yaml"
+    result, checks = prove(solver, Problem.from_file(config), args.seconds, on_step=(lambda name: print(json.dumps({"step": name}), file=sys.stderr, flush=True)) if args.progress else None)
+    if args.json:
+        print(json.dumps({"result": result.model_dump() if result else None, "checks": [c.model_dump() for c in checks]}))
+    else:
+        _checks(checks)
+    return 0 if all(c.passed is not False for c in checks if c.required) else 2
+
+
+def _challenge(args) -> int:
+    from . import challenge
+
+    folder = Path(args.folder)
+    if args.do == "new":
+        if not (args.judge and args.goal and args.config):
+            raise NeedsInput("A new challenge needs --judge, --goal and --config.")
+        secret = args.secret if args.secret is not None else secrets.randbits(48)
+        challenge.create(folder, args.title or folder.name, Solver.load(args.judge), args.goal, args.better, Problem.from_file(args.config), [Problem.from_file(h) for h in args.hidden], secret, args.seconds, args.anonymous)
+    elif args.do == "enter":
+        if not args.solver:
+            raise NeedsInput("Say which solver enters with --solver.")
+        from .written import write
+
+        with tempfile.TemporaryDirectory() as made:
+            name = str(write(json.loads(Path(args.solver).read_text("utf-8")), Path(made))) if args.solver.endswith(".json") else args.solver
+            challenge.keep(folder, challenge.enter(folder, Solver.load(name), (lambda step: print(step, file=sys.stderr, flush=True)) if not args.json else None, args.why))
+    c, entries = challenge.load(folder), challenge.board(folder)
+    if args.json:
+        # Without the reference, which would tell an entrant what to aim for.
+        print(json.dumps({"challenge": c.model_dump(exclude={"reference"}), "problems": len(c.reference), "entries": entries}))
+        return 0
+    print(f"{c.title}: the {c.better} {c.goal}, the better. {len(c.reference)} hidden problems, judged by {c.judge}.")
+    if c.simple is not None:
+        print(f"The simple way is {c.simple:.1%} behind the judge's own answer.")
+    if c.names:
+        print(c.names)
+    print(f"Share {folder / 'public'} and keep the rest to yourself." if args.do == "new" else "" if entries else "Nobody has entered yet.")
+    for place, e in enumerate(entries, 1):
+        behind = "" if e["behind"] is None else f", {abs(e['behind']):.1%} {'behind' if e['behind'] >= 0 else 'ahead of'} the judge's own answer"
+        print(f"{place:>3}. {e['solver']} {e['version']}: {e['passed']} of {e['problems']} passed{behind}, {e['seconds']:g} s{'' if e['repeatable'] else ', another answer on a second run'}")
+        for f in e["failures"]:
+            print(f"       {f}")
+    return 0
+
+
+def _notebook(args) -> int:
+    from .notebook import notebook
+
+    text = notebook(Path(args.run_folder))
+    if args.out:
+        Path(args.out).write_text(text, "utf-8")
+    else:
+        print(text)
     return 0
 
 
@@ -297,7 +434,7 @@ def _list(args) -> int:
         print(json.dumps([s for s in listing() if s["name"] in names]))
     else:
         for m in found:
-            print(f"{m.name} {m.version}\n  {m.summary}")
+            print(f"{m.name} {m.version}, {m.area}\n  {m.summary}")
         from .registry import reviews
 
         extra = [p for p in packages() if fits(f"{p['name']} {p['summary']} {p['kind']}")]
@@ -339,6 +476,9 @@ def _inspect(args) -> int:
         print("\nTables it makes")
         for name, table in m.outputs.items():
             print(f"  {name}: {table.description}")
+    if m.answer:
+        print(f"\nThe answer it can check\n  {m.answer.description}")
+        print(f"    columns: {', '.join(m.answer.columns)}" + (f"; optional: {', '.join(m.answer.optional_columns)}" if m.answer.optional_columns else ""))
     print("\nConstraints")
     for name, about in m.constraints.items():
         print(f"  {name}: {about}")
@@ -463,9 +603,61 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--by", type=float, action="append", metavar="PERCENT", help="how far to move each limit, both ways (default: 10 and 20)")
     p.add_argument("--time-limit", type=float, default=60.0, help="seconds one round of solving may take")
     p.add_argument("--json", action="store_true")
+    p = command("check", _check, "Check an answer that came from elsewhere, such as another AI. Exits 0 only when it passes.")
+    p.add_argument("solver")
+    p.add_argument("answer", help="a file with the answer as CSV or as a reply with a Markdown table, or - to paste it")
+    p.add_argument("--config", help="the problem as YAML or JSON")
+    p.add_argument("--dataset", action="append", default=[], metavar="ROLE=FILE")
+    p.add_argument("--constraint", action="append", default=[], metavar="'NAME >= NUMBER'")
+    p.add_argument("--objective")
+    p.add_argument("--seed", type=int)
+    p.add_argument("--time-limit", type=float, default=20.0, help="seconds to look for a better answer")
+    p.add_argument("--json", action="store_true")
+    p = command("whatif", _whatif, "Solve a problem again with some facts changed, and see whether your plan would still work.")
+    p.add_argument("solver")
+    p.add_argument("--change", action="append", default=[], metavar="'TABLE.COLUMN * 1.2'", help="also + - =, ~ 20%% for a random change, `where COLUMN = VALUE` for some rows, `TABLE without COLUMN = VALUE`, or a limit as in `budget * 0.8`")
+    p.add_argument("--scenarios", metavar="FILE", help="a JSON object with a list of changes under the name of each scenario, in place of --change")
+    p.add_argument("--facts", action="store_true", help="print what could be changed, as JSON, and solve nothing")
+    p.add_argument("--seconds", type=float, help="begin no further scenario after this long")
+    p.add_argument("--together", action="store_true", help="make all the changes at once instead of one at a time")
+    p.add_argument("--runs", type=int, default=1, choices=range(1, 1001), metavar="NUMBER", help="how many times to draw the random changes")
+    p.add_argument("--config", help="the problem as YAML or JSON")
+    p.add_argument("--dataset", action="append", default=[], metavar="ROLE=FILE")
+    p.add_argument("--constraint", action="append", default=[], metavar="'NAME >= NUMBER'")
+    p.add_argument("--objective")
+    p.add_argument("--seed", type=int)
+    p.add_argument("--time-limit", type=float, default=20.0, help="seconds for each solve")
+    p.add_argument("--json", action="store_true")
+    p = command("react", _react, "Change a problem's files by an event, and see whether the plan in force still holds.")
+    p.add_argument("solver")
+    p.add_argument("file", help="JSON with the problem, the event and the plan")
+    p = command("prove", _prove, "Test a solver on changed copies of its example, and its checker on spoiled answers.")
+    p.add_argument("solver", help="a solver's name, a folder with a solver.yaml, or the JSON file the web app writes")
+    p.add_argument("--config", help="another problem than its example")
+    p.add_argument("--seconds", type=float, default=60.0, help="about how long to test (default: 60)")
+    p.add_argument("--json", action="store_true")
+    p.add_argument("--progress", action="store_true", help="write each finished test to stderr as JSON")
+    p = command("challenge", _challenge, "Let solvers compete on problems they have not seen, judged by the checks of another solver.")
+    p.add_argument("do", choices=["new", "enter", "board"])
+    p.add_argument("folder")
+    p.add_argument("--judge", help="for `new`: the solver whose checks decide")
+    p.add_argument("--goal", help="for `new`: the number of the judge that ranks the entries")
+    p.add_argument("--better", choices=["lower", "higher"], default="lower")
+    p.add_argument("--config", help="for `new`: the public problem")
+    p.add_argument("--hidden", action="append", default=[], metavar="PROBLEM", help="for `new`: a hidden problem of your own. Without any, changed versions of the public one are drawn")
+    p.add_argument("--secret", type=int, help="for `new`: draw the same hidden problems again")
+    p.add_argument("--title")
+    p.add_argument("--seconds", type=float, default=20.0, help="for `new`: the time for each problem (default: 20)")
+    p.add_argument("--solver", help="for `enter`: the solver's name, its folder, or the JSON file the web app writes")
+    p.add_argument("--anonymous", action="store_true", help="for `new`: put made-up names in place of the real ones, wherever the solver reads no meaning in them")
+    p.add_argument("--why", action="store_true", help="for `enter`: say in full why an answer failed, which tells the entrant about the hidden problems")
+    p.add_argument("--json", action="store_true")
     p = command("verify", _again(reverify), "Check a saved solution again without solving.")
     p.add_argument("run_folder")
     p.add_argument("--json", action="store_true")
+    p = command("notebook", _notebook, "Turn a saved run into a Jupyter notebook with its files inside.")
+    p.add_argument("run_folder")
+    p.add_argument("--out", metavar="FILE.ipynb")
     p = command("replay", _again(replay), "Solve a saved problem again and compare.")
     p.add_argument("run_folder")
     p.add_argument("--json", action="store_true")

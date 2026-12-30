@@ -1,0 +1,12 @@
+change,from,to,resistance,cost
+small heat sink,processor,air inside,5,2.4
+large heat sink,processor,air inside,3.2,5.1
+heat pipe to the case,processor,case,1.6,7.5
+heat sink on the power stage,power stage,air inside,6,1.8
+inner fan,processor,air inside,4.5,6.2
+inner fan,board,air inside,1.6,0
+inner fan,air inside,case,0.35,0
+case with fins,case,room air,0.42,6.8
+insulation at the battery,board,battery,30,0.9
+pad from battery to case,battery,case,1.2,0.7
+vents in the case,air inside,room air,1.1,2.2

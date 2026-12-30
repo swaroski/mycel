@@ -1,0 +1,8 @@
+solver: effect-finder
+objective: Did the energy advice visits cut what homes use? (invented data)
+datasets:
+  records: records.csv
+parameters:
+  outcome: kwh_after
+  placebo: kwh_before
+  leave_out: [home]

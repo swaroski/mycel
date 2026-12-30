@@ -1,0 +1,11 @@
+solver: food-rescue
+objective: Bring the surplus food of one day to four charities in an invented town, with a van and a cargo bike
+datasets:
+  donations: donations.csv
+  charities: charities.csv
+  vans: vans.csv
+constraints:
+  - lowest_share >= 50%
+parameters:
+  speed: 18
+  stop: 10

@@ -1,0 +1,90 @@
+{
+  "solver": "waste-reduction",
+  "version": "1.0.0",
+  "mycel": "0.1.0",
+  "about": "real weekly sales of the products that sold at least 5 a week (UCI, Sales Transactions Weekly, 811 products over 52 weeks, CC BY 4.0). Order levels are set from 39 or 26 weeks and played on the 13 weeks after them. The file has no waste in it, so every product is taken to keep for one week and what is not sold counts as thrown away.",
+  "python": "3.10.12",
+  "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+  "quick": false,
+  "model_tokens": 0,
+  "summary": {
+    "solved": "6 of 6",
+    "within_the_limit": "6 of 6",
+    "furthest_over_the_limit": 0.0,
+    "waste_against_the_busiest_week": -0.2676
+  },
+  "cases": [
+    {
+      "case": "39 weeks known, 5% short",
+      "status": "solved",
+      "products": 338,
+      "limit": 0.05,
+      "short": 0.0223,
+      "wasted_per_unit_sold": 0.631,
+      "average_and_a_tenth_short": 0.249,
+      "average_and_a_tenth_wasted": 0.2385,
+      "busiest_week_short": 0.0096,
+      "busiest_week_wasted": 0.7745
+    },
+    {
+      "case": "39 weeks known, 10% short",
+      "status": "solved",
+      "products": 338,
+      "limit": 0.1,
+      "short": 0.0455,
+      "wasted_per_unit_sold": 0.5003,
+      "average_and_a_tenth_short": 0.249,
+      "average_and_a_tenth_wasted": 0.2385,
+      "busiest_week_short": 0.0096,
+      "busiest_week_wasted": 0.7745
+    },
+    {
+      "case": "39 weeks known, 20% short",
+      "status": "solved",
+      "products": 338,
+      "limit": 0.2,
+      "short": 0.101,
+      "wasted_per_unit_sold": 0.3563,
+      "average_and_a_tenth_short": 0.249,
+      "average_and_a_tenth_wasted": 0.2385,
+      "busiest_week_short": 0.0096,
+      "busiest_week_wasted": 0.7745
+    },
+    {
+      "case": "26 weeks known, 5% short",
+      "status": "solved",
+      "products": 345,
+      "limit": 0.05,
+      "short": 0.0027,
+      "wasted_per_unit_sold": 0.9198,
+      "average_and_a_tenth_short": 0.0986,
+      "average_and_a_tenth_wasted": 0.4076,
+      "busiest_week_short": 0.0027,
+      "busiest_week_wasted": 0.9198
+    },
+    {
+      "case": "26 weeks known, 10% short",
+      "status": "solved",
+      "products": 345,
+      "limit": 0.1,
+      "short": 0.0087,
+      "wasted_per_unit_sold": 0.7596,
+      "average_and_a_tenth_short": 0.0986,
+      "average_and_a_tenth_wasted": 0.4076,
+      "busiest_week_short": 0.0027,
+      "busiest_week_wasted": 0.9198
+    },
+    {
+      "case": "26 weeks known, 20% short",
+      "status": "solved",
+      "products": 345,
+      "limit": 0.2,
+      "short": 0.0294,
+      "wasted_per_unit_sold": 0.5558,
+      "average_and_a_tenth_short": 0.0986,
+      "average_and_a_tenth_wasted": 0.4076,
+      "busiest_week_short": 0.0027,
+      "busiest_week_wasted": 0.9198
+    }
+  ]
+}

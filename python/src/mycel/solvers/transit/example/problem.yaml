@@ -1,0 +1,10 @@
+solver: public-transit
+objective: Share 26 buses among the five lines of an invented town in the morning rush hour
+datasets:
+  lines: lines.csv
+  demand: demand.csv
+constraints:
+  - buses <= 26
+  - load <= 90%
+parameters:
+  capacity: 70

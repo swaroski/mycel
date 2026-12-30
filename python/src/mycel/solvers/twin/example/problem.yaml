@@ -1,0 +1,8 @@
+solver: digital-twin
+objective: Will the goods in the cold store stay below 5 degrees while its compressor is serviced? (invented data)
+datasets:
+  equations: equations.csv
+  constants: constants.csv
+  readings: readings.csv
+  inputs: inputs.csv
+  alarms: alarms.csv

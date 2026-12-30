@@ -1,0 +1,86 @@
+{
+  "solver": "effect-finder",
+  "version": "1.0.0",
+  "mycel": "0.1.0",
+  "about": "a job training trial of the 1970s (LaLonde, 1986). The trial drew lots, so its answer is known, and the solver has to find it with people from two surveys in place of the trial's own control group. Then invented data in which the effect is known.",
+  "python": "3.10.12",
+  "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+  "quick": false,
+  "model_tokens": 0,
+  "summary": {
+    "surveys_whose_range_holds_the_trials_answer": "2 of 2",
+    "off_the_trial_by": [
+      462,
+      392
+    ],
+    "plain_difference_off_by": [
+      16999,
+      10292
+    ],
+    "drawn, all recorded": "96 of 100",
+    "drawn, one cause hidden": "7 of 100",
+    "drawn, change against change": "90 of 100"
+  },
+  "cases": [
+    {
+      "case": "trial, its own controls",
+      "status": "solved",
+      "effect": 1784,
+      "low": 431,
+      "high": 3138,
+      "plain_difference": 1794,
+      "trial_says": 1794,
+      "placebo_warns": false,
+      "seconds": 0.3
+    },
+    {
+      "case": "trial, PSID survey",
+      "status": "solved",
+      "effect": 2256,
+      "low": 778,
+      "high": 3733,
+      "plain_difference": -15205,
+      "trial_says": 1794,
+      "placebo_warns": true,
+      "seconds": 1.1
+    },
+    {
+      "case": "trial, CPS survey",
+      "status": "solved",
+      "effect": 1402,
+      "low": -10,
+      "high": 2813,
+      "plain_difference": -8498,
+      "trial_says": 1794,
+      "placebo_warns": true,
+      "seconds": 17.1
+    },
+    {
+      "case": "drawn, all recorded",
+      "status": "solved",
+      "drawn": 100,
+      "ranges_that_hold": "96 of 100",
+      "off_by": 0.164,
+      "plain_difference_off_by": 2.39,
+      "seconds": 19.2
+    },
+    {
+      "case": "drawn, one cause hidden",
+      "status": "solved",
+      "drawn": 100,
+      "ranges_that_hold": "7 of 100",
+      "off_by": 0.851,
+      "plain_difference_off_by": 2.39,
+      "seconds": 17.0
+    },
+    {
+      "case": "drawn, change against change",
+      "status": "solved",
+      "drawn": 100,
+      "ranges_that_hold": "90 of 100",
+      "off_by": 1.215,
+      "plain_difference_off_by": 21.262,
+      "seconds": 6.2
+    }
+  ]
+}

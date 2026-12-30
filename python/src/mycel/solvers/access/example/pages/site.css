@@ -1,0 +1,12 @@
+:root { --brand: #7a9e3f; --ink: #333; }
+body { color: var(--ink); background: #fff; font: 16px/1.5 sans-serif; }
+header { background: #23405c; color: #fff; }
+header a { color: #9fb4c8; }
+nav a { color: #ffffff; }
+.button { background: var(--brand); color: white; padding: 8px 14px; }
+.note { color: #8a8a8a; font-size: 14px; }
+.hero { background: url(hero.jpg) #000; color: #fff; }
+h2.large { color: #858585; font-size: 28px; }
+footer p { color: #777; background: #f4f4f4; }
+.closed { display: none; }
+a.button:hover { background: #55702c; }

@@ -1,0 +1,52 @@
+name: waste-reduction
+version: 1.0.0
+mycel: ">=0.1.0"
+summary: Says how much to order each week so that less is thrown away without running short, and which measures against waste are worth their cost.
+area: Environment
+entry: solver:WasteReduction
+problem_types: [waste_reduction, order_planning, inventory_control]
+keywords: [waste, food waste, thrown away, leftovers, spoiled, expired, perishable, order, ordering, kitchen, canteen, restaurant, bakery, hotel, grocery, weekly, purchase, surplus]
+objective: Order just enough and cut waste
+datasets:
+  weeks:
+    description: One row per item and week, the weeks of an item in the order of time. `bought`, `used` and `thrown` are in the same unit.
+    columns: [item, week, bought, used, thrown]
+  items:
+    description: What one unit of an item costs. `keeps_weeks` is how many weeks it can be used, counting the one it is bought in, and 1 where left out. `pack` is how many units come together. `loss_percent` is what is lost for every 100 used whatever is ordered, such as peelings.
+    columns: [item, cost]
+    optional_columns: [keeps_weeks, pack, loss_percent]
+  measures:
+    required: false
+    description: What could be done against waste. `cuts_percent` is the share of the waste it prevents, for one `item` or, without one, for all. `cost_per_week` is what it costs to do. A measure for several items has a row for each, with its cost in the first.
+    columns: [measure, cuts_percent]
+    optional_columns: [item, cost_per_week]
+constraints:
+  short_weeks: The share of weeks in which an item may run short, `<=`. It is 10% where left out.
+  budget: The most the measures may cost together per week, `<=`.
+outputs:
+  orders:
+    description: "For every item the level to order up to at the start of a week: count what is left and buy the difference."
+    columns: [item, order_up_to, usual_order, bought_now, thrown_now, thrown_then, short_weeks]
+  measures:
+    description: Every measure with what it saves by itself after the new orders.
+    columns: [measure, chosen, cost_per_week, saves_per_week]
+skills: [tables.read, constraints.at_most]
+strategies:
+  enough for the busiest week: Orders up to what the busiest week needed, and takes every measure that pays for itself alone.
+  just enough: The lowest level that keeps the promise, and the best combination of measures.
+verification:
+  - The level of every item found again from its weeks, with the number of weeks it would have fallen short
+  - Every week played again with the new orders, the oldest stock used first
+  - The last weeks played with levels that only knew the weeks before them
+  - Every combination of measures compared again
+metrics: [waste_now, waste_then, saved_per_week, short_share, tested_short_share, measures_cost]
+resources: { memory_mb: 1024, seconds: 120, processors: 1 }
+permissions: { network: false, write_files: false }
+agent_brief: Ask for at least ten weeks per item, and in the same unit for bought, used and thrown. Ask whether an item sold out in some weeks, since then more was wanted than was used. The savings of a measure must come from the user or a named source, so ask where they come from. Never invent one.
+limitations:
+  - Weeks to come are taken to be like the ones in the file. Seasons, holidays and new menus are not forecast, so use weeks that are like those ahead.
+  - What was used stands for what was wanted. In weeks that sold out, more may have been wanted.
+  - Every item is ordered once a week and arrives before the week begins. The oldest stock is used first.
+  - Where `loss_percent` is left out, the loss that better orders cannot save is taken from the week with the least waste. An item that is always bought too much then gets a level that is still too high.
+  - Up to 12 measures and 2,000 items.
+  - The example is invented.

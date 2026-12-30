@@ -1,0 +1,3 @@
+quantity,start,rate
+air,air_at_start,(outside - air) / leak + (goods - air) / store - cooling * compressor
+goods,goods_at_start,(air - goods) / slow

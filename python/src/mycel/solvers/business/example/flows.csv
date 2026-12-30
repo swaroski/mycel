@@ -1,0 +1,18 @@
+name,kind,amount,low,high,swing,delay_days,delay_high,start,end,every,of,change
+Shop sales,income,31000,26500,34500,9%,,,,,,,
+Orders from offices,income,14500,9000,19000,20%,38,65,,,,,
+Workshops,income,2600,1200,4200,30%,,,2026-03,2026-11,,,
+Materials,cost,34%,31%,38%,,25,,,,,Shop sales,
+Materials,cost,34%,31%,38%,,25,,,,,Orders from offices,
+Card fees,cost,1.8%,,,,,,,,,Shop sales,
+Wages,cost,19800,19300,20800,,,,,,,,
+Rent,cost,4200,,,,,,,,,,
+Energy,cost,1350,1050,1900,15%,20,,,,,,
+Insurance,cost,3900,,,,,,2026-02,,6,,
+Tax,cost,3100,2200,4400,,,,2026-03,,3,,
+New oven,cost,16500,15500,19000,,30,,2026-04,2026-04,,,
+Repairs,cost,650,250,1500,60%,,,,,,,
+Oven loan,income,15000,,,,,,2026-04,2026-04,,,Loan for the oven
+Oven loan payments,cost,470,,,,,,2026-05,,,,Loan for the oven
+Reminder service,cost,190,,,,,,2026-02,,,,Remind late payers
+Price list,cost,900,,,,,,2026-02,2026-02,,,Raise shop prices

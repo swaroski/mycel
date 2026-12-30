@@ -1,0 +1,8 @@
+solver: poverty-intervention
+objective: Spend 600,000 of an invented foundation where it does most for the poorest in six invented districts
+datasets:
+  programmes: programmes.csv
+  places: places.csv
+constraints:
+  - budget <= 600000
+  - programme_share <= 60%

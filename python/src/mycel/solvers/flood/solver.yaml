@@ -1,0 +1,64 @@
+name: flood-simulator
+version: 1.0.0
+mycel: ">=0.1.0"
+summary: Follows a rainstorm through catchments, channels and basins, says where the water overflows, and finds the cheapest measures that prevent it.
+area: Environment
+entry: solver:FloodSimulator
+problem_types: [flood_simulation, drainage_planning, climate_adaptation]
+keywords: [flood, flooding, rain, rainfall, storm, runoff, overflow, river, stream, channel, culvert, sewer, drainage, basin, retention, detention, catchment, watershed, hydrograph, hydrology]
+objective: Find where a storm overflows and the cheapest measures that prevent it
+datasets:
+  rain:
+    description: One row per step of the storm, all steps equally long. `hour` is when the step begins, and `mm` is what falls in it.
+    columns: [hour, mm]
+  catchments:
+    description: The areas the rain falls on. `curve_number` says how much of it runs off, from 30 for deep sandy soil under forest to 98 for asphalt, by the tables of the US soil service. `lag_hours` is the time from the middle of the rain to the peak of the runoff. `to` is the channel or basin it flows into, or empty where the water leaves the map.
+    columns: [catchment, area_km2, curve_number, lag_hours]
+    optional_columns: [to]
+  channels:
+    description: Stretches of river, ditch or pipe with the hours the water takes through them and the `capacity` in m³/s at which they overflow. `x` is the Muskingum weight from 0, which flattens a wave most, to 0.5. It is 0.2 where left out.
+    columns: [channel, travel_hours, capacity]
+    optional_columns: [to, x]
+  basins:
+    required: false
+    description: Basins that hold water back, with the `volume` in m³ at which they spill and the most their outlet lets go in m³/s.
+    columns: [basin, volume, release]
+    optional_columns: [to]
+  measures:
+    required: false
+    description: What could be built. `change` is added to one `column` (curve_number, lag_hours, capacity, volume or release) of one `element`. A measure with several effects has a row for each, with its cost in the first.
+    columns: [measure, element, column, change]
+    optional_columns: [cost]
+constraints:
+  budget: The most the measures may cost together, `<=`.
+  overflow: The water in m³ that may go over the banks, added up over all places, `<=`. Left out, the plan aims for none and comes as close as it can.
+outputs:
+  places:
+    description: Every channel and basin with its highest flow or level and what goes over.
+    columns: [place, kind, limit, peak, overflow, first_hour, last_hour, overflow_before]
+  steps:
+    description: How much overflow each amount of money leaves.
+    columns: [cost, overflow, measures]
+compute: [highs]
+skills: [tables.read, constraints.at_most]
+strategies:
+  largest effect first: Adds the measure that cuts the overflow most, again and again, while the budget allows it.
+  cheapest that holds: Simulates the combinations of measures from the cheapest up, until nothing overflows or all are tried.
+verification:
+  - The storm routed again through the whole network by a second program, with and without the measures
+  - The runoff worked out by hand from the total rain and compared with what leaves the network and what is still in it
+  - Every single measure left out or swapped, to see that none of it is cheaper
+  - The same storm with time steps half as long
+metrics: [overflow, overflow_before, cost, peak_out, peak_out_before, balance_error]
+resources: { memory_mb: 1024, seconds: 180, processors: 1 }
+permissions: { network: false, write_files: false }
+agent_brief: This is a first look, not a flood map. Take the design storm from the weather service and the curve numbers from the tables in TR-55 or NEH 630 for the soil and land use, and say which were used. Never use the result for warnings or to declare a place safe.
+limitations:
+  - A first estimate for comparing measures. It must not be used for flood warnings, dam safety or building permits, which need a calibrated model and an engineer.
+  - Water that goes over the banks is counted there and still flows on downstream. That makes places downstream look worse than they may be, and the same water can be counted in several places. Depths and flooded areas are not worked out.
+  - Backwater, blocked culverts, tides, groundwater and the flow before the storm are not modeled. Basins start empty.
+  - The curve number method was made for whole storms on small rural and urban areas. It is rough for light rain and for wet ground.
+  - A long channel is routed in several Muskingum pieces, as many as the time step asks for. More pieces flatten the wave less.
+  - The outlet of a basin lets its most go as long as there is water, whatever the level.
+  - Up to 14 measures, since combinations are simulated one by one.
+  - The example is invented.

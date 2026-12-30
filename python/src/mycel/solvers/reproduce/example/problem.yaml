@@ -1,0 +1,5 @@
+solver: research-reproducer
+objective: Check the numbers of a small study of a training against its data (an invented example)
+datasets:
+  claims: claims.csv
+  data: data.csv

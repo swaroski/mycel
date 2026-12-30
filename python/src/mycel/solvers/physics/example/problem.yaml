@@ -1,0 +1,8 @@
+solver: physics-simulator
+objective: Follow a cooled reactor in which a product forms and then breaks down again (an invented example)
+datasets:
+  states: states.csv
+  constants: constants.csv
+  quantities: quantities.csv
+parameters:
+  until: 90

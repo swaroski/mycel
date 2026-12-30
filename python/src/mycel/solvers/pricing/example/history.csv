@@ -1,0 +1,781 @@
+date,item,price,units
+2025-01-06,Breakfast tea 80 bags,3.20,168
+2025-01-06,Coffee beans 1 kg,14.50,121
+2025-01-06,Dark chocolate,2.75,209
+2025-01-06,Honey 500 g,6.40,56
+2025-01-06,Oat biscuits,2.10,211
+2025-01-06,Olive oil 750 ml,9.80,65
+2025-01-06,Pasta sauce,2.95,166
+2025-01-06,Rice 2 kg,4.90,112
+2025-01-06,Sea salt,1.60,69
+2025-01-06,Vanilla pods,7.50,4
+2025-01-13,Breakfast tea 80 bags,2.90,186
+2025-01-13,Coffee beans 1 kg,14.50,115
+2025-01-13,Dark chocolate,2.35,359
+2025-01-13,Honey 500 g,6.40,67
+2025-01-13,Oat biscuits,2.10,219
+2025-01-13,Olive oil 750 ml,9.80,81
+2025-01-13,Pasta sauce,2.95,155
+2025-01-13,Rice 2 kg,4.65,96
+2025-01-13,Sea salt,1.60,60
+2025-01-13,Vanilla pods,7.50,7
+2025-01-20,Breakfast tea 80 bags,2.90,227
+2025-01-20,Coffee beans 1 kg,14.50,100
+2025-01-20,Dark chocolate,2.35,271
+2025-01-20,Honey 500 g,6.40,61
+2025-01-20,Oat biscuits,2.20,194
+2025-01-20,Olive oil 750 ml,10.80,76
+2025-01-20,Pasta sauce,2.95,156
+2025-01-20,Rice 2 kg,4.65,151
+2025-01-20,Sea salt,1.60,55
+2025-01-20,Vanilla pods,7.50,10
+2025-01-27,Breakfast tea 80 bags,2.90,265
+2025-01-27,Coffee beans 1 kg,14.50,116
+2025-01-27,Dark chocolate,2.35,248
+2025-01-27,Honey 500 g,6.40,83
+2025-01-27,Oat biscuits,2.20,198
+2025-01-27,Olive oil 750 ml,10.80,52
+2025-01-27,Pasta sauce,2.95,128
+2025-01-27,Rice 2 kg,4.65,124
+2025-01-27,Sea salt,1.60,64
+2025-01-27,Vanilla pods,6.75,10
+2025-02-03,Breakfast tea 80 bags,2.90,205
+2025-02-03,Coffee beans 1 kg,15.95,65
+2025-02-03,Dark chocolate,2.60,208
+2025-02-03,Honey 500 g,6.40,66
+2025-02-03,Oat biscuits,2.00,263
+2025-02-03,Olive oil 750 ml,10.30,81
+2025-02-03,Pasta sauce,2.95,122
+2025-02-03,Rice 2 kg,4.65,140
+2025-02-03,Sea salt,1.60,55
+2025-02-03,Vanilla pods,6.75,10
+2025-02-10,Breakfast tea 80 bags,2.90,213
+2025-02-10,Coffee beans 1 kg,13.05,105
+2025-02-10,Dark chocolate,2.60,234
+2025-02-10,Honey 500 g,6.70,50
+2025-02-10,Oat biscuits,2.00,250
+2025-02-10,Olive oil 750 ml,10.30,59
+2025-02-10,Pasta sauce,2.95,148
+2025-02-10,Rice 2 kg,4.65,133
+2025-02-10,Sea salt,1.60,65
+2025-02-10,Vanilla pods,6.75,13
+2025-02-17,Breakfast tea 80 bags,2.90,241
+2025-02-17,Coffee beans 1 kg,13.05,158
+2025-02-17,Dark chocolate,2.60,240
+2025-02-17,Honey 500 g,6.70,59
+2025-02-17,Oat biscuits,1.80,275
+2025-02-17,Olive oil 750 ml,9.80,79
+2025-02-17,Pasta sauce,2.95,149
+2025-02-17,Rice 2 kg,4.65,142
+2025-02-17,Sea salt,1.60,74
+2025-02-17,Vanilla pods,7.10,11
+2025-02-24,Breakfast tea 80 bags,3.05,188
+2025-02-24,Coffee beans 1 kg,13.75,128
+2025-02-24,Dark chocolate,2.60,230
+2025-02-24,Honey 500 g,6.70,66
+2025-02-24,Oat biscuits,1.80,323
+2025-02-24,Olive oil 750 ml,9.80,86
+2025-02-24,Pasta sauce,2.95,143
+2025-02-24,Rice 2 kg,4.65,105
+2025-02-24,Sea salt,1.60,53
+2025-02-24,Vanilla pods,7.10,12
+2025-03-03,Breakfast tea 80 bags,3.05,187
+2025-03-03,Coffee beans 1 kg,13.75,116
+2025-03-03,Dark chocolate,2.75,180
+2025-03-03,Honey 500 g,6.70,71
+2025-03-03,Oat biscuits,1.80,342
+2025-03-03,Olive oil 750 ml,9.80,78
+2025-03-03,Pasta sauce,2.95,151
+2025-03-03,Rice 2 kg,4.65,112
+2025-03-03,Sea salt,1.60,47
+2025-03-03,Vanilla pods,7.10,19
+2025-03-10,Breakfast tea 80 bags,3.05,252
+2025-03-10,Coffee beans 1 kg,13.75,137
+2025-03-10,Dark chocolate,2.35,333
+2025-03-10,Honey 500 g,6.70,68
+2025-03-10,Oat biscuits,1.90,299
+2025-03-10,Olive oil 750 ml,9.80,87
+2025-03-10,Pasta sauce,2.95,173
+2025-03-10,Rice 2 kg,4.65,115
+2025-03-10,Sea salt,1.60,51
+2025-03-10,Vanilla pods,7.10,12
+2025-03-17,Breakfast tea 80 bags,3.05,217
+2025-03-17,Coffee beans 1 kg,13.75,144
+2025-03-17,Dark chocolate,2.35,362
+2025-03-17,Honey 500 g,6.70,74
+2025-03-17,Oat biscuits,1.90,344
+2025-03-17,Olive oil 750 ml,9.80,97
+2025-03-17,Pasta sauce,2.95,145
+2025-03-17,Rice 2 kg,4.65,120
+2025-03-17,Sea salt,1.60,60
+2025-03-17,Vanilla pods,7.10,12
+2025-03-24,Breakfast tea 80 bags,3.05,254
+2025-03-24,Coffee beans 1 kg,14.50,110
+2025-03-24,Dark chocolate,2.35,356
+2025-03-24,Honey 500 g,5.45,82
+2025-03-24,Oat biscuits,1.80,332
+2025-03-24,Olive oil 750 ml,9.80,78
+2025-03-24,Pasta sauce,2.95,152
+2025-03-24,Rice 2 kg,4.65,75
+2025-03-24,Sea salt,1.60,54
+2025-03-24,Vanilla pods,7.10,16
+2025-03-31,Breakfast tea 80 bags,3.05,286
+2025-03-31,Coffee beans 1 kg,14.50,93
+2025-03-31,Dark chocolate,2.35,336
+2025-03-31,Honey 500 g,5.45,79
+2025-03-31,Oat biscuits,1.80,294
+2025-03-31,Olive oil 750 ml,9.80,88
+2025-03-31,Pasta sauce,2.95,169
+2025-03-31,Rice 2 kg,4.65,104
+2025-03-31,Sea salt,1.60,63
+2025-03-31,Vanilla pods,7.10,8
+2025-04-07,Breakfast tea 80 bags,3.05,265
+2025-04-07,Coffee beans 1 kg,14.50,98
+2025-04-07,Dark chocolate,2.35,359
+2025-04-07,Honey 500 g,5.45,76
+2025-04-07,Oat biscuits,2.20,233
+2025-04-07,Olive oil 750 ml,9.80,105
+2025-04-07,Pasta sauce,2.95,153
+2025-04-07,Rice 2 kg,4.65,91
+2025-04-07,Sea salt,1.60,62
+2025-04-07,Vanilla pods,7.10,14
+2025-04-14,Breakfast tea 80 bags,3.05,278
+2025-04-14,Coffee beans 1 kg,14.50,108
+2025-04-14,Dark chocolate,2.35,360
+2025-04-14,Honey 500 g,5.45,80
+2025-04-14,Oat biscuits,2.20,252
+2025-04-14,Olive oil 750 ml,9.80,116
+2025-04-14,Pasta sauce,2.95,155
+2025-04-14,Rice 2 kg,4.90,100
+2025-04-14,Sea salt,1.60,54
+2025-04-14,Vanilla pods,7.10,5
+2025-04-21,Breakfast tea 80 bags,3.05,304
+2025-04-21,Coffee beans 1 kg,14.50,81
+2025-04-21,Dark chocolate,2.35,360
+2025-04-21,Honey 500 g,5.45,70
+2025-04-21,Oat biscuits,2.10,275
+2025-04-21,Olive oil 750 ml,9.80,88
+2025-04-21,Pasta sauce,2.95,156
+2025-04-21,Rice 2 kg,4.90,107
+2025-04-21,Sea salt,1.60,49
+2025-04-21,Vanilla pods,7.10,14
+2025-04-28,Breakfast tea 80 bags,3.05,269
+2025-04-28,Coffee beans 1 kg,14.50,85
+2025-04-28,Dark chocolate,3.05,106
+2025-04-28,Honey 500 g,5.45,85
+2025-04-28,Oat biscuits,2.10,250
+2025-04-28,Olive oil 750 ml,9.80,78
+2025-04-28,Pasta sauce,2.95,111
+2025-04-28,Rice 2 kg,4.90,131
+2025-04-28,Sea salt,1.60,54
+2025-04-28,Vanilla pods,7.10,11
+2025-05-05,Breakfast tea 80 bags,3.05,284
+2025-05-05,Coffee beans 1 kg,14.50,88
+2025-05-05,Dark chocolate,3.05,140
+2025-05-05,Honey 500 g,5.45,79
+2025-05-05,Oat biscuits,2.10,274
+2025-05-05,Olive oil 750 ml,9.80,82
+2025-05-05,Pasta sauce,2.95,126
+2025-05-05,Rice 2 kg,4.90,131
+2025-05-05,Sea salt,1.60,55
+2025-05-05,Vanilla pods,7.10,14
+2025-05-12,Breakfast tea 80 bags,3.05,254
+2025-05-12,Coffee beans 1 kg,12.30,187
+2025-05-12,Dark chocolate,3.05,139
+2025-05-12,Honey 500 g,7.05,47
+2025-05-12,Oat biscuits,2.10,311
+2025-05-12,Olive oil 750 ml,9.80,103
+2025-05-12,Pasta sauce,2.95,118
+2025-05-12,Rice 2 kg,4.90,119
+2025-05-12,Sea salt,1.60,48
+2025-05-12,Vanilla pods,7.10,13
+2025-05-19,Breakfast tea 80 bags,3.05,231
+2025-05-19,Coffee beans 1 kg,12.30,158
+2025-05-19,Dark chocolate,3.05,141
+2025-05-19,Honey 500 g,7.05,74
+2025-05-19,Oat biscuits,2.30,275
+2025-05-19,Olive oil 750 ml,9.80,91
+2025-05-19,Pasta sauce,2.95,167
+2025-05-19,Rice 2 kg,5.40,79
+2025-05-19,Sea salt,1.60,35
+2025-05-19,Vanilla pods,7.10,7
+2025-05-26,Breakfast tea 80 bags,3.05,259
+2025-05-26,Coffee beans 1 kg,15.95,68
+2025-05-26,Dark chocolate,3.05,130
+2025-05-26,Honey 500 g,7.05,71
+2025-05-26,Oat biscuits,2.30,266
+2025-05-26,Olive oil 750 ml,8.80,129
+2025-05-26,Pasta sauce,2.95,165
+2025-05-26,Rice 2 kg,5.40,88
+2025-05-26,Sea salt,1.60,54
+2025-05-26,Vanilla pods,7.90,7
+2025-06-02,Breakfast tea 80 bags,3.20,236
+2025-06-02,Coffee beans 1 kg,15.95,64
+2025-06-02,Dark chocolate,3.05,116
+2025-06-02,Honey 500 g,7.05,66
+2025-06-02,Oat biscuits,2.30,295
+2025-06-02,Olive oil 750 ml,8.80,120
+2025-06-02,Pasta sauce,2.95,149
+2025-06-02,Rice 2 kg,5.40,100
+2025-06-02,Sea salt,1.60,54
+2025-06-02,Vanilla pods,7.90,4
+2025-06-09,Breakfast tea 80 bags,3.20,229
+2025-06-09,Coffee beans 1 kg,15.95,57
+2025-06-09,Dark chocolate,3.05,168
+2025-06-09,Honey 500 g,7.05,55
+2025-06-09,Oat biscuits,2.30,329
+2025-06-09,Olive oil 750 ml,8.80,124
+2025-06-09,Pasta sauce,2.95,127
+2025-06-09,Rice 2 kg,4.90,148
+2025-06-09,Sea salt,1.60,59
+2025-06-09,Vanilla pods,7.90,11
+2025-06-16,Breakfast tea 80 bags,3.20,240
+2025-06-16,Coffee beans 1 kg,15.95,75
+2025-06-16,Dark chocolate,3.05,136
+2025-06-16,Honey 500 g,7.05,81
+2025-06-16,Oat biscuits,2.30,261
+2025-06-16,Olive oil 750 ml,8.80,133
+2025-06-16,Pasta sauce,2.95,128
+2025-06-16,Rice 2 kg,4.90,128
+2025-06-16,Sea salt,1.60,42
+2025-06-16,Vanilla pods,7.90,6
+2025-06-23,Breakfast tea 80 bags,3.05,267
+2025-06-23,Coffee beans 1 kg,15.95,69
+2025-06-23,Dark chocolate,3.05,151
+2025-06-23,Honey 500 g,7.05,70
+2025-06-23,Oat biscuits,2.30,244
+2025-06-23,Olive oil 750 ml,8.80,118
+2025-06-23,Pasta sauce,2.95,133
+2025-06-23,Rice 2 kg,4.90,131
+2025-06-23,Sea salt,1.60,59
+2025-06-23,Vanilla pods,6.40,9
+2025-06-30,Breakfast tea 80 bags,3.20,265
+2025-06-30,Coffee beans 1 kg,15.95,80
+2025-06-30,Dark chocolate,3.05,150
+2025-06-30,Honey 500 g,6.10,88
+2025-06-30,Oat biscuits,2.30,258
+2025-06-30,Olive oil 750 ml,8.80,89
+2025-06-30,Pasta sauce,2.95,117
+2025-06-30,Rice 2 kg,4.15,195
+2025-06-30,Sea salt,1.60,48
+2025-06-30,Vanilla pods,6.40,11
+2025-07-07,Breakfast tea 80 bags,3.35,209
+2025-07-07,Coffee beans 1 kg,15.95,83
+2025-07-07,Dark chocolate,3.05,120
+2025-07-07,Honey 500 g,6.10,90
+2025-07-07,Oat biscuits,2.30,260
+2025-07-07,Olive oil 750 ml,8.80,135
+2025-07-07,Pasta sauce,2.95,138
+2025-07-07,Rice 2 kg,4.15,181
+2025-07-07,Sea salt,1.60,63
+2025-07-07,Vanilla pods,6.40,13
+2025-07-14,Breakfast tea 80 bags,3.35,233
+2025-07-14,Coffee beans 1 kg,14.50,76
+2025-07-14,Dark chocolate,3.05,130
+2025-07-14,Honey 500 g,6.10,90
+2025-07-14,Oat biscuits,2.30,296
+2025-07-14,Olive oil 750 ml,9.80,101
+2025-07-14,Pasta sauce,2.95,120
+2025-07-14,Rice 2 kg,4.15,171
+2025-07-14,Sea salt,1.60,48
+2025-07-14,Vanilla pods,6.40,3
+2025-07-21,Breakfast tea 80 bags,3.35,215
+2025-07-21,Coffee beans 1 kg,14.50,73
+2025-07-21,Dark chocolate,2.60,197
+2025-07-21,Honey 500 g,6.70,56
+2025-07-21,Oat biscuits,1.90,329
+2025-07-21,Olive oil 750 ml,8.35,133
+2025-07-21,Pasta sauce,2.95,141
+2025-07-21,Rice 2 kg,5.40,112
+2025-07-21,Sea salt,1.60,47
+2025-07-21,Vanilla pods,6.40,14
+2025-07-28,Breakfast tea 80 bags,3.35,192
+2025-07-28,Coffee beans 1 kg,14.50,80
+2025-07-28,Dark chocolate,2.60,205
+2025-07-28,Honey 500 g,6.40,79
+2025-07-28,Oat biscuits,1.90,319
+2025-07-28,Olive oil 750 ml,10.80,91
+2025-07-28,Pasta sauce,2.95,128
+2025-07-28,Rice 2 kg,5.40,86
+2025-07-28,Sea salt,1.60,50
+2025-07-28,Vanilla pods,6.40,11
+2025-08-04,Breakfast tea 80 bags,3.35,167
+2025-08-04,Coffee beans 1 kg,14.50,100
+2025-08-04,Dark chocolate,2.35,263
+2025-08-04,Honey 500 g,6.40,71
+2025-08-04,Oat biscuits,1.90,333
+2025-08-04,Olive oil 750 ml,10.80,94
+2025-08-04,Pasta sauce,2.95,147
+2025-08-04,Rice 2 kg,4.65,132
+2025-08-04,Sea salt,1.60,60
+2025-08-04,Vanilla pods,6.40,4
+2025-08-11,Breakfast tea 80 bags,2.70,332
+2025-08-11,Coffee beans 1 kg,14.50,96
+2025-08-11,Dark chocolate,2.35,310
+2025-08-11,Honey 500 g,6.40,78
+2025-08-11,Oat biscuits,2.10,350
+2025-08-11,Olive oil 750 ml,10.80,68
+2025-08-11,Pasta sauce,2.95,138
+2025-08-11,Rice 2 kg,4.65,144
+2025-08-11,Sea salt,1.60,59
+2025-08-11,Vanilla pods,6.40,7
+2025-08-18,Breakfast tea 80 bags,2.70,364
+2025-08-18,Coffee beans 1 kg,14.50,86
+2025-08-18,Dark chocolate,2.35,313
+2025-08-18,Honey 500 g,6.40,79
+2025-08-18,Oat biscuits,2.10,294
+2025-08-18,Olive oil 750 ml,10.80,59
+2025-08-18,Pasta sauce,2.95,117
+2025-08-18,Rice 2 kg,4.65,140
+2025-08-18,Sea salt,1.60,57
+2025-08-18,Vanilla pods,7.90,7
+2025-08-25,Breakfast tea 80 bags,2.70,381
+2025-08-25,Coffee beans 1 kg,14.50,72
+2025-08-25,Dark chocolate,2.35,296
+2025-08-25,Honey 500 g,6.40,69
+2025-08-25,Oat biscuits,2.10,314
+2025-08-25,Olive oil 750 ml,9.30,93
+2025-08-25,Pasta sauce,2.95,142
+2025-08-25,Rice 2 kg,4.90,125
+2025-08-25,Sea salt,1.60,51
+2025-08-25,Vanilla pods,6.75,14
+2025-09-01,Breakfast tea 80 bags,2.70,385
+2025-09-01,Coffee beans 1 kg,14.50,89
+2025-09-01,Dark chocolate,2.35,315
+2025-09-01,Honey 500 g,6.40,77
+2025-09-01,Oat biscuits,2.10,276
+2025-09-01,Olive oil 750 ml,10.80,92
+2025-09-01,Pasta sauce,2.95,148
+2025-09-01,Rice 2 kg,4.90,127
+2025-09-01,Sea salt,1.60,42
+2025-09-01,Vanilla pods,7.10,10
+2025-09-08,Breakfast tea 80 bags,2.70,322
+2025-09-08,Coffee beans 1 kg,14.50,86
+2025-09-08,Dark chocolate,2.35,274
+2025-09-08,Honey 500 g,5.45,113
+2025-09-08,Oat biscuits,2.10,265
+2025-09-08,Olive oil 750 ml,10.80,58
+2025-09-08,Pasta sauce,2.95,128
+2025-09-08,Rice 2 kg,4.90,124
+2025-09-08,Sea salt,1.60,59
+2025-09-08,Vanilla pods,7.10,7
+2025-09-15,Breakfast tea 80 bags,2.70,271
+2025-09-15,Coffee beans 1 kg,14.50,90
+2025-09-15,Dark chocolate,2.35,305
+2025-09-15,Honey 500 g,5.45,110
+2025-09-15,Oat biscuits,2.10,267
+2025-09-15,Olive oil 750 ml,10.80,54
+2025-09-15,Pasta sauce,2.95,108
+2025-09-15,Rice 2 kg,4.90,122
+2025-09-15,Sea salt,1.60,57
+2025-09-15,Vanilla pods,7.10,12
+2025-09-22,Breakfast tea 80 bags,2.70,306
+2025-09-22,Coffee beans 1 kg,14.50,120
+2025-09-22,Dark chocolate,2.35,292
+2025-09-22,Honey 500 g,5.45,80
+2025-09-22,Oat biscuits,2.10,308
+2025-09-22,Olive oil 750 ml,10.80,64
+2025-09-22,Pasta sauce,2.95,141
+2025-09-22,Rice 2 kg,4.90,119
+2025-09-22,Sea salt,1.60,76
+2025-09-22,Vanilla pods,7.10,8
+2025-09-29,Breakfast tea 80 bags,2.70,331
+2025-09-29,Coffee beans 1 kg,15.95,76
+2025-09-29,Dark chocolate,2.35,283
+2025-09-29,Honey 500 g,6.10,85
+2025-09-29,Oat biscuits,2.10,283
+2025-09-29,Olive oil 750 ml,10.80,62
+2025-09-29,Pasta sauce,2.95,134
+2025-09-29,Rice 2 kg,4.90,135
+2025-09-29,Sea salt,1.60,56
+2025-09-29,Vanilla pods,7.10,5
+2025-10-06,Breakfast tea 80 bags,2.70,389
+2025-10-06,Coffee beans 1 kg,15.95,86
+2025-10-06,Dark chocolate,2.35,249
+2025-10-06,Honey 500 g,6.10,82
+2025-10-06,Oat biscuits,2.10,308
+2025-10-06,Olive oil 750 ml,10.80,55
+2025-10-06,Pasta sauce,2.95,154
+2025-10-06,Rice 2 kg,4.65,133
+2025-10-06,Sea salt,1.60,55
+2025-10-06,Vanilla pods,8.25,5
+2025-10-13,Breakfast tea 80 bags,2.70,330
+2025-10-13,Coffee beans 1 kg,15.95,67
+2025-10-13,Dark chocolate,2.35,275
+2025-10-13,Honey 500 g,6.10,83
+2025-10-13,Oat biscuits,2.30,246
+2025-10-13,Olive oil 750 ml,8.35,105
+2025-10-13,Pasta sauce,2.95,134
+2025-10-13,Rice 2 kg,4.15,213
+2025-10-13,Sea salt,1.60,74
+2025-10-13,Vanilla pods,8.25,12
+2025-10-20,Breakfast tea 80 bags,2.70,265
+2025-10-20,Coffee beans 1 kg,15.95,78
+2025-10-20,Dark chocolate,2.35,291
+2025-10-20,Honey 500 g,6.10,80
+2025-10-20,Oat biscuits,2.30,277
+2025-10-20,Olive oil 750 ml,8.35,108
+2025-10-20,Pasta sauce,2.95,123
+2025-10-20,Rice 2 kg,4.15,181
+2025-10-20,Sea salt,1.60,47
+2025-10-20,Vanilla pods,8.25,8
+2025-10-27,Breakfast tea 80 bags,2.70,352
+2025-10-27,Coffee beans 1 kg,15.95,103
+2025-10-27,Dark chocolate,3.05,110
+2025-10-27,Honey 500 g,6.10,102
+2025-10-27,Oat biscuits,2.30,248
+2025-10-27,Olive oil 750 ml,8.35,120
+2025-10-27,Pasta sauce,2.95,166
+2025-10-27,Rice 2 kg,5.40,101
+2025-10-27,Sea salt,1.60,65
+2025-10-27,Vanilla pods,8.25,3
+2025-11-03,Breakfast tea 80 bags,2.70,330
+2025-11-03,Coffee beans 1 kg,15.95,74
+2025-11-03,Dark chocolate,2.75,172
+2025-11-03,Honey 500 g,6.10,75
+2025-11-03,Oat biscuits,1.80,312
+2025-11-03,Olive oil 750 ml,8.35,115
+2025-11-03,Pasta sauce,2.95,179
+2025-11-03,Rice 2 kg,5.40,59
+2025-11-03,Sea salt,1.60,71
+2025-11-03,Vanilla pods,8.25,3
+2025-11-10,Breakfast tea 80 bags,2.70,337
+2025-11-10,Coffee beans 1 kg,13.75,101
+2025-11-10,Dark chocolate,2.75,202
+2025-11-10,Honey 500 g,6.10,67
+2025-11-10,Oat biscuits,1.80,349
+2025-11-10,Olive oil 750 ml,8.35,100
+2025-11-10,Pasta sauce,2.95,180
+2025-11-10,Rice 2 kg,5.40,62
+2025-11-10,Sea salt,1.60,84
+2025-11-10,Vanilla pods,8.25,4
+2025-11-17,Breakfast tea 80 bags,2.70,318
+2025-11-17,Coffee beans 1 kg,14.50,104
+2025-11-17,Dark chocolate,2.90,160
+2025-11-17,Honey 500 g,6.10,71
+2025-11-17,Oat biscuits,1.80,319
+2025-11-17,Olive oil 750 ml,8.80,110
+2025-11-17,Pasta sauce,2.95,176
+2025-11-17,Rice 2 kg,5.40,54
+2025-11-17,Sea salt,1.60,80
+2025-11-17,Vanilla pods,8.25,8
+2025-11-24,Breakfast tea 80 bags,2.70,278
+2025-11-24,Coffee beans 1 kg,12.30,166
+2025-11-24,Dark chocolate,2.90,122
+2025-11-24,Honey 500 g,6.10,97
+2025-11-24,Oat biscuits,1.80,345
+2025-11-24,Olive oil 750 ml,8.80,101
+2025-11-24,Pasta sauce,2.95,186
+2025-11-24,Rice 2 kg,4.65,128
+2025-11-24,Sea salt,1.60,65
+2025-11-24,Vanilla pods,7.10,9
+2025-12-01,Breakfast tea 80 bags,2.70,235
+2025-12-01,Coffee beans 1 kg,12.30,164
+2025-12-01,Dark chocolate,2.60,205
+2025-12-01,Honey 500 g,6.10,80
+2025-12-01,Oat biscuits,1.80,328
+2025-12-01,Olive oil 750 ml,8.80,119
+2025-12-01,Pasta sauce,2.95,161
+2025-12-01,Rice 2 kg,4.65,128
+2025-12-01,Sea salt,1.60,48
+2025-12-01,Vanilla pods,7.10,2
+2025-12-08,Breakfast tea 80 bags,3.50,130
+2025-12-08,Coffee beans 1 kg,12.30,193
+2025-12-08,Dark chocolate,2.60,210
+2025-12-08,Honey 500 g,6.10,94
+2025-12-08,Oat biscuits,1.80,266
+2025-12-08,Olive oil 750 ml,8.80,105
+2025-12-08,Pasta sauce,2.95,172
+2025-12-08,Rice 2 kg,4.65,144
+2025-12-08,Sea salt,1.60,57
+2025-12-08,Vanilla pods,7.10,13
+2025-12-15,Breakfast tea 80 bags,3.50,134
+2025-12-15,Coffee beans 1 kg,15.95,91
+2025-12-15,Dark chocolate,2.60,235
+2025-12-15,Honey 500 g,6.10,59
+2025-12-15,Oat biscuits,1.80,280
+2025-12-15,Olive oil 750 ml,8.80,86
+2025-12-15,Pasta sauce,2.95,172
+2025-12-15,Rice 2 kg,4.90,104
+2025-12-15,Sea salt,1.60,78
+2025-12-15,Vanilla pods,7.10,9
+2025-12-22,Breakfast tea 80 bags,3.50,169
+2025-12-22,Coffee beans 1 kg,15.95,73
+2025-12-22,Dark chocolate,2.60,214
+2025-12-22,Honey 500 g,6.10,74
+2025-12-22,Oat biscuits,1.80,341
+2025-12-22,Olive oil 750 ml,8.80,85
+2025-12-22,Pasta sauce,3.10,153
+2025-12-22,Rice 2 kg,4.90,93
+2025-12-22,Sea salt,1.60,61
+2025-12-22,Vanilla pods,7.10,7
+2025-12-29,Breakfast tea 80 bags,3.50,149
+2025-12-29,Coffee beans 1 kg,15.95,86
+2025-12-29,Dark chocolate,2.60,226
+2025-12-29,Honey 500 g,6.10,80
+2025-12-29,Oat biscuits,1.80,334
+2025-12-29,Olive oil 750 ml,10.30,67
+2025-12-29,Pasta sauce,3.10,154
+2025-12-29,Rice 2 kg,4.90,77
+2025-12-29,Sea salt,1.60,77
+2025-12-29,Vanilla pods,7.10,11
+2026-01-05,Breakfast tea 80 bags,2.90,272
+2026-01-05,Coffee beans 1 kg,15.95,97
+2026-01-05,Dark chocolate,2.60,228
+2026-01-05,Honey 500 g,6.70,55
+2026-01-05,Oat biscuits,1.80,286
+2026-01-05,Olive oil 750 ml,10.30,64
+2026-01-05,Pasta sauce,3.10,156
+2026-01-05,Rice 2 kg,4.90,120
+2026-01-05,Sea salt,1.60,92
+2026-01-05,Vanilla pods,7.10,8
+2026-01-12,Breakfast tea 80 bags,2.90,240
+2026-01-12,Coffee beans 1 kg,12.30,162
+2026-01-12,Dark chocolate,2.60,270
+2026-01-12,Honey 500 g,6.70,62
+2026-01-12,Oat biscuits,1.80,305
+2026-01-12,Olive oil 750 ml,10.30,76
+2026-01-12,Pasta sauce,3.10,155
+2026-01-12,Rice 2 kg,4.90,106
+2026-01-12,Sea salt,1.60,69
+2026-01-12,Vanilla pods,7.10,15
+2026-01-19,Breakfast tea 80 bags,2.90,190
+2026-01-19,Coffee beans 1 kg,12.30,175
+2026-01-19,Dark chocolate,2.60,279
+2026-01-19,Honey 500 g,6.70,65
+2026-01-19,Oat biscuits,2.30,227
+2026-01-19,Olive oil 750 ml,10.30,84
+2026-01-19,Pasta sauce,3.10,111
+2026-01-19,Rice 2 kg,4.15,128
+2026-01-19,Sea salt,1.60,78
+2026-01-19,Vanilla pods,7.50,14
+2026-01-26,Breakfast tea 80 bags,2.90,237
+2026-01-26,Coffee beans 1 kg,13.05,159
+2026-01-26,Dark chocolate,2.60,261
+2026-01-26,Honey 500 g,6.70,75
+2026-01-26,Oat biscuits,2.00,283
+2026-01-26,Olive oil 750 ml,10.80,69
+2026-01-26,Pasta sauce,3.10,122
+2026-01-26,Rice 2 kg,4.15,174
+2026-01-26,Sea salt,1.60,85
+2026-01-26,Vanilla pods,7.50,12
+2026-02-02,Breakfast tea 80 bags,3.35,191
+2026-02-02,Coffee beans 1 kg,13.05,146
+2026-02-02,Dark chocolate,2.50,236
+2026-02-02,Honey 500 g,6.70,58
+2026-02-02,Oat biscuits,2.00,280
+2026-02-02,Olive oil 750 ml,8.35,150
+2026-02-02,Pasta sauce,3.10,159
+2026-02-02,Rice 2 kg,4.15,193
+2026-02-02,Sea salt,1.60,50
+2026-02-02,Vanilla pods,7.50,16
+2026-02-09,Breakfast tea 80 bags,3.35,145
+2026-02-09,Coffee beans 1 kg,13.05,157
+2026-02-09,Dark chocolate,2.50,282
+2026-02-09,Honey 500 g,6.70,44
+2026-02-09,Oat biscuits,2.00,265
+2026-02-09,Olive oil 750 ml,8.35,130
+2026-02-09,Pasta sauce,3.10,180
+2026-02-09,Rice 2 kg,4.90,108
+2026-02-09,Sea salt,1.60,72
+2026-02-09,Vanilla pods,6.75,7
+2026-02-16,Breakfast tea 80 bags,3.35,180
+2026-02-16,Coffee beans 1 kg,13.05,176
+2026-02-16,Dark chocolate,2.50,274
+2026-02-16,Honey 500 g,6.70,60
+2026-02-16,Oat biscuits,2.00,256
+2026-02-16,Olive oil 750 ml,8.35,129
+2026-02-16,Pasta sauce,3.10,162
+2026-02-16,Rice 2 kg,4.90,93
+2026-02-16,Sea salt,1.60,51
+2026-02-16,Vanilla pods,6.75,14
+2026-02-23,Breakfast tea 80 bags,3.35,136
+2026-02-23,Coffee beans 1 kg,13.05,155
+2026-02-23,Dark chocolate,2.50,315
+2026-02-23,Honey 500 g,6.70,69
+2026-02-23,Oat biscuits,2.00,249
+2026-02-23,Olive oil 750 ml,8.35,117
+2026-02-23,Pasta sauce,3.10,153
+2026-02-23,Rice 2 kg,4.90,88
+2026-02-23,Sea salt,1.60,63
+2026-02-23,Vanilla pods,6.75,10
+2026-03-02,Breakfast tea 80 bags,3.50,178
+2026-03-02,Coffee beans 1 kg,13.05,147
+2026-03-02,Dark chocolate,2.60,223
+2026-03-02,Honey 500 g,6.70,50
+2026-03-02,Oat biscuits,2.00,317
+2026-03-02,Olive oil 750 ml,8.35,119
+2026-03-02,Pasta sauce,3.10,147
+2026-03-02,Rice 2 kg,4.90,116
+2026-03-02,Sea salt,1.60,74
+2026-03-02,Vanilla pods,6.75,14
+2026-03-09,Breakfast tea 80 bags,3.50,162
+2026-03-09,Coffee beans 1 kg,15.20,78
+2026-03-09,Dark chocolate,2.35,351
+2026-03-09,Honey 500 g,6.70,56
+2026-03-09,Oat biscuits,2.00,287
+2026-03-09,Olive oil 750 ml,9.80,106
+2026-03-09,Pasta sauce,3.10,141
+2026-03-09,Rice 2 kg,4.90,132
+2026-03-09,Sea salt,1.60,65
+2026-03-09,Vanilla pods,6.75,18
+2026-03-16,Breakfast tea 80 bags,3.50,176
+2026-03-16,Coffee beans 1 kg,15.20,91
+2026-03-16,Dark chocolate,2.35,346
+2026-03-16,Honey 500 g,6.70,68
+2026-03-16,Oat biscuits,2.00,275
+2026-03-16,Olive oil 750 ml,9.80,86
+2026-03-16,Pasta sauce,3.10,126
+2026-03-16,Rice 2 kg,5.15,101
+2026-03-16,Sea salt,1.60,78
+2026-03-16,Vanilla pods,6.75,16
+2026-03-23,Breakfast tea 80 bags,3.50,195
+2026-03-23,Coffee beans 1 kg,12.30,172
+2026-03-23,Dark chocolate,2.35,414
+2026-03-23,Honey 500 g,6.70,57
+2026-03-23,Oat biscuits,2.00,263
+2026-03-23,Olive oil 750 ml,9.80,80
+2026-03-23,Pasta sauce,3.10,128
+2026-03-23,Rice 2 kg,5.15,104
+2026-03-23,Sea salt,1.60,61
+2026-03-23,Vanilla pods,6.75,14
+2026-03-30,Breakfast tea 80 bags,3.50,227
+2026-03-30,Coffee beans 1 kg,12.30,224
+2026-03-30,Dark chocolate,2.35,369
+2026-03-30,Honey 500 g,6.70,55
+2026-03-30,Oat biscuits,2.00,330
+2026-03-30,Olive oil 750 ml,10.80,97
+2026-03-30,Pasta sauce,3.10,151
+2026-03-30,Rice 2 kg,5.15,107
+2026-03-30,Sea salt,1.60,66
+2026-03-30,Vanilla pods,6.75,16
+2026-04-06,Breakfast tea 80 bags,3.50,195
+2026-04-06,Coffee beans 1 kg,12.30,168
+2026-04-06,Dark chocolate,2.35,389
+2026-04-06,Honey 500 g,6.70,58
+2026-04-06,Oat biscuits,2.10,298
+2026-04-06,Olive oil 750 ml,10.80,76
+2026-04-06,Pasta sauce,3.10,127
+2026-04-06,Rice 2 kg,5.15,105
+2026-04-06,Sea salt,1.60,57
+2026-04-06,Vanilla pods,7.10,8
+2026-04-13,Breakfast tea 80 bags,3.05,263
+2026-04-13,Coffee beans 1 kg,12.30,174
+2026-04-13,Dark chocolate,2.35,409
+2026-04-13,Honey 500 g,6.70,65
+2026-04-13,Oat biscuits,1.90,290
+2026-04-13,Olive oil 750 ml,10.80,69
+2026-04-13,Pasta sauce,3.10,145
+2026-04-13,Rice 2 kg,5.15,121
+2026-04-13,Sea salt,1.60,74
+2026-04-13,Vanilla pods,7.10,4
+2026-04-20,Breakfast tea 80 bags,3.05,269
+2026-04-20,Coffee beans 1 kg,12.30,186
+2026-04-20,Dark chocolate,2.35,411
+2026-04-20,Honey 500 g,6.70,82
+2026-04-20,Oat biscuits,1.90,368
+2026-04-20,Olive oil 750 ml,10.80,74
+2026-04-20,Pasta sauce,3.10,146
+2026-04-20,Rice 2 kg,5.15,103
+2026-04-20,Sea salt,1.60,77
+2026-04-20,Vanilla pods,6.75,20
+2026-04-27,Breakfast tea 80 bags,3.05,277
+2026-04-27,Coffee beans 1 kg,12.30,152
+2026-04-27,Dark chocolate,2.35,375
+2026-04-27,Honey 500 g,6.70,58
+2026-04-27,Oat biscuits,1.90,312
+2026-04-27,Olive oil 750 ml,10.80,89
+2026-04-27,Pasta sauce,3.10,154
+2026-04-27,Rice 2 kg,5.15,107
+2026-04-27,Sea salt,1.60,71
+2026-04-27,Vanilla pods,6.75,12
+2026-05-04,Breakfast tea 80 bags,2.90,300
+2026-05-04,Coffee beans 1 kg,12.30,152
+2026-05-04,Dark chocolate,2.35,379
+2026-05-04,Honey 500 g,6.40,81
+2026-05-04,Oat biscuits,1.90,353
+2026-05-04,Olive oil 750 ml,10.80,78
+2026-05-04,Pasta sauce,3.10,199
+2026-05-04,Rice 2 kg,5.15,109
+2026-05-04,Sea salt,1.60,61
+2026-05-04,Vanilla pods,7.90,11
+2026-05-11,Breakfast tea 80 bags,2.90,279
+2026-05-11,Coffee beans 1 kg,12.30,124
+2026-05-11,Dark chocolate,2.35,348
+2026-05-11,Honey 500 g,6.40,71
+2026-05-11,Oat biscuits,1.90,341
+2026-05-11,Olive oil 750 ml,10.80,89
+2026-05-11,Pasta sauce,3.10,137
+2026-05-11,Rice 2 kg,4.90,105
+2026-05-11,Sea salt,1.60,64
+2026-05-11,Vanilla pods,7.90,9
+2026-05-18,Breakfast tea 80 bags,3.50,165
+2026-05-18,Coffee beans 1 kg,12.30,163
+2026-05-18,Dark chocolate,2.35,315
+2026-05-18,Honey 500 g,6.40,70
+2026-05-18,Oat biscuits,1.90,350
+2026-05-18,Olive oil 750 ml,10.80,84
+2026-05-18,Pasta sauce,3.10,150
+2026-05-18,Rice 2 kg,4.90,131
+2026-05-18,Sea salt,1.60,73
+2026-05-18,Vanilla pods,7.90,11
+2026-05-25,Breakfast tea 80 bags,3.50,225
+2026-05-25,Coffee beans 1 kg,12.30,136
+2026-05-25,Dark chocolate,2.35,385
+2026-05-25,Honey 500 g,6.40,75
+2026-05-25,Oat biscuits,1.90,318
+2026-05-25,Olive oil 750 ml,10.80,78
+2026-05-25,Pasta sauce,3.10,134
+2026-05-25,Rice 2 kg,4.90,126
+2026-05-25,Sea salt,1.60,53
+2026-05-25,Vanilla pods,7.90,9
+2026-06-01,Breakfast tea 80 bags,3.50,230
+2026-06-01,Coffee beans 1 kg,12.30,174
+2026-06-01,Dark chocolate,2.35,329
+2026-06-01,Honey 500 g,6.40,73
+2026-06-01,Oat biscuits,1.90,368
+2026-06-01,Olive oil 750 ml,9.80,101
+2026-06-01,Pasta sauce,3.10,130
+2026-06-01,Rice 2 kg,4.90,119
+2026-06-01,Sea salt,1.60,60
+2026-06-01,Vanilla pods,7.90,7
+2026-06-08,Breakfast tea 80 bags,3.35,233
+2026-06-08,Coffee beans 1 kg,12.30,147
+2026-06-08,Dark chocolate,2.35,313
+2026-06-08,Honey 500 g,6.40,89
+2026-06-08,Oat biscuits,1.90,377
+2026-06-08,Olive oil 750 ml,9.80,114
+2026-06-08,Pasta sauce,3.10,116
+2026-06-08,Rice 2 kg,4.90,103
+2026-06-08,Sea salt,1.60,55
+2026-06-08,Vanilla pods,7.10,13
+2026-06-15,Breakfast tea 80 bags,3.35,162
+2026-06-15,Coffee beans 1 kg,12.30,191
+2026-06-15,Dark chocolate,2.75,214
+2026-06-15,Honey 500 g,6.40,88
+2026-06-15,Oat biscuits,1.80,431
+2026-06-15,Olive oil 750 ml,9.80,125
+2026-06-15,Pasta sauce,3.10,138
+2026-06-15,Rice 2 kg,4.40,188
+2026-06-15,Sea salt,1.60,67
+2026-06-15,Vanilla pods,7.10,11
+2026-06-22,Breakfast tea 80 bags,3.35,248
+2026-06-22,Coffee beans 1 kg,15.95,65
+2026-06-22,Dark chocolate,2.75,201
+2026-06-22,Honey 500 g,6.40,97
+2026-06-22,Oat biscuits,1.80,417
+2026-06-22,Olive oil 750 ml,9.80,103
+2026-06-22,Pasta sauce,3.10,124
+2026-06-22,Rice 2 kg,4.40,214
+2026-06-22,Sea salt,1.60,72
+2026-06-22,Vanilla pods,7.10,7
+2026-06-29,Breakfast tea 80 bags,3.35,203
+2026-06-29,Coffee beans 1 kg,15.95,47
+2026-06-29,Dark chocolate,2.75,238
+2026-06-29,Honey 500 g,6.40,71
+2026-06-29,Oat biscuits,1.80,412
+2026-06-29,Olive oil 750 ml,9.80,107
+2026-06-29,Pasta sauce,3.10,137
+2026-06-29,Rice 2 kg,4.40,216
+2026-06-29,Sea salt,1.60,45
+2026-06-29,Vanilla pods,7.50,8

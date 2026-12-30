@@ -2,6 +2,7 @@ name: code-repair
 version: 1.0.0
 mycel: ">=0.1.0"
 summary: Finds the lines of a Python project that make its tests fail, looks for a small edit that fixes them, or tests a change that an agent or a person wrote, and hands over a diff to read.
+area: Software and AI
 entry: solver:CodeRepair
 problem_types: [code_repair, bug_fix, patch_validation]
 keywords: [code, bug, fix, patch, repair, python, test, tests, pytest, failing, failure, error, diff, debug, regression]

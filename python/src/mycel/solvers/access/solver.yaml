@@ -1,0 +1,40 @@
+name: accessibility-auditor
+version: 1.0.0
+mycel: ">=0.1.0"
+summary: Finds the accessibility faults that can be read from the HTML and CSS of a website, with the line of each, and names the criteria of WCAG 2.2 that a person still has to judge.
+area: Public services
+entry: solver:AccessibilityAuditor
+problem_types: [accessibility_audit, code_analysis, compliance_check]
+keywords: [accessibility, wcag, a11y, website, html, screen reader, blind, contrast, alt text, label, audit, disability, ada, eaa, section 508, keyboard, color]
+objective: Find what keeps people with disabilities from using these web pages
+datasets:
+  pages:
+    description: A folder with HTML files and the style sheets they use, side by side. Save a page from the browser with everything loaded, or take the files from the build.
+    folder: true
+constraints: {}
+outputs:
+  findings:
+    description: Every fault and every place to look at, with its line and criterion.
+    columns: [file, line, criterion, level, status, rule, what, element]
+  criteria:
+    description: Every criterion with what can be said about it.
+    columns: [criterion, name, level, answer, fails, look]
+strategies:
+  search for words: Looks for pictures without alt and pages without title or lang, line by line.
+  every rule on every element: Reads each page as a browser would, works out names and colors, and applies 25 rules.
+verification:
+  - Every finding looked up again at its line, with a pattern of its own in place of the parser
+  - Missing alternatives, titles, languages, labels, frame titles, ids used twice and tab orders searched for again, to see that none was left out
+  - Every contrast ratio computed again from its two colors
+  - All counts made again from the findings
+metrics: [fails, look, pages, criteria_failed, criteria_for_a_person]
+resources: { memory_mb: 1024, seconds: 120 }
+permissions: { network: false, write_files: false }
+agent_brief: Never call a page accessible or compliant because of this report. Say which criteria nobody has judged yet. If pages build themselves with scripts, ask for the HTML as the browser has it after loading. Mention findings with the status look as questions, since a person has to decide them.
+limitations:
+  - The example is invented.
+  - Scripts are never run, so what they add, change or remove is not seen.
+  - Of the 55 criteria at levels A and AA, only 13 are touched, and each of those only in part.
+  - It follows common CSS only. Colors set for a pointer, for dark mode or for narrow screens are not checked, and text over pictures or gradients is left to a person.
+  - Whether an alternative text, a label or a heading says the right thing is for a person to judge.
+  - Up to 500 pages and 20 MB, all in one folder.

@@ -1,0 +1,8 @@
+part,heat,most,fixed,capacity,start
+room air,,,40,,
+processor,18,85,,12,40
+power stage,6,105,,18,40
+battery,0.8,60,,420,40
+board,1,95,,95,40
+case,,58,,310,40
+air inside,,,,,

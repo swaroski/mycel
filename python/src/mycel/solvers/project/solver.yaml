@@ -2,6 +2,7 @@ name: project-planner
 version: 1.1.0
 mycel: ">=0.1.0"
 summary: Schedules the tasks of a project within crews, equipment, a deadline and a budget, chooses between suppliers' quotes, and simulates how late it could finish.
+area: Operations
 entry: solver:ProjectPlanner
 problem_types: [project_scheduling, construction_planning, critical_path]
 keywords: [project, construction, task, tasks, gantt, milestone, contractor, quote, quotation, critical, path, deadline, renovation]
@@ -34,6 +35,10 @@ outputs:
   tasks:
     description: Every task with its days and supplier.
     columns: [task, first_day, last_day, days, starts, ends, supplier, amount, can_slip_days]
+answer:
+  description: "When each task starts, as `first_day` counted from 1 or, when the project has a start date, as a date under `starts`. `supplier` is needed for a task with quotes."
+  columns: [task]
+  optional_columns: [first_day, last_day, starts, ends, supplier]
 compute: [cpsat]
 optional_compute: [highs, scip, z3]
 skills: [tables.read, constraints.at_most]

@@ -1,0 +1,43 @@
+name: effect-finder
+version: 1.0.0
+mycel: ">=0.1.0"
+summary: Says how much a programme, a change or a treatment moved an outcome when nobody drew lots, and how easily something hidden could explain it.
+area: Data and research
+entry: solver:EffectFinder
+problem_types: [causal_inference, observational_study, difference_in_differences]
+keywords: [advert, campaign, rule, cause, causal, effect, impact, caused, work, worked, programme, policy, before, after, counterfactual, observational, confounder, treated]
+objective: Estimate the effect on those who were treated
+datasets:
+  records:
+    required: false
+    description: One row per person, shop or place. `treated` is 1 or 0, one column is the outcome, and every other column is something known before the treatment.
+    columns: [treated]
+  panel:
+    required: false
+    description: "One row per unit and period, for a change that began at one time in some units only. `treated` is 1 from the period in which it began. `period` is a number or a date as YYYY-MM-DD."
+    columns: [unit, period, treated, outcome]
+constraints: {}
+outputs:
+  effects:
+    description: The effect and its range, as it is and after each test.
+    columns: [what, effect, low, high]
+compute: [scipy]
+skills: [tables.read]
+strategies:
+  plain comparison: The average of the treated minus the average of the others.
+  balanced comparison: Weighs the untreated so that they match the treated in everything that was recorded, and compares then. Used for `records`.
+  change against change: The change in the treated units minus the change in the others. Used for `panel`.
+verification:
+  - The weights recomputed as shares, shown to balance every recorded column, and shown to be the only ones of their kind that do
+  - The effect and its range computed again from the file
+  - The same method on an outcome or a time that the treatment cannot have touched
+metrics: [effect, low, high, treated, compared, plain_difference]
+resources: { memory_mb: 2048, seconds: 120 }
+permissions: { network: false, write_files: false }
+agent_brief: Ask which columns were known before the treatment, and leave out every column the treatment could have changed. Name one such column as `placebo` if an earlier value of the outcome exists. Report the warnings together with the effect. Without a drawn lot, an effect is an estimate that something hidden may explain.
+limitations:
+  - It can only make up for differences that were recorded. A hidden reason to be treated that also moves the outcome is left in the effect.
+  - The effect is for those who were treated. Others may react differently.
+  - Units must not affect each other, such as shops that take each other's customers.
+  - With `panel`, the change began at one time. Starts at different times need another method.
+  - The example is invented.

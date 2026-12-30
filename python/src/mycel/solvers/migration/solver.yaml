@@ -1,0 +1,62 @@
+name: migration-planner
+version: 1.0.0
+mycel: ">=0.1.0"
+summary: Plans in which waves to move systems to a new platform, so that old and new have to run side by side for the least time, and says how to go back after each wave.
+area: Software and AI
+entry: solver:MigrationPlanner
+problem_types: [scheduling, migration_planning, resource_allocation]
+keywords: [migration, migrate, move, cloud, data center, platform, legacy, system, systems, application, wave, waves, cutover, dependency, dependencies, freeze, rollback, risk, team, bridge]
+objective: Move all systems in waves with the least time between two platforms
+datasets:
+  systems:
+    description: One row per system with the days of work that moving it takes and the team that does it. `risk` is a number of your own scale, 1 if left out. `back_hours` is how long going back takes, and empty means that there is no way back.
+    columns: [system, team, days]
+    optional_columns: [risk, back_hours]
+  links:
+    description: One row per connection between two systems. While only one of them has moved, a bridge between old and new is needed, which costs `cost` for each week, 1 if left out. `rule` is first when `needs` has to move before `system` or with it, together when both move in one wave, and empty when the order is free.
+    columns: [system, needs]
+    optional_columns: [rule, cost]
+  teams:
+    description: How many days of this work each team can do in a week.
+    columns: [team, days_per_week]
+  freezes:
+    required: false
+    description: Periods in which nothing may go live, with their first and last day. Preparation goes on.
+    columns: [from, to]
+constraints:
+  risk: The most risk in one wave, `<=`.
+  systems: The most systems in one wave, `<=`.
+  back_hours: The longest that going back may take for one wave, `<=`.
+  weeks: The weeks in which all has to be done, `<=`.
+outputs:
+  waves:
+    description: The waves with their systems in the order to move them, and what going back takes.
+    columns: [wave, week, date, systems, risk, back_hours, back_until]
+  systems:
+    description: The wave of every system.
+    columns: [system, wave, week, date]
+  bridges:
+    description: The bridges between old and new, with the weeks they are needed.
+    columns: [system, needs, from_week, until_week, weeks, cost]
+compute: [highs]
+skills: [tables.read, constraints.at_most, graphs.circles, optimization.linear_model]
+strategies:
+  as soon as possible: Puts into each wave what is ready and fits, in the order of the file.
+  least time side by side: An integer program over all systems and weeks, helped by a search that moves and exchanges systems at random (simulated annealing). Among plans with equally little bridging it takes the one that ends first.
+verification:
+  - Every system moves once, outside the freezes, and after or with what it needs
+  - The work of every team up to each wave compared with the days it has until then
+  - Risk, size and way back of every wave added up again
+  - The weeks and cost of every bridge counted again
+  - Every move of one system to another week, and every exchange of two, tried to see that none needs less bridging
+metrics: [bridge_cost, bridge_weeks, waves, weeks, proven_optimal]
+resources: { memory_mb: 2048, seconds: 120 }
+permissions: { network: false, write_files: false }
+agent_brief: Ask who owns each connection, since a forgotten one is what stops a wave. Set `settle` to the weeks a team needs before it trusts a wave. Until then the wave can be undone by itself. Ask what counts as too risky for one wave instead of choosing the limit. Without a limit on weeks the plan may wait until much is prepared and then move fast, so ask for a last date if there is one.
+limitations:
+  - The example is invented.
+  - A team can prepare its systems at any time before they move. That one system may block the preparation of another is not modeled.
+  - Days of work are taken as certain. A late team delays its waves and all that follow.
+  - It plans in whole weeks, with at most one wave in a week.
+  - Going back is planned for the latest wave only. Once the next one has gone live, both would have to be undone.
+  - Up to 150 systems, 600 links and 156 weeks.

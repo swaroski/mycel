@@ -1,0 +1,12 @@
+system,team,days,risk,back_hours
+single sign-on,core,8,4,3
+customer master,core,14,5,6
+policy administration,core,22,5,8
+claims,core,18,4,6
+billing,core,16,5,6
+payments gateway,core,7,4,2
+customer portal,web,12,3,2
+broker portal,web,10,2,2
+document archive,data,15,2,
+data warehouse,data,20,3,5
+fraud scoring,data,9,2,2

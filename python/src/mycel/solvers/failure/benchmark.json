@@ -1,0 +1,82 @@
+{
+  "solver": "failure-predictor",
+  "version": "1.0.0",
+  "mycel": "0.1.0",
+  "about": "two real histories from the R package survival: 70 diesel generator fans (Nelson), whose fitted curve is compared with the one that SAS documents, and valve seats of 41 diesel engines, whose failures are foretold at earlier dates. Then 100 invented types of 10 machines each over three years, for which the true lifetimes are known. A failure costs 5 times a planned replacement.",
+  "python": "3.10.12",
+  "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+  "quick": false,
+  "model_tokens": 0,
+  "summary": {
+    "all_checks_passed": true,
+    "same_curve_as_sas": true,
+    "never wears, true cost against waiting": "+0.7% of +0.0% possible",
+    "wears a little, true cost against waiting": "-7.6% of -11.0% possible",
+    "wears, true cost against waiting": "-38.2% of -38.6% possible",
+    "wears a lot, true cost against waiting": "-54.2% of -54.7% possible"
+  },
+  "cases": [
+    {
+      "case": "genfan",
+      "status": "solved",
+      "shape": 1.0584,
+      "documented_shape": 1.0584,
+      "scale": 26.2968,
+      "documented_scale": 26.2968,
+      "seconds": 0.6
+    },
+    {
+      "case": "valveSeat",
+      "status": "solved",
+      "shape": 0.8989,
+      "failures_foretold": 13.1,
+      "failures": 19,
+      "in_top_quarter": 12,
+      "seconds": 0.7
+    },
+    {
+      "case": "never wears",
+      "status": "solved",
+      "wear_claimed": "4 of 100",
+      "range_holds_the_shape": 0.94,
+      "true_cost_against_waiting": "+0.7%",
+      "best_possible": "+0.0%",
+      "failures_foretold": 815.1,
+      "failures": 808,
+      "seconds": 7.1
+    },
+    {
+      "case": "wears a little",
+      "status": "solved",
+      "wear_claimed": "75 of 100",
+      "range_holds_the_shape": 0.91,
+      "true_cost_against_waiting": "-7.6%",
+      "best_possible": "-11.0%",
+      "failures_foretold": 878.1,
+      "failures": 854,
+      "seconds": 7.1
+    },
+    {
+      "case": "wears",
+      "status": "solved",
+      "wear_claimed": "100 of 100",
+      "range_holds_the_shape": 0.87,
+      "true_cost_against_waiting": "-38.2%",
+      "best_possible": "-38.6%",
+      "failures_foretold": 924.0,
+      "failures": 879,
+      "seconds": 6.9
+    },
+    {
+      "case": "wears a lot",
+      "status": "solved",
+      "wear_claimed": "100 of 100",
+      "range_holds_the_shape": 0.83,
+      "true_cost_against_waiting": "-54.2%",
+      "best_possible": "-54.7%",
+      "failures_foretold": 909.2,
+      "failures": 874,
+      "seconds": 7.0
+    }
+  ]
+}

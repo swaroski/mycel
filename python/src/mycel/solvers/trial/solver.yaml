@@ -1,0 +1,50 @@
+name: experiment-designer
+version: 1.0.0
+mycel: ">=0.1.0"
+summary: Plans which runs of an experiment to do and in which order, says how likely an effect that matters is to be found, and which effects the runs cannot tell apart.
+area: Science and engineering
+entry: solver:ExperimentDesigner
+problem_types: [design_of_experiments, factorial_design, sample_size]
+keywords: [design of experiments, doe, factorial, fractional factorial, factors, levels, runs, screening, d-optimal, plackett-burman, power, sample size, randomize, blocks, aliases, confounded, taguchi, test plan, trial runs]
+objective: Learn the effect of every factor from as few runs as possible
+datasets:
+  factors:
+    description: "One row per factor, with its `levels` split by semicolons, as `160; 180; 200` or `steel; brass`. `kind` is number or category. Left empty, levels that are all numbers count as a number. A number with three or more levels is also tested for a curve."
+    columns: [factor, levels]
+    optional_columns: [kind]
+constraints:
+  runs: The most runs that can be done, `<=`. Needed.
+  power: How often each effect that matters has to be found, `>=`, such as 0.8. The answer is then the fewest runs that do it. Without it, the runs that measure the effects most precisely.
+outputs:
+  runs:
+    description: The runs in the order to do them, with the level of each factor in a column of its name.
+    columns: [order, block]
+  effects:
+    description: Every effect with its standard error, the difference that is found four times out of five, and how often one of the size that matters is found.
+    columns: [effect, kind, error, found_from, power]
+  mixed:
+    description: Pairs of effects that the runs cannot tell apart, or only partly. An overlap of 1 means not at all.
+    columns: [effect, with, overlap]
+compute: [scipy]
+skills: [tables.read]
+strategies:
+  one factor at a time: Starts from the first levels and changes one factor in each run.
+  full factorial: Every combination of levels, equally often.
+  fraction: A regular half, quarter or smaller part of all combinations, chosen so that as few effects of low order as possible coincide.
+  Plackett-Burman: Balanced runs for many factors with two levels, in multiples of four.
+  D-optimal: Runs chosen by exchanging settings until the effects are measured as precisely as possible together.
+verification:
+  - The error of every effect worked out again from the list of runs, with another coding of the levels and another way to solve the equations
+  - Every power figure integrated again from the normal and chi distributions
+  - Every pair of effects compared again for overlap
+  - The number of runs, the blocks and the order checked
+metrics: [runs, weakest_power, largest_error, efficiency, fully_mixed, fewest_possible]
+resources: { memory_mb: 1024, seconds: 120, processors: 1 }
+permissions: { network: false, write_files: false }
+agent_brief: Ask for the smallest effect that would change a decision (`matters`) and for the spread of repeated runs (`spread`), taken from earlier runs, and never guess either. Ask which factors may act together and name those pairs in `interactions`. Have the runs done in the order given. Hand the finished measurements to a regression with the same effects.
+limitations:
+  - Power assumes independent runs with normal errors, one spread for all runs, and a test of one effect at a time at the given confidence. It is not corrected for testing many effects.
+  - Interactions of two factors that are not named are assumed to be small. The mixed table says what they would disturb. Interactions of three factors are not looked at.
+  - All combinations of levels are taken to be possible, and every factor to be as easy to change as the others. Factors that are hard to change need a split-plot design.
+  - A D-optimal design is the best of several searches and may be beaten.
+  - Up to 15 factors, 10 levels each and 128 runs. The example is invented.

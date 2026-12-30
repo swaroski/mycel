@@ -125,6 +125,14 @@ async fn the_agents_own_calls_can_be_reviewed_and_limits_moved() {
     let tried: Vec<f64> = moved["trials"].as_array().unwrap().iter().map(|t| t["tried"].as_f64().unwrap()).collect();
     assert_eq!((moved["status"].as_str(), tried), (Some("solved"), vec![3.0, 5.0]), "{moved}");
 
+    // The same plan with other facts, and a change that makes no sense.
+    let facts = solvers::what_if(&state, &plan, None).await.unwrap();
+    assert_eq!(facts["limits"][0]["name"], "warehouses", "{facts}");
+    let scenarios = |change: &str| solvers::Scenarios::from([("one".to_string(), vec![change.to_string()])]);
+    let tight = solvers::what_if(&state, &plan, Some(&scenarios("warehouses = 1"))).await.unwrap();
+    assert!(tight["scenarios"][0]["holds"] != true && tight["scenarios"][0]["name"] == "one", "{tight}");
+    assert!(solvers::what_if(&state, &plan, Some(&scenarios("--seed 4"))).await.unwrap_err().contains("is not a change"));
+
     let lessons = solvers::lessons(&state).await.unwrap();
     let named: Vec<&str> = lessons.as_array().unwrap().iter().map(|l| l["solver"].as_str().unwrap()).collect();
     assert_eq!(named, ["agent-review", "distribution-planner"], "{lessons}");
@@ -162,7 +170,7 @@ async fn a_person_solves_over_rest_and_another_agent_over_mcp() {
     let http = reqwest::Client::new();
 
     let known: Value = http.get(format!("{base}/api/solvers")).send().await.unwrap().json().await.unwrap();
-    assert_eq!((known["installed"].as_bool(), known["solvers"].as_array().unwrap().len()), (Some(true), 21));
+    assert_eq!((known["installed"].as_bool(), known["solvers"].as_array().unwrap().len()), (Some(true), included()));
 
     let encode = |text: &str| base64::engine::general_purpose::STANDARD.encode(text);
     let post = |body: Value| http.post(format!("{base}/api/solves")).json(&body).send();
@@ -204,17 +212,23 @@ async fn a_person_solves_over_rest_and_another_agent_over_mcp() {
         assert_eq!(reply["result"]["isError"], false, "{reply}");
         serde_json::from_str(reply["result"]["content"][0]["text"].as_str().unwrap()).unwrap()
     };
-    assert_eq!(rpc("mycel_list_solvers", json!({})).await.as_array().unwrap().len(), 21);
+    assert_eq!(rpc("mycel_list_solvers", json!({})).await.as_array().unwrap().len(), included());
     let asked = rpc("mycel_solve", json!({ "solver": "document-audit", "files": { "i.csv": INVOICES, "p.csv": PAYMENTS }, "datasets": { "invoices": "i.csv", "payments": "p.csv" }, "constraints": ["colour >= 3"] })).await;
     let id = asked["id"].as_str().unwrap().to_string();
     finished(&state, &id).await;
     // An unknown constraint comes back as a question, not as an answer that ignores it.
     let answer = rpc("mycel_solve_result", json!({ "id": id })).await;
     assert!(answer["status"] == "needs_input" && answer["result"]["questions"][0].as_str().unwrap().contains("colour"), "{answer}");
+    // Another agent's own review is checked against the same files, and one that finds nothing right fails.
+    let asked = rpc("mycel_solve", json!({ "solver": "document-audit", "files": { "i.csv": INVOICES, "p.csv": PAYMENTS }, "datasets": { "invoices": "i.csv", "payments": "p.csv" }, "answer": "| type | subject |\n|---|---|\n| unpaid invoice | NOBODY-1 |" })).await;
+    let id = asked["id"].as_str().unwrap().to_string();
+    finished(&state, &id).await;
+    let answer = rpc("mycel_solve_result", json!({ "id": id })).await;
+    assert!(answer["status"] == "unverified" && answer["result"].to_string().contains("NOBODY-1 is not in your files"), "{answer}");
 
     // Every accepted solve is in the audit log, and nothing starts while Mycel is stopped.
     let started = state.audit.read_all().unwrap().iter().filter(|e| serde_json::to_string(e).unwrap().contains("solver.started")).count();
-    assert_eq!(started, 2);
+    assert_eq!(started, 3);
     state.stopped.store(true, std::sync::atomic::Ordering::SeqCst);
     assert!(solvers::start(&state, Request { solver: "document-audit".into(), problem: json!({ "datasets": {} }), files: vec![] }).await.is_err());
 }
@@ -414,11 +428,11 @@ async fn a_solver_can_be_written_solved_changed_and_removed() {
     assert!(save("site-planner", &taken).await.1.contains("another solver"));
     assert_eq!((save("other", &source).await.0, save("..%2Fx", &source).await.0), (400, 400));
     assert_eq!(get("my-solver/source").await["files"], nosy["files"]);
-    assert!(state.solvers.as_ref().unwrap().list().len() == 22 && listed(&state).unwrap()["missing"].is_null());
+    assert!(state.solvers.as_ref().unwrap().list().len() == included() + 1 && listed(&state).unwrap()["missing"].is_null());
 
     let remove = async |name: &str| http.delete(format!("{base}/api/solvers/{name}")).send().await.unwrap().status().as_u16();
     assert_eq!((remove("site-planner").await, remove("my-solver").await, remove("my-solver").await), (400, 204, 400));
-    assert!(listed(&state).is_none() && state.solvers.as_ref().unwrap().list().len() == 21);
+    assert!(listed(&state).is_none() && state.solvers.as_ref().unwrap().list().len() == included());
 }
 
 /// Lean reads its library from its own folder, and starts within the limits on memory.
@@ -452,19 +466,181 @@ async fn a_problem_in_plain_words_finds_its_solver() {
     assert_eq!(none["solvers"], json!([]));
     assert_eq!((ask(" ").await.status().as_u16(), ask(&"a".repeat(2001)).await.status().as_u16()), (400, 400));
 
-    // The stand-in repeats the example it was given, which counts as a draft when it is complete. Nothing is saved.
-    let sketch = async |text: &str, example: &Value| {
-        let sent = reqwest::Client::new().post(format!("{base}/api/solves/sketch")).json(&json!({ "text": text, "example": example })).send().await.unwrap();
-        (sent.status().as_u16(), sent.text().await.unwrap())
+    assert_eq!(state.solvers.as_ref().unwrap().list().len(), included());
+}
+
+/// How many solvers come with mycel.
+fn included() -> usize {
+    std::fs::read_dir("../../python/src/mycel/solvers").unwrap().flatten().filter(|d| d.path().join("solver.yaml").is_file()).count()
+}
+
+/// Writes the solver of the template with a mistake in it, a checker, and then the repair.
+struct Author(Value);
+
+#[async_trait::async_trait]
+impl ModelProvider for Author {
+    async fn complete(&self, system: &str, user: &str) -> anyhow::Result<String> {
+        let files = self.0["files"].as_object().unwrap();
+        let file = |name: &str| format!("=== {name}\n{}\n", files[name].as_str().unwrap());
+        Ok(match system.split_whitespace().take(3).collect::<Vec<_>>().join(" ").as_str() {
+            "You turn a" if user.contains("clinics in Oz") => json!({ "existing": "site-planner" }).to_string(),
+            "You turn a" => json!({ "existing": "made-up", "question": "What to pack?", "missing": [{ "question": "How much may it weigh?", "assumption": "10 kg" }] }).to_string(),
+            "You write a" => {
+                assert!(user.contains("Answer: 12 kg"), "{user}");
+                let mut manifest = self.0["manifest"].clone();
+                manifest["name"] = "bag-packer".into();
+                manifest["permissions"] = json!({ "network": true });
+                let broken = file("solver.py").replace("picked = [r[\"name\"] for r in rows]", "picked = [r[\"nome\"] for r in rows]");
+                assert_ne!(broken, file("solver.py"));
+                format!("=== manifest.json\n{manifest}\n{broken}{}{}", file("example/problem.yaml"), file("example/items.csv"))
+            }
+            "You write check.py" => {
+                // Whoever writes the checker is never shown the solver.
+                assert!(!user.contains("def propose"), "{user}");
+                file("check.py")
+            }
+            _ => {
+                assert!(user.contains("KeyError") && user.contains("nome"), "{user}");
+                file("solver.py") + "=== check.py\ndef check(problem, solution):\n    return []\n"
+            }
+        })
+    }
+    fn name(&self) -> &str {
+        "author"
+    }
+    async fn next(&self, _task: &str, _calls: &[Call], _tools: &str, _notes: &str) -> anyhow::Result<Next> {
+        Ok(Next::Done(String::new()))
+    }
+    async fn verify(&self, _task: &str, _calls: &[Call], _result: &str) -> anyhow::Result<bool> {
+        Ok(true)
+    }
+}
+
+#[tokio::test]
+#[ignore = "needs MYCEL_TEST_PYTHON"]
+async fn a_new_solver_is_asked_about_written_repaired_and_not_saved() {
+    let template: Value = serde_json::from_str(include_str!("../solver.example.json")).unwrap();
+    let file = std::env::temp_dir().join(format!("mycel-discover-{}.db", uuid::Uuid::now_v7())).display().to_string();
+    let python = std::env::var("MYCEL_TEST_PYTHON").unwrap();
+    let state = build_with(open_db(&file).unwrap(), Arc::new(Author(template.clone())), Settings { solvers: SolverPython::Use(python), ..Default::default() }).await.unwrap();
+    let app = routes::router(state.clone());
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let base = format!("http://{}", listener.local_addr().unwrap());
+    tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+    let http = reqwest::Client::new();
+    let ask = async |body: Value| {
+        let sent = http.post(format!("{base}/api/discover")).json(&body).send().await.unwrap();
+        if sent.status() != 202 {
+            return json!({ "code": sent.status().as_u16() });
+        }
+        let id = sent.json::<Value>().await.unwrap()["id"].as_str().unwrap().to_string();
+        for _ in 0..600 {
+            let run: Value = http.get(format!("{base}/api/solves/{id}")).send().await.unwrap().json().await.unwrap();
+            if run["status"] != "running" {
+                return run;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+        }
+        panic!("it never ended");
     };
-    let mut example: Value = serde_json::from_str(include_str!("../../../web/src/app/solver.template.json")).unwrap();
-    assert_eq!((sketch("", &example).await.0, sketch("hang paintings", &json!("a".repeat(70_000))).await.0), (400, 400));
-    let (status, draft) = sketch("hang paintings", &example).await;
-    let draft: Value = serde_json::from_str(&draft).unwrap();
-    assert!(status == 200 && draft["files"]["check.py"].as_str().unwrap().contains("def "), "{draft}");
-    example["files"].as_object_mut().unwrap().remove("check.py");
-    assert_eq!(sketch("hang paintings", &example).await.0, 409);
-    assert_eq!(state.solvers.as_ref().unwrap().list().len(), 21);
+    assert_eq!(ask(json!({ "text": " " })).await["code"], 400);
+    let known = ask(json!({ "text": "clinics in Oz" })).await;
+    assert_eq!((&known["status"], &known["result"]["existing"]), (&json!("exists"), &json!("site-planner")), "{known}");
+    let first = ask(json!({ "text": "what to pack" })).await;
+    assert_eq!((&first["status"], &first["result"]["missing"][0]["assumption"]), (&json!("needs_input"), &json!("10 kg")), "{first}");
+    let made = ask(json!({ "text": "what to pack", "answers": [{ "question": "How much may it weigh?", "answer": "12 kg" }] })).await;
+    let written = &made["result"]["written"];
+    assert_eq!(made["status"], "proven", "{made}");
+    assert!(written["manifest"]["name"] == "bag-packer" && written["manifest"]["permissions"]["network"] != true, "{written}");
+    // The repair may not touch the checker, and nothing was added to this server.
+    assert!(written["files"]["check.py"].as_str().unwrap().contains("Check("), "{written}");
+    assert_eq!(state.solvers.as_ref().unwrap().list().len(), included());
+    let _ = std::fs::remove_dir_all(format!("{file}-solves"));
+}
+
+/// Invents two ways to choose sites: one that opens everything, and one that keeps to the budget.
+struct Inventor(std::sync::atomic::AtomicUsize);
+
+#[async_trait::async_trait]
+impl ModelProvider for Inventor {
+    async fn complete(&self, system: &str, user: &str) -> anyhow::Result<String> {
+        assert!(system.starts_with("You invent") && !user.contains("reference"), "{user}");
+        let code = |pick: &str| {
+            format!("=== model.py\n\"\"\"Opens the cheapest sites first.\"\"\"\n\n\ndef answer(tables, limits, parameters, seconds):\n    left, opened = limits['budget'], []\n    for r in sorted(tables['sites'], key=lambda r: float(r['cost'])):\n        if {pick}:\n            opened.append({{'site': r['site']}})\n            left -= float(r['cost'])\n    return opened\n")
+        };
+        Ok(match self.0.fetch_add(1, std::sync::atomic::Ordering::Relaxed) {
+            0 => "I would rather talk about it.".into(),
+            1 => code("True"),
+            2 => {
+                assert!(user.contains("0 of 5 problems passed") && user.contains("breaks limits ("), "{user}");
+                code("float(r['cost']) <= left")
+            }
+            _ => anyhow::bail!("the cost limit is reached"),
+        })
+    }
+    fn name(&self) -> &str {
+        "inventor"
+    }
+    async fn next(&self, _task: &str, _calls: &[Call], _tools: &str, _notes: &str) -> anyhow::Result<Next> {
+        Ok(Next::Done(String::new()))
+    }
+    async fn verify(&self, _task: &str, _calls: &[Call], _result: &str) -> anyhow::Result<bool> {
+        Ok(true)
+    }
+}
+
+#[tokio::test]
+#[ignore = "needs MYCEL_TEST_PYTHON"]
+async fn a_model_enters_a_challenge_with_the_best_method_it_found() {
+    let file = std::env::temp_dir().join(format!("mycel-challenge-{}.db", uuid::Uuid::now_v7())).display().to_string();
+    let python = std::env::var("MYCEL_TEST_PYTHON").unwrap();
+    let state = build_with(open_db(&file).unwrap(), Arc::new(Inventor(Default::default())), Settings { solvers: SolverPython::Use(python), ..Default::default() }).await.unwrap();
+    let app = routes::router(state.clone());
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let base = format!("http://{}", listener.local_addr().unwrap());
+    tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+    let http = reqwest::Client::new();
+    let post = async |path: &str, body: Value| {
+        let sent = http.post(format!("{base}{path}")).json(&body).send().await.unwrap();
+        let (status, text) = (sent.status().as_u16(), sent.text().await.unwrap());
+        (status, serde_json::from_str::<Value>(&text).unwrap_or(Value::String(text)))
+    };
+
+    let mut files = vec![("places.csv".to_string(), b"place,people,x,y\n".to_vec()), ("sites.csv".to_string(), b"site,x,y,cost\n".to_vec())];
+    for i in 0..12 {
+        files[0].1.extend(format!("P{i},{},{},{}\n", 100 + 37 * i, i * 7 % 12, i * 5 % 11).bytes());
+        files[1].1.extend(format!("S{i},{},{},{}\n", i * 5 % 12, i * 7 % 11, 40 + i * 13 % 30).bytes());
+    }
+    let problem = json!({ "datasets": { "places": "places.csv", "sites": "sites.csv" }, "constraints": ["budget <= 150"] });
+    let solve = solvers::start(&state, Request { solver: "site-planner".into(), problem, files }).await.unwrap();
+    assert_eq!(finished(&state, &solve).await["status"], "solved");
+
+    let ask = |goal: &str| json!({ "solve": solve, "title": "--clinics", "goal": goal, "better": "lower" });
+    let (status, why) = post("/api/challenges", ask("beauty")).await;
+    assert!(status != 200 && why.to_string().contains("no number called beauty"), "{why}");
+    let mut named = ask("average_distance");
+    named["anonymous"] = json!(true);
+    let (status, made) = post("/api/challenges", named).await;
+    assert_eq!(status, 200, "{made}");
+    let id = made["id"].as_str().unwrap();
+    for (bad, solver) in [("../../etc", "site-planner"), (id, "nobody")] {
+        assert_ne!(post(&format!("/api/challenges/{}/enter", bad.replace('/', "%2F")), json!({ "solver": solver })).await.0, 200);
+    }
+
+    let public = http.get(format!("{base}/api/challenges/{id}/public")).send().await.unwrap();
+    assert!(public.status() == 200 && public.bytes().await.unwrap().starts_with(&[0x1f, 0x8b]), "the public problem is a .tar.gz");
+    let (status, run) = post(&format!("/api/challenges/{id}/evolve"), json!({})).await;
+    assert_eq!(status, 202, "{run}");
+    let run = finished(&state, run["id"].as_str().unwrap()).await;
+    let result = &run["result"];
+    assert_eq!((&result["entry"]["passed"], &result["entry"]["repeatable"]), (&json!(5), &json!(true)), "{run}");
+    assert!(result["ended"].as_str().unwrap().contains("cost limit") && result["checks"][0]["name"] == "hidden_problems", "{result}");
+    assert!(result["written"]["files"]["model.py"].as_str().unwrap().contains("<= left"), "the better version is kept");
+
+    let all: Value = http.get(format!("{base}/api/challenges")).send().await.unwrap().json().await.unwrap();
+    assert!(all[0]["title"] == "--clinics" && all[0]["reference"].is_null() && all[0]["entries"][0]["solver"].as_str().unwrap().starts_with("site-planner-method-"), "{all}");
+    assert_eq!(http.delete(format!("{base}/api/challenges/{id}")).send().await.unwrap().status(), 200);
+    let _ = std::fs::remove_dir_all(format!("{file}-solves"));
 }
 
 /// Reports the tools and the notes it was given.
@@ -570,4 +746,82 @@ async fn a_solver_gets_no_more_than_it_declares() {
         assert!(done["status"] == "failed" && done["error"].as_str().unwrap().contains(why), "{done}");
         assert!(began.elapsed() < Duration::from_secs(15));
     }
+}
+
+#[tokio::test]
+#[ignore = "needs MYCEL_TEST_PYTHON"]
+async fn a_watched_roster_is_replanned_when_somebody_falls_ill() {
+    let file = std::env::temp_dir().join(format!("mycel-watch-{}.db", uuid::Uuid::now_v7())).display().to_string();
+    let python = std::env::var("MYCEL_TEST_PYTHON").unwrap();
+    let state = build_with(open_db(&file).unwrap(), Arc::new(Repeats), Settings { solvers: SolverPython::Use(python), ..Default::default() }).await.unwrap();
+    let app = routes::router(state.clone()).merge(routes::federation(state.clone()));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let base = format!("http://{}", listener.local_addr().unwrap());
+    tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+    let http = reqwest::Client::new();
+    let post = async |path: &str, token: &str, body: Value| {
+        let sent = http.post(format!("{base}{path}")).bearer_auth(token).json(&body).send().await.unwrap();
+        let status = sent.status().as_u16();
+        (status, sent.json::<Value>().await.unwrap_or_default())
+    };
+
+    // A small roster: two of three people work each of four days.
+    let files: Vec<(String, Vec<u8>)> = [
+        ("staff.csv", "name,hourly_cost\nAnn,20\nBo,20\nCy,20\n"),
+        ("shifts.csv", "shift,start,end\nDay,08:00,16:00\n"),
+        ("demand.csv", "date,shift,needed\n2027-02-01,Day,2\n2027-02-02,Day,2\n2027-02-03,Day,2\n2027-02-04,Day,2\n"),
+    ]
+    .map(|(n, t)| (n.to_string(), t.as_bytes().to_vec()))
+    .to_vec();
+    let problem = json!({ "datasets": { "staff": "staff.csv", "shifts": "shifts.csv", "demand": "demand.csv" } });
+    let first = solvers::start(&state, Request { solver: "workforce-scheduler".into(), problem, files }).await.unwrap();
+    let plan = finished(&state, &first).await;
+    assert_eq!(plan["status"], "solved", "{plan}");
+    let ill = plan["result"]["solution"]["assignments"][0].clone();
+
+    let (status, watch) = post("/api/watches", "", json!({ "solve": first, "name": "Roster" })).await;
+    assert_eq!(status, 200, "{watch}");
+    let (path, token) = (watch["path"].as_str().unwrap(), watch["token"].as_str().unwrap());
+    assert_eq!((post(path, "wrong", json!({})).await.0, post("/hooks/watch/none", token, json!({})).await.0), (401, 401));
+
+    // Something that changes nothing leaves the plan standing.
+    let (_, sent) = post(path, token, json!({ "changes": ["staff.hourly_cost * 1"] })).await;
+    let same = finished(&state, sent["id"].as_str().unwrap()).await;
+    assert_eq!(same["result"]["watch"]["state"], "holds", "{same}");
+
+    // An event that cannot be read is not built on.
+    let (_, sent) = post(path, token, json!({ "add": { "requests": [{ "who": "Ann" }] } })).await;
+    assert_ne!(finished(&state, sent["id"].as_str().unwrap()).await["status"], "solved");
+
+    let event = json!({ "add": { "requests": [{ "name": ill["name"], "date": ill["date"], "want": "unavailable" }] } });
+    let (status, sent) = post(path, token, event).await;
+    assert_eq!(status, 202, "{sent}");
+    let next = sent["id"].as_str().unwrap();
+    let after = finished(&state, next).await;
+    assert_eq!((&after["status"], &after["result"]["watch"]["state"], &after["result"]["metrics"]["changes"]), (&json!("solved"), &json!("broken"), &json!(2)), "{after}");
+
+    // Only what the person saw can be put in force.
+    let id = watch["id"].as_str().unwrap();
+    assert_eq!(post(&format!("/api/watches/{id}/accept"), "", json!({ "plan": first })).await.0, 409);
+    assert_eq!(post(&format!("/api/watches/{id}/accept"), "", json!({ "plan": next })).await.0, 200);
+    let kept: Value = http.get(format!("{base}/api/watches")).send().await.unwrap().json().await.unwrap();
+    assert!(kept[0]["plan"] == next && kept[0]["state"] == "holds" && !kept.to_string().contains(token), "{kept}");
+
+    // An agent can pass on news too, and hears what it did.
+    let line = format!("tell {id} | {}", json!({ "changes": ["staff.hourly_cost * 2"] }));
+    let (capability, input) = mycel_server::tool::parse_call(&line);
+    assert_eq!(capability, "watch.tell");
+    let itself = Arc::new(std::sync::OnceLock::new());
+    itself.set(Arc::downgrade(&state)).unwrap();
+    let tell = mycel_server::watch::Tell { state: itself };
+    let said = tell.call("worker-1", input).await.unwrap();
+    assert!(said.starts_with("holds: "), "{said}");
+    assert!(tell.call("worker-1", &line.replace("tell ", "").replace(id, &uuid::Uuid::now_v7().to_string())).await.unwrap_err().to_string().contains("no watch"));
+    let history: Value = http.get(format!("{base}/api/watches/{id}/history")).send().await.unwrap().json().await.unwrap();
+    let states: Vec<_> = history.as_array().unwrap().iter().map(|e| e["state"].as_str().unwrap()).collect();
+    assert_eq!(states, ["waiting", "holds", "unsolved", "broken", "holds"], "{history}");
+    assert_eq!(history[4]["metrics"]["labor_cost"].as_f64().unwrap(), 2.0 * history[0]["metrics"]["labor_cost"].as_f64().unwrap(), "{history}");
+    assert_eq!(http.delete(format!("{base}/api/watches/{id}")).send().await.unwrap().status(), 200);
+    assert_eq!(http.get(format!("{base}/api/watches/{id}/history")).send().await.unwrap().status(), 409);
+    let _ = std::fs::remove_dir_all(format!("{file}-solves"));
 }

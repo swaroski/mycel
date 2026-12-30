@@ -2,6 +2,7 @@ name: incident-finder
 version: 1.2.0
 mycel: ">=0.1.0"
 summary: Compares the measurements, logs and traces of every service before and after an incident began, and ranks the services by how likely each is to be where it started. Stack traces also give the line of code, and traces the steps that take the most time.
+area: Software and AI
 entry: solver:IncidentFinder
 problem_types: [root_cause_analysis, incident_diagnosis, log_analysis, performance_bottlenecks]
 keywords: [incident, traces, spans, outage, failure, root cause, logs, metrics, latency, cpu, memory, crash, microservice, server, slow, bottleneck, performance, monitoring, debug]

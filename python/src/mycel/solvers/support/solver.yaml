@@ -1,0 +1,55 @@
+name: poverty-intervention
+version: 1.0.0
+mycel: ">=0.1.0"
+summary: Chooses which programmes to run in which places within a budget so that the poorest gain most, and says how likely the choice is right given how uncertain the evidence is.
+area: Public services
+entry: solver:PovertyIntervention
+problem_types: [resource_allocation, portfolio_selection, cost_effectiveness]
+keywords: [poverty, aid, charity, programme, program, intervention, evidence, trial, cash transfer, cost effectiveness, impact, development, grant, budget, welfare, income, ngo, foundation]
+objective: Spend a budget on the programmes and places where it does most for the poorest
+datasets:
+  programmes:
+    description: One row per programme with its `effect`, the gain in income per person reached over all the years you count, and `low` and `high`, the ends of its 95% interval. `cost` is per person reached. `setup` is paid once in each place, and `eligible` is the share of the people in a place who can take part.
+    columns: [programme, effect, low, high, cost]
+    optional_columns: [setup, eligible]
+  places:
+    description: One row per place, or per group in a place, with the number of `people` and their mean yearly `income`. `without` lists programmes that cannot run there, separated by semicolons.
+    columns: [place, people, income]
+    optional_columns: [without]
+constraints:
+  budget: The money there is, `<=`.
+  programme_share: The most of the budget that one programme may take, `<=`.
+  place_share: The most of the budget that one place may take, `<=`.
+  people_reached: The least number of people to reach, `>=`.
+preferences:
+  poorest_first: Gains count more for poorer people, by the parameter poverty_weight.
+outputs:
+  choices:
+    description: Each programme to run in each place, with the people reached and what it is worth.
+    columns: [programme, place, people, money, gain_per_person, weight, benefit, chance_it_works]
+  programmes:
+    description: Every programme, chosen or not, with the chance that it is in the plan that turns out best.
+    columns: [programme, money, people, chance_in_best_plan]
+  alternatives: { description: Other plans that would be best if the effects were different. The chances are counted against them. }
+compute: [highs]
+skills: [tables.read]
+strategies:
+  down the list by benefit for the money: Ranks every programme in every place by benefit for the money and serves them in turn until the budget is gone.
+  most benefit on average: Solves an integer program for the average effects, then solves it again for 40 draws of the effects to see which other plans could be best.
+verification:
+  - The money, the people in each place and all limits added up again, for the plan and for each alternative
+  - All chances worked out again from the same draws
+  - The chance of being nearly best found again with 8,000 other draws
+  - A looser linear program solved apart, which no plan can beat
+metrics: [benefit, benefit_low, benefit_high, income_gain, people, money, benefit_per_money, chance_nearly_best, expected_loss, gap]
+resources: { memory_mb: 1024, seconds: 60 }
+permissions: { network: false, write_files: false }
+agent_brief: Ask where each effect comes from, over how many years it counts, and whether the people in the study were like those in the places given. Read out the chance and the programmes that are often in the best plan but left out. If one study decides the plan, say so.
+limitations:
+  - The example is invented, and its effects are not those of any real study.
+  - The plan is no better than the evidence. Effects from small or early studies are often too high, and this is not corrected for.
+  - Only gains that can be put as income count. Health, dignity, rights and safety have to be weighed by people.
+  - Effects are taken as normal around the estimate, and the same for the first and the last person reached.
+  - Everybody in a row of places is given the same income, so split a place where the poorest live beside others.
+  - Effects on people who are not reached, and what happens when two programmes meet, are left out.
+  - The chances are counted against the other plans that 40 draws bring up. With more plans they would be a little lower.

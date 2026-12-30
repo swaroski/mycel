@@ -1,7 +1,8 @@
 name: inventory-optimizer
-version: 1.1.0
+version: 1.2.0
 mycel: ">=0.1.0"
 summary: Sets a reorder point and an order-up-to level for every product to meet a service level at low holding and ordering cost. It picks the method that did best on past quarters and tests it on 13 weeks it did not see.
+area: Operations
 entry: solver:InventoryOptimizer
 problem_types: [inventory_optimization, demand_forecasting, safety_stock]
 keywords: [inventory, stock, warehouse, reorder, safety, demand, forecast, supplier, replenishment, holding, sku, service]

@@ -1,0 +1,50 @@
+name: urban-heat-analyzer
+version: 1.0.0
+mycel: ">=0.1.0"
+summary: Chooses cooling measures for each district within a budget, so that the people most at risk from heat gain most.
+area: Environment
+entry: solver:UrbanHeatAnalyzer
+problem_types: [climate_adaptation, public_services, resource_allocation]
+keywords: [heat, heatwave, hot, cooling, city, urban, district, neighborhood, tree, trees, shade, green roof, fountain, vulnerable, elderly, health, climate, adaptation, temperature]
+objective: Cool the districts where it helps the people most at risk
+datasets:
+  districts:
+    description: One row per district with its `people`, how many of them are `vulnerable`, such as the old, the ill and small children, and its `heat`, the degrees by which it is too hot on a hot day.
+    columns: [district, people, vulnerable, heat]
+  measures:
+    description: What could be done, with the `cost` of one unit and the `cooling`, the degrees that one unit takes off the average of the district. `most` is how many units fit in a district. A row with a `district` holds for that one only, and goes before the row without.
+    columns: [measure, cost, cooling]
+    optional_columns: [district, most]
+constraints:
+  budget: The most that everything may cost, `<=`.
+  hottest: The most degrees that may be left in any district, `<=`.
+preferences:
+  most_at_risk: A vulnerable person counts more than anyone else, by the parameter vulnerable_weight. Other weights are shown beside it.
+outputs:
+  plan:
+    description: How many units of each measure go to each district.
+    columns: [district, measure, units, cost, cooling]
+  districts:
+    description: Every district before and after.
+    columns: [district, people, vulnerable, heat, heat_left, cost]
+compute: [highs]
+optional_compute: [scip, z3]
+skills: [tables.read, constraints.at_most, optimization.linear_model]
+strategies:
+  hottest district first: Cools the hottest district with the cheapest degree, then the next, until the money is spent.
+  most relief: Compares all numbers of units in all districts by integer programming.
+verification:
+  - Cost, cooling and heat left of every district worked out again from the files
+  - A limit on what any plan can reach with the budget, by spending it on the best value first
+  - The same question put to a second optimizer, where one is installed
+  - The plans for other budgets and weights checked by the same rules
+metrics: [relief_vulnerable, relief_all, cost, hottest_left, proven_optimal]
+resources: { memory_mb: 1024, seconds: 120 }
+permissions: { network: false, write_files: false }
+agent_brief: The cooling of a measure must come from the user's own study or from a source that you name, for the same climate and per unit. Ask how `heat` was measured, and use the same threshold for all districts. How much more a vulnerable person counts is a choice for the user, so say which weight was used.
+limitations:
+  - The cooling of a measure is the one you give. It is taken as an average over the district and over the hot days, and the effects of several units add up until the district is no longer too hot.
+  - Relief is counted as people times degrees. It is not a forecast of illness or deaths.
+  - Cooling that reaches the district next door, upkeep and the years until trees have grown are not modeled.
+  - Up to 5,000 combinations of district and measure.
+  - The example is invented.

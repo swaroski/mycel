@@ -1,0 +1,5 @@
+rule,activity,other,hours
+before,Payment approved,Money paid,
+followed_by,Payment approved,Money paid,96
+other_person,Claim assessed,Payment approved,
+once,Money paid,,

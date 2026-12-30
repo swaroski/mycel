@@ -1,0 +1,11 @@
+solver: pricing-optimizer
+objective: Set the prices of 10 items in an invented food shop for the most profit over the next 4 weeks
+datasets:
+  history: history.csv
+  items: items.csv
+constraints:
+  - margin >= 25%
+  - change <= 10%
+parameters:
+  price_step: 0.05
+  periods: 4

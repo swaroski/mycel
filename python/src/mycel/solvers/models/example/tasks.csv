@@ -1,0 +1,5 @@
+kind,calls,quality
+sort a ticket,90000,0.9
+answer a question,30000,
+write a query,12000,
+summarize a call,4000,0.8

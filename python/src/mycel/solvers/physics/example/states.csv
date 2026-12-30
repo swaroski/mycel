@@ -1,0 +1,5 @@
+state,start,rate,unit
+a,4.0,-made,mol/L
+b,0,made - lost,mol/L
+c,0,lost,mol/L
+temperature,300,(heat1 * made + heat2 * lost - loss * (temperature - jacket)) / store,K

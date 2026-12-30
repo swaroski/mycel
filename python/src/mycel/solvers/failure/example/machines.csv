@@ -1,0 +1,51 @@
+machine,type,planned_cost,failure_cost
+bearing 1,conveyor bearing,380,2900
+bearing 2,conveyor bearing,380,2900
+bearing 3,conveyor bearing,380,2900
+bearing 4,conveyor bearing,380,2900
+bearing 5,conveyor bearing,380,2900
+bearing 6,conveyor bearing,380,2900
+bearing 7,conveyor bearing,380,2900
+bearing 8,conveyor bearing,380,2900
+bearing 9,conveyor bearing,380,2900
+bearing 10,conveyor bearing,380,2900
+bearing 11,conveyor bearing,380,2900
+bearing 12,conveyor bearing,380,2900
+bearing 13,conveyor bearing,380,2900
+bearing 14,conveyor bearing,380,2900
+bearing 15,conveyor bearing,380,2900
+bearing 16,conveyor bearing,380,2900
+pump 1,hydraulic pump,2600,11800
+pump 2,hydraulic pump,2600,11800
+pump 3,hydraulic pump,2600,11800
+pump 4,hydraulic pump,2600,11800
+pump 5,hydraulic pump,2600,11800
+pump 6,hydraulic pump,2600,11800
+pump 7,hydraulic pump,2600,11800
+pump 8,hydraulic pump,2600,11800
+pump 9,hydraulic pump,2600,11800
+board 1,control board,900,2400
+board 2,control board,900,2400
+board 3,control board,900,2400
+board 4,control board,900,2400
+board 5,control board,900,2400
+board 6,control board,900,2400
+board 7,control board,900,2400
+board 8,control board,900,2400
+board 9,control board,900,2400
+board 10,control board,900,2400
+board 11,control board,900,2400
+board 12,control board,900,2400
+head 1,label printer head,140,260
+head 2,label printer head,140,260
+head 3,label printer head,140,260
+head 4,label printer head,140,260
+head 5,label printer head,140,260
+head 6,label printer head,140,260
+head 7,label printer head,140,260
+head 8,label printer head,140,260
+valve 1,vacuum valve,300,1500
+valve 2,vacuum valve,300,1500
+valve 3,vacuum valve,300,1500
+valve 4,vacuum valve,300,1500
+valve 5,vacuum valve,300,1500

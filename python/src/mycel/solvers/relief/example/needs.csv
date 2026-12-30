@@ -1,0 +1,15 @@
+place,item,tons,priority,period
+Hollin,water,45,3,1
+Hollin,food,25,2,1
+Hollin,medicine,3,8,1
+Ashby,water,30,3,1
+Ashby,food,20,2,1
+Carrow,water,55,4,1
+Carrow,food,30,2,1
+Carrow,medicine,5,10,1
+Dunmere,water,25,3,1
+Dunmere,medicine,2,8,1
+Eskdale,water,35,3,2
+Eskdale,food,20,2,2
+Fenwick,water,20,2,1
+Fenwick,food,12,1,1

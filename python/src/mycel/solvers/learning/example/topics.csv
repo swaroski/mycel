@@ -1,0 +1,15 @@
+topic,hours,value,after,known,must
+Averages and spread,2,6,,100%,
+Charts and tables,1.5,4,,50%,
+Probability rules,3.5,9,,25%,yes
+Random variables,3.5,7,Probability rules,,
+Normal distribution,3.5,8,Random variables,,
+Binomial distribution,2.5,6,Random variables,,
+Sampling,2,6,Averages and spread,,
+Confidence intervals,4.5,13,Sampling;Normal distribution,,
+Hypothesis tests,4.5,15,Confidence intervals,,
+Comparing two groups,4,9,Hypothesis tests,,
+Correlation,3.5,5,Charts and tables,,
+Linear regression,5,11,Correlation,,
+Chi-squared tests,3,5,Hypothesis tests,,
+Survey design,3,1,Sampling,,

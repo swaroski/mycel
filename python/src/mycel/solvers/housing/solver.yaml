@@ -1,0 +1,52 @@
+name: housing-planner
+version: 1.0.0
+mycel: ">=0.1.0"
+summary: Matches households to homes by size, needs, area and rent so that the most need is met, and says for each household left out what stood in the way.
+area: Public services
+entry: solver:HousingPlanner
+problem_types: [matching, assignment, housing_allocation]
+keywords: [housing, home, household, tenant, waiting list, social housing, rent, affordable, bedroom, accessible, allocation, homeless, shelter, match, priority, landlord, refugee]
+objective: House the households with the most need in the homes there are
+datasets:
+  households:
+    description: One row per household with the `bedrooms` it needs, its `income`, and its `points` of need by your own rules. `needs` lists features it cannot do without and `areas` where it can live, both separated by semicolons. `since` is the date it applied. `group` is only used to compare outcomes.
+    columns: [household, bedrooms, income, points]
+    optional_columns: [needs, areas, since, group]
+  homes:
+    description: One row per empty home. `rent` covers the same period as income, and `features` are separated by semicolons.
+    columns: [home, bedrooms, rent]
+    optional_columns: [features, area]
+constraints:
+  rent_share: The most of its income that a household may pay, `<=`. 30% if left out.
+  spare_bedrooms: Bedrooms beyond what a household needs, `<=`. 1 if left out.
+preferences:
+  need_first: More points come first, then the earlier date. Among plans that house the same households, the one with the fewest unused features, spare bedrooms and rent is taken.
+outputs:
+  housed:
+    description: Who gets which home, with the rent as a share of income.
+    columns: [household, points, home, rent, rent_share, spare_bedrooms]
+  left_out:
+    description: Who gets none and why. `least_rent_share` is what the cheapest home that is otherwise right would take of their income, and `points_to_beat` the points above which they would have been housed.
+    columns: [household, points, homes_that_fit, reason, least_rent_share, points_to_beat]
+  empty_homes: { description: Homes that nobody gets. }
+compute: []
+skills: [tables.read]
+strategies:
+  in order, the smallest home that fits: Goes down the list by points and never changes a home once given.
+  most need met: Goes down the list by points and lets those before move to another home that fits, then picks the best homes for those housed.
+verification:
+  - Every home compared again with the size, needs, area and income of who gets it
+  - Every chain of moves followed from each household left out, which proves that no plan meets more need
+  - The reason for each household left out found again from the files
+metrics: [housed, left_out, points_met, points_met_share, mean_rent_share, spare_bedrooms, empty_homes]
+resources: { memory_mb: 1024, seconds: 60 }
+permissions: { network: false, write_files: false }
+agent_brief: Ask how the points are given and who decides on ties. Read the reasons for those left out aloud, since they say whether more homes, lower rents or other sizes would help. Never present the list as a decision. A person has to confirm each offer.
+limitations:
+  - The example is invented.
+  - The points are taken as given. If they are unfair, so is the result.
+  - Local law on who must be housed first, and on what may be asked of a household, is not checked.
+  - Households may refuse an offer. Run it again with the homes that are left.
+  - One round with the homes that are empty now. Homes that come free later are not planned for.
+  - Rent is compared with income only. Benefits, bills and deposits have to be in the figures you give.
+  - Up to 1,500 households and 1,500 homes.

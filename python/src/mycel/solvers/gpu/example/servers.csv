@@ -1,0 +1,4 @@
+server,gpus,memory,price,count,speed
+office workstation,2,24,0.4,1,0.6
+rented 4x48,4,48,5.2,3,1
+rented 8x80,8,80,17.6,2,1.7

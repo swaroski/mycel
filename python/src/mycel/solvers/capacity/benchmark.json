@@ -1,0 +1,62 @@
+{
+  "solver": "architecture-simulator",
+  "version": "1.0.0",
+  "mycel": "0.1.0",
+  "about": "invented architectures of 3 to 12 services. It compares the predicted latency with a simulation of single requests, for service times with the spread that the theory is exact for, for other spreads and close to the limit of a service. On small ones it tries every mix of replicas to see whether a cheaper one was missed.",
+  "python": "3.10.12",
+  "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+  "quick": false,
+  "model_tokens": 0,
+  "summary": {
+    "pass_every_check": "58 of 61",
+    "declined_with_a_reason": "3 of 61",
+    "spread_of_1_average_and_p95_off_by": "0.5% and 1.5%",
+    "other_spreads_average_and_p95_off_by": "1.1% and 7.1%",
+    "nearly_full_average_and_p95_off_by": "5.3% and 4.2%",
+    "cheaper_mix_missed": "0 of 22"
+  },
+  "cases": [
+    {
+      "case": "spread of 1",
+      "networks": 12,
+      "pass_every_check": 12,
+      "declined_with_a_reason": 0,
+      "average_off_by": 0.0055,
+      "average_worst": 0.0127,
+      "p95_off_by": 0.0147,
+      "p95_worst": 0.0402,
+      "seconds": 45.0
+    },
+    {
+      "case": "other spreads",
+      "networks": 12,
+      "pass_every_check": 12,
+      "declined_with_a_reason": 0,
+      "average_off_by": 0.0112,
+      "average_worst": 0.0269,
+      "p95_off_by": 0.0711,
+      "p95_worst": 0.2215,
+      "seconds": 43.3
+    },
+    {
+      "case": "nearly full",
+      "networks": 12,
+      "pass_every_check": 12,
+      "declined_with_a_reason": 0,
+      "average_off_by": 0.0532,
+      "average_worst": 0.1026,
+      "p95_off_by": 0.0421,
+      "p95_worst": 0.1183,
+      "seconds": 25.0
+    },
+    {
+      "case": "fewest replicas",
+      "networks": 25,
+      "pass_every_check": 22,
+      "declined_with_a_reason": 3,
+      "compared": 22,
+      "cheaper_mix_missed": 0,
+      "seconds": 18.9
+    }
+  ]
+}

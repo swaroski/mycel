@@ -1,0 +1,107 @@
+{
+  "solver": "renewable-planner",
+  "version": "1.0.0",
+  "mycel": "0.1.0",
+  "about": "a year of hourly demand and solar production of two homes and two firms in Konstanz (Open Power System Data, household data 2020-04-15, CC BY 4.0), with two invented price lists. A third home was left out because its meter jumps. The plan is compared with a search over 31 x 31 sizes run with a simple battery rule, as sizing tools commonly do. Lower is better.",
+  "python": "3.10.12",
+  "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+  "quick": false,
+  "model_tokens": 0,
+  "summary": {
+    "plans_that_pass_every_check": "8 of 8",
+    "worst_proven_within": 0.0,
+    "with_the_same_rule_cheaper_than_the_search": "8 of 8",
+    "mean_difference": -0.00251,
+    "worst_difference": -3e-05
+  },
+  "cases": [
+    {
+      "case": "residential4, today",
+      "status": "solved",
+      "demand_kwh": 6603,
+      "grid_only": 1981,
+      "yearly_cost": 1541.71,
+      "proven_within": 0.0,
+      "same_plan_with_the_simple_rule": 1541.71,
+      "best_of_961_sizes": 1543.28,
+      "seconds": 136.2
+    },
+    {
+      "case": "residential4, cheap battery",
+      "status": "solved",
+      "demand_kwh": 6603,
+      "grid_only": 2311,
+      "yearly_cost": 1367.27,
+      "proven_within": 0.0,
+      "same_plan_with_the_simple_rule": 1367.28,
+      "best_of_961_sizes": 1378.21,
+      "seconds": 88.0
+    },
+    {
+      "case": "residential6, today",
+      "status": "solved",
+      "demand_kwh": 9704,
+      "grid_only": 2911,
+      "yearly_cost": 1162.63,
+      "proven_within": 0.0,
+      "same_plan_with_the_simple_rule": 1162.63,
+      "best_of_961_sizes": 1162.67,
+      "seconds": 82.4
+    },
+    {
+      "case": "residential6, cheap battery",
+      "status": "solved",
+      "demand_kwh": 9704,
+      "grid_only": 3396,
+      "yearly_cost": 1061.41,
+      "proven_within": 0.0,
+      "same_plan_with_the_simple_rule": 1061.41,
+      "best_of_961_sizes": 1061.86,
+      "seconds": 64.3
+    },
+    {
+      "case": "industrial1, today",
+      "status": "solved",
+      "demand_kwh": 292942,
+      "grid_only": 87883,
+      "yearly_cost": 61826.87,
+      "proven_within": 0.0,
+      "same_plan_with_the_simple_rule": 61826.87,
+      "best_of_961_sizes": 61856.59,
+      "seconds": 82.7
+    },
+    {
+      "case": "industrial1, cheap battery",
+      "status": "solved",
+      "demand_kwh": 292942,
+      "grid_only": 102530,
+      "yearly_cost": 44305.11,
+      "proven_within": 0.0,
+      "same_plan_with_the_simple_rule": 44305.11,
+      "best_of_961_sizes": 44392.44,
+      "seconds": 47.9
+    },
+    {
+      "case": "industrial3, today",
+      "status": "solved",
+      "demand_kwh": 724859,
+      "grid_only": 217458,
+      "yearly_cost": 153602.07,
+      "proven_within": 0.0,
+      "same_plan_with_the_simple_rule": 153602.07,
+      "best_of_961_sizes": 153630.29,
+      "seconds": 80.6
+    },
+    {
+      "case": "industrial3, cheap battery",
+      "status": "solved",
+      "demand_kwh": 724859,
+      "grid_only": 253701,
+      "yearly_cost": 107421.06,
+      "proven_within": 0.0,
+      "same_plan_with_the_simple_rule": 107421.06,
+      "best_of_961_sizes": 108292.37,
+      "seconds": 50.0
+    }
+  ]
+}

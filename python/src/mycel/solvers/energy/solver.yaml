@@ -2,6 +2,7 @@ name: energy-saver
 version: 1.1.0
 mycel: ">=0.1.0"
 summary: Learns what a building normally uses from its meter readings, prices the unusual hours, compares tariffs and picks the savings measures that are worth their cost within a budget.
+area: Money
 entry: solver:EnergySaver
 problem_types: [energy_efficiency, energy_audit, tariff_choice]
 keywords: [energy, electricity, meter, kwh, tariff, consumption, heating, cooling, savings, efficiency, building, carbon, emissions]

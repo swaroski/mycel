@@ -88,6 +88,7 @@ class Problem(Strict):
     constraints: list[str] = Field(default_factory=list)
     parameters: dict[str, Any] = Field(default_factory=dict)
     seed: int = 0
+    answer: str = Field("", description="An answer from elsewhere, as a table. The solver then checks it instead of giving its own")
 
     @field_validator("datasets", mode="before")
     @classmethod
@@ -247,6 +248,7 @@ class Manifest(Strict):
     version: str = Field(pattern=r"^\d+\.\d+\.\d+$")
     mycel: str = Field(description="Lowest mycel version it works with, as `>=x.y.z`", pattern=r"^>=\d+\.\d+\.\d+$")
     summary: str
+    area: str = Field("Other", min_length=1, max_length=40, description="The heading it is listed under, such as Money or Transport and places")
     entry: str = Field("", pattern=r"^([a-z_][a-z0-9_]*:[A-Za-z_][A-Za-z0-9_]*)?$")
     steps: list[dict[str, Any]] = Field(default_factory=list, description="In a flow, the solvers it runs in turn, in place of an entry")
     license: str = "Apache-2.0"
@@ -258,6 +260,7 @@ class Manifest(Strict):
     constraints: dict[str, str] = Field(default_factory=dict, description="Limits that no answer may break")
     preferences: dict[str, str] = Field(default_factory=dict, description="What it tries for and gives up where it has to")
     outputs: dict[str, OutputSpec] = Field(default_factory=dict)
+    answer: DatasetSpec | None = Field(None, description="The table of an answer from elsewhere, for a solver that can check one")
     compute: list[str] = Field(default_factory=list)
     optional_compute: list[str] = Field(default_factory=list)
     skills: list[str] = Field(default_factory=list)
@@ -436,6 +439,14 @@ def tree_digest(folder: Path) -> str:
     return digest({str(p.relative_to(folder)): file_digest(p) for p in sorted(folder.rglob("*")) if p.is_file() and "__pycache__" not in p.parts})
 
 
+def _made(got: Any, kind: type, name: str, wanted: str) -> list[Any]:
+    """What a solver's function returned, or a plain word about why it cannot be used."""
+    if not isinstance(got, (list, tuple)) or not all(isinstance(g, kind) for g in got):
+        inside = got[0] if isinstance(got, list) and len(got) == 1 else got
+        raise TypeError(f"{name} has to return {wanted}, and it returned a {type(inside).__name__}")
+    return list(got)
+
+
 class Solver(ABC):
     manifest: Manifest
     folder: Path
@@ -456,6 +467,13 @@ class Solver(ABC):
         solver: Solver = getattr(importlib.import_module(f"{package}.{module}"), cls)()
         solver.manifest, solver.folder = manifest, folder
         return solver
+
+    def __init_subclass__(cls, **rest: Any):
+        super().__init_subclass__(**rest)
+        # A helper with one of these names would quietly take the place of Mycel's own.
+        ours = {"solve", "load", "params", "_given", "_better", "_accept", "_record"} & cls.__dict__.keys()
+        if ours:
+            raise TypeError(f"{cls.__name__} defines {', '.join(sorted(ours))}, which Mycel has already. Give it another name.")
 
     # What a solver implements.
 
@@ -481,7 +499,47 @@ class Solver(ABC):
     def describe(self, data: Any, best: Candidate, baseline: Candidate) -> tuple[str, list[Finding]]:
         """The summary and the findings of a finished run."""
 
+    # The columns an answer from elsewhere needs and may have, for a solver that
+    # can check one, each with the function that reads a cell.
+    answer: ClassVar[tuple[dict[str, Callable[[str], Any]], dict[str, Callable[[str], Any]]] | None] = None
+
+    def outside(self, data: Any, rows: list[Any]) -> tuple[Candidate, list[Check]]:
+        """Turns the rows of such an answer into a candidate, with a check of
+        what it names. No metrics means there is nothing to compare."""
+        raise NotImplementedError
+
     # The lifecycle.
+
+    def _given(self, problem: Problem, params: Any, data: Any) -> tuple[Candidate, list[Check]]:
+        """The answer in the problem, judged by the rules a solution of this
+        solver has to pass."""
+        from . import answer
+
+        assert self.answer is not None  # `_accept` made sure
+        given, checks = self.outside(data, answer.read(problem.answer, *self.answer))
+        if given.solution:
+            checks += self.check(problem, params, json.loads(json.dumps(given.solution)))
+        if any(c.passed is False and c.required and c.kind == "constraint" for c in checks):
+            # The rest judges numbers worked out here, which the answer never gave.
+            checks = [c for c in checks if c.kind == "constraint"]
+        return given, checks
+
+    def _better(self, problem: Problem, params: Any, data: Any, given: Candidate, right: bool, seconds: float) -> tuple[Candidate | None, list[Finding]]:
+        """What this solver would have answered, and how the two compare."""
+        try:
+            own = self.propose(data, 0, [], seconds)
+        except Infeasible as e:
+            return None, [Finding(status="uncertain", text="Mycel found no answer that passes either. " + " ".join(e.reasons))]
+        for c in own:
+            c.checks = self.check(problem, params, json.loads(json.dumps(c.solution)))
+        best = min((c for c in own if c.verified), key=lambda c: c.score, default=None)
+        if best is None:
+            return None, []
+        if not right:
+            return best, [Finding(status="verified", text="Mycel found an answer that passes every check.")]
+        if best.score < given.score - 1e-6 * max(1.0, abs(given.score)):
+            return best, [Finding(status="verified", text="Mycel found a better answer that also passes every check.")]
+        return best, [Finding(status="uncertain", text="Mycel looked for a better answer and found none.")]
 
     def params(self, problem: Problem) -> Any:
         try:
@@ -504,6 +562,8 @@ class Solver(ABC):
                 ask.append(f"Add a {role} dataset: {spec.description}")
         for role in problem.datasets.keys() - self.manifest.datasets.keys():
             ask.append(f"This solver has no use for a dataset called {role}. It knows: {', '.join(self.manifest.datasets)}.")
+        if problem.answer and self.manifest.answer is None:
+            ask.append(f"This solver cannot check an answer from elsewhere. These can: {', '.join(m.name for m in catalogue() if m.answer)}.")
         if ask:
             raise NeedsInput(ask)
         return self.params(problem)
@@ -528,12 +588,23 @@ class Solver(ABC):
             note("understand", f"datasets: {len(problem.datasets)}, constraints: {len(problem.constraints)}")
             data = self.prepare(problem, params)
             note("inspect", "inputs read and validated")
-            baseline = self.baseline(data)
+            if problem.answer:
+                given, checks = self._given(problem, params, data)
+                wrong = [c for c in checks if c.required and not c.passed]
+                note("verify", f"the answer passed {sum(bool(c.passed) for c in checks)} of {len(checks)} checks")
+                best, findings = self._better(problem, params, data, given, not wrong, time_limit) if given.metrics else (None, [])
+                if given.metrics:
+                    note("compare", "looked for a better answer")
+                return finish(
+                    "unverified" if wrong else "solved", f"The answer is wrong. It fails {len(wrong)} of {len(checks)} checks." if wrong else "The answer passes every check.",
+                    solution=given.solution, metrics=given.metrics, baseline={"name": "Mycel's own answer", **best.metrics} if best else {}, verification=checks, findings=findings,
+                )
+            baseline = _made([self.baseline(data)], Candidate, "baseline", "a Candidate")[0]
             note("baseline", baseline.name)
             tried: list[Candidate] = []
             failed: list[Candidate] = []
             for attempt in range(max(1, max_iterations)):
-                proposed = self.propose(data, attempt, failed, time_limit)
+                proposed = _made(self.propose(data, attempt, failed, time_limit), Candidate, "propose", "a list of Candidate")
                 if not proposed:
                     note("revise", "nothing further to try")
                     break
@@ -543,7 +614,7 @@ class Solver(ABC):
                     break
                 for c in proposed:
                     # Through JSON and back: the check sees exactly what is delivered.
-                    c.checks = self.check(problem, params, json.loads(json.dumps(c.solution)))
+                    c.checks = _made(self.check(problem, params, json.loads(json.dumps(c.solution))), Check, "check", "a list of Check")
                 tried += proposed
                 failed = [c for c in proposed if not c.verified]
                 note("verify", f"{len(proposed) - len(failed)} of {len(proposed)} candidates passed every required check")
@@ -558,11 +629,14 @@ class Solver(ABC):
             return finish("infeasible", text, verification=e.checks, solution=e.solution)
 
         if not tried:
-            return finish("unverified", "The solver produced no candidate solution.")
+            return finish("unverified", f"The solver found no answer. It had {time_limit:g} seconds, and more time may help.")
         good = [c for c in tried if c.verified]
         best = min(good or tried[-1:], key=lambda c: c.score)
         note("select", best.name)
-        summary, findings = self.describe(data, best, baseline)
+        told = self.describe(data, best, baseline)
+        if not (isinstance(told, tuple) and len(told) == 2 and isinstance(told[0], str)):
+            raise TypeError("describe has to return a text and a list of Finding")
+        summary, findings = told[0], _made(told[1], Finding, "describe", "a text and a list of Finding")
         if not verify:
             summary = "Not verified: checking was switched off. " + summary
         elif not good:
@@ -571,7 +645,7 @@ class Solver(ABC):
         findings = findings + [Finding(status="uncertain", text=f"An extra check, {c.name}, did not pass: {c.detail}.") for c in best.checks if not c.required and c.passed is False]
         if not good:
             findings = [f.model_copy(update={"status": "unverified"}) if f.status == "verified" else f for f in findings]
-        return finish(
+        result = finish(
             "solved" if good else "unverified",
             summary,
             solution=best.solution,
@@ -581,6 +655,8 @@ class Solver(ABC):
             findings=findings,
             alternatives=[c for c in tried if c is not best],
         )
+        result.record["score"] = best.score
+        return result
 
     def _record(self, problem: Problem, result: Result, trace: list, seconds: float, iterations: int, time_limit: float) -> dict[str, Any]:
         versions = {}
@@ -628,6 +704,9 @@ def reverify(folder: str | Path) -> list[Check]:
     seal = Check(name="solution", kind="evidence", passed=same, detail="matches its recorded SHA-256" if same else "was edited after the run")
     if not result.solution:
         return [_inputs_unchanged(problem, result), Check(name="solution", kind="evidence", passed=None, detail="the run ended without a solution to check")]
+    if problem.answer:
+        params = solver.params(problem)
+        return [_inputs_unchanged(problem, result), seal, *solver._given(problem, params, solver.prepare(problem, params))[1]]
     return [_inputs_unchanged(problem, result), seal, *solver.check(problem, solver.params(problem), result.solution)]
 
 
@@ -651,13 +730,18 @@ def classify(problem: Problem, leaning: dict[str, float] | None = None) -> list[
     plain = lambda text: {re.sub(r"(?<=[^s]{3})s$", "", w) for w in re.findall(r"[a-z0-9]{3,}", text.lower())}  # noqa: E731
     words = plain(problem.objective)
     names = {c.name for c in problem.limits()}
-    scored, known = [], [(m, plain(" ".join(m.keywords))) for m in catalogue()]
-    for m, about in known:
+    scored, known = [], [(m, plain(" ".join(m.keywords)), plain(m.summary)) for m in catalogue()]
+    # A word that few solvers use says more about which one is meant.
+    rare = {w: sum(w in about or w in told for _, about, told in known) ** -0.5 for w in words if any(w in about or w in told for _, about, told in known)}
+    for m, about, told in known:
         required = {r for r, s in m.datasets.items() if s.required}
         fit = 2.0 * len(problem.datasets.keys() & required) / max(1, len(required))
-        fit += len(words & about) / max(3, len(words)) + 0.5 * len(names & m.constraints.keys())
-        # Between equals, a word that few solvers use says more.
-        fit += sum(0.01 / sum(w in other for _, other in known) for w in words & about)
+        # A file that the solver has no use for speaks against it.
+        fit += 0.5 * len(problem.datasets.keys() & m.datasets.keys()) / max(1, len(problem.datasets))
+        fit += 0.5 * len(names & m.constraints.keys())
+        # A summary holds common words too, so alone it is no reason to suggest a solver.
+        if words & about or fit:
+            fit += sum(rare[w] * (1 if w in about else 0.4) for w in words & (about | told)) / max(3, len(words))
         if fit > 0:
             scored.append((m.name, round(fit + (leaning or {}).get(m.name, 0.0), 3)))
     return sorted(scored, key=lambda s: (-s[1], s[0]))

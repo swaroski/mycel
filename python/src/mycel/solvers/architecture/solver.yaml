@@ -2,6 +2,7 @@ name: architecture-review
 version: 1.0.0
 mycel: ">=0.1.0"
 summary: Reads which modules of a program use which others, finds the circles among them and the smallest set of uses to remove to break every circle, and shows what each module can break.
+area: Software and AI
 entry: solver:ArchitectureReview
 problem_types: [architecture_analysis, dependency_analysis, code_structure]
 keywords: [architecture, dependency, dependencies, module, modules, import, imports, circular, cycle, cycles, layer, layers, coupling, refactor, code, software, service, services]

@@ -6,7 +6,6 @@ datasets:
 constraints:
   - service_level >= 95%
 parameters:
-  # Plans as if on this date. Leave it out to use all the data, up to Christmas
-  # 2011, where the held-out test fails and the plan comes back unverified.
+  # Plans as if on this date. Leave it out to use all the data, up to Christmas 2011.
   until: 2011-09-09
 seed: 1

@@ -559,6 +559,8 @@ export interface SolverInfo {
   name: string;
   version: string;
   summary: string;
+  /** The heading it is listed under. */
+  area: string;
   objective: string;
   license: string;
   datasets: Record<string, { required: boolean; description: string; columns: string[]; optional_columns: string[]; folder?: boolean }>;
@@ -575,6 +577,8 @@ export interface SolverInfo {
   benchmark?: { version: string; about: string; summary: Record<string, string | number | boolean | null> } | null;
   /** The tables in its answer that another solver can take. */
   outputs: Record<string, { description: string; columns: string[] }>;
+  /** The table of an answer from elsewhere, for a solver that can check one. */
+  answer?: { description: string; columns: string[]; optional_columns: string[] } | null;
   /** In a flow, the solvers it runs in turn. */
   steps: FlowStep[];
   /** Saved on this server, and so can be changed here. */
@@ -592,6 +596,8 @@ export interface Problem {
   constraints: string[];
   parameters: Record<string, unknown>;
   seed: number;
+  /** An answer from elsewhere, to be checked instead of worked out. */
+  answer?: string;
 }
 
 export interface SolveRequest {
@@ -621,6 +627,8 @@ export interface SolveResult {
   findings: { status: 'verified' | 'estimate' | 'assumption' | 'uncertain' | 'unverified'; text: string }[];
   alternatives: { name: string; metrics: Metrics; checks: SolveCheck[] }[];
   questions: string[];
+  /** Set when an event started this solve. */
+  watch?: { id: string; state: string; detail: string };
   record: {
     solver_version: string;
     mycel_version: string;
@@ -685,12 +693,49 @@ export const recheckSolve = (id: string, how: 'verify' | 'replay'): Promise<Solv
 
 /** Solvers for a problem described in plain words, best first, with limits for the first. */
 export const draftSolve = (text: string): Promise<{ solvers: string[]; constraints: string[]; by_model: boolean }> => send('/api/solves/draft', 'POST', { text }).then((r) => r.json());
-/** A model's first draft of a solver, in the form of `example`. Nothing is saved or run. */
-export const sketchSolver = (text: string, example: WrittenSolver): Promise<WrittenSolver> => send('/api/solves/sketch', 'POST', { text, example }).then((r) => r.json());
+/** A plan in force, and what the latest news did to it. */
+export interface Watch { id: string; name: string; solver: string; plan: string; latest: string; running: string | null; state: string; detail: string; created_at: string; last_at: string | null }
+export const listWatches = () => getJson<Watch[]>('/api/watches');
+export const createWatch = (solve: string, name: string): Promise<{ id: string; path: string; token: string }> => send('/api/watches', 'POST', { solve, name }).then((r) => r.json());
+/** What one piece of news did to a watched plan, with the numbers of the best plan at that moment. */
+export interface WatchEvent { solve: string; at: string; state: string; detail: string; metrics: Record<string, number> }
+export const watchHistory = (id: string) => getJson<WatchEvent[]>(`/api/watches/${id}/history`);
+export const removeWatch = (id: string) => send(`/api/watches/${id}`, 'DELETE');
+export const acceptPlan = (id: string, plan: string) => send(`/api/watches/${id}/accept`, 'POST', { plan });
+/** What the search for a new solver came to. Nothing in it is saved. */
+export interface Discovery {
+  plan: { question?: string; decisions?: string[]; limits?: string[]; goal?: string; assumptions?: string[]; scenarios?: string[]; methods?: { name: string; why: string }[] };
+  /** Set when nothing was made yet: a solver that is here already, or facts only the person has. */
+  existing?: string;
+  missing?: { question: string; assumption: string }[];
+  written?: WrittenSolver;
+  checks?: SolveCheck[];
+  answer?: SolveResult | null;
+  ended?: string | null;
+  trace: SolveStep[];
+  dollars: number | null;
+}
+/** Has a model write and test a solver. Without `answers`, it may come back with questions first. */
+export const discover = (text: string, answers?: { question: string; answer: string }[]): Promise<{ id: string }> => send('/api/discover', 'POST', { text, answers }).then((r) => r.json());
+/** Solvers that compete on hidden problems, and how each did. */
+export interface ChallengeEntry { solver: string; version: string; passed: number; problems: number; behind: number | null; seconds: number; repeatable: boolean; failures: string[] }
+export interface Challenge { id: string; title: string; judge: string; goal: string; better: 'lower' | 'higher'; simple: number | null; problems: number; /** Which names were made up. */ names: string; entries: ChallengeEntry[] }
+export const listChallenges = () => getJson<Challenge[]>('/api/challenges');
+export const setChallenge = (solve: string, title: string, goal: string, better: string, anonymous: boolean): Promise<{ id: string }> => send('/api/challenges', 'POST', { solve, title, goal, better, anonymous }).then((r) => r.json());
+export const removeChallenge = (id: string) => send(`/api/challenges/${id}`, 'DELETE');
+export const enterChallenge = (id: string, solver: string) => send(`/api/challenges/${id}/enter`, 'POST', { solver });
+/** Has the model invent a method for a challenge. It is followed like a solve. */
+export const evolveChallenge = (id: string): Promise<{ id: string }> => send(`/api/challenges/${id}/evolve`, 'POST').then((r) => r.json());
 /** One solve with one limit moved, and how far each number is from the answer as asked. */
 export interface Trial { limit: string; given: number; tried: number; status: string; metrics: Record<string, number>; change: Record<string, number>; time_limited: boolean }
 /** Solves a finished solve again with each limit a tenth tighter and looser. */
 export const moveLimits = (id: string): Promise<{ status: string; metrics: Record<string, number>; trials: Trial[] }> => send(`/api/solves/${id}/sensitivity`, 'POST').then((r) => r.json());
+/** What a what-if run may change. */
+export interface Facts { limits: { name: string; op: string; value: number }[]; tables: Record<string, { numbers: string[]; names: Record<string, string[]> }> }
+export const solveFacts = (id: string) => getJson<Facts>(`/api/solves/${id}/facts`);
+/** The best answer once some facts are different, and what becomes of the plan made before. */
+export interface Scenario { name: string; status: string; summary: string; metrics: Record<string, number>; change: Record<string, number>; time_limited: boolean; holds: boolean | null; breaks: string[]; kept: Record<string, number> }
+export const whatIf = (id: string, scenarios: Record<string, string[]>): Promise<{ status: string; metrics: Record<string, number>; scenarios: Scenario[] }> => send(`/api/solves/${id}/whatif`, 'POST', scenarios).then((r) => r.json());
 /** How a solver did in the solves kept here, and what to change. */
 export interface Lesson { solver: string; runs: number; solved: number; median_seconds: number; advice: string[] }
 export const listLessons = () => getJson<Lesson[]>('/api/lessons');

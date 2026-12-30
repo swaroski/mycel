@@ -1,0 +1,9 @@
+solver: llm-optimizer
+objective: Cut the language model bill of an invented support desk without losing quality
+datasets:
+  results: results.csv
+  prices: prices.csv
+  tasks: tasks.csv
+constraints:
+  - quality >= 0.85
+  - seconds <= 12

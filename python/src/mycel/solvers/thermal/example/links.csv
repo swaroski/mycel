@@ -1,0 +1,10 @@
+from,to,resistance
+processor,board,4.5
+processor,air inside,9
+power stage,board,3.2
+power stage,air inside,14
+board,air inside,3.5
+board,battery,6
+battery,case,4
+air inside,case,0.9
+case,room air,0.85

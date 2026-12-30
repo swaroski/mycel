@@ -1,0 +1,17 @@
+system,needs,rule,cost
+customer master,single sign-on,,1
+customer portal,single sign-on,first,2
+broker portal,single sign-on,first,2
+policy administration,customer master,,5
+claims,policy administration,,4
+billing,policy administration,,5
+payments gateway,billing,together,
+customer portal,policy administration,,3
+broker portal,policy administration,,3
+customer portal,claims,,2
+document archive,claims,,2
+data warehouse,policy administration,,2
+data warehouse,claims,,2
+data warehouse,billing,,2
+fraud scoring,claims,,3
+fraud scoring,data warehouse,,1

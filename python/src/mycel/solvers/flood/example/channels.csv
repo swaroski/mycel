@@ -1,0 +1,6 @@
+channel,travel_hours,capacity,to,x
+Upper brook,0.8,36,Meadow basin,0.2
+Estate drain,0.3,9,Town reach,0.25
+Town reach,0.6,30,Lower brook,0.2
+Mill ditch,0.7,16,Lower brook,0.2
+Lower brook,1.0,46,,0.2

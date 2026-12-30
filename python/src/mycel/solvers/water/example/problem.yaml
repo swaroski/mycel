@@ -1,0 +1,11 @@
+solver: water-optimizer
+objective: Share the water of a dry summer between a village, a dairy and four fields. The place and all figures are invented
+datasets:
+  demands: demands.csv
+  sources: sources.csv
+  harvests: harvests.csv
+  storage: storage.csv
+  links: links.csv
+constraints:
+  - budget <= 26000
+  - served >= 0.25

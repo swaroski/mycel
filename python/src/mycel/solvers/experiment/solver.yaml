@@ -2,6 +2,7 @@ name: experiment-analyst
 version: 1.1.0
 mycel: ">=0.1.0"
 summary: Tells which differences between the groups of an experiment are more than chance, how large they are, and whether they agree with earlier studies.
+area: Data and research
 entry: solver:ExperimentAnalyst
 problem_types: [hypothesis_test, ab_test, meta_analysis, experiment_analysis]
 keywords: [experiment, difference, group, compare, statistics, significance, hypothesis, trial, a/b test, treatment, control, p-value, confidence, meta-analysis, research, study, evidence]

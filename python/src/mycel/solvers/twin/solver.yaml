@@ -1,0 +1,56 @@
+name: digital-twin
+version: 1.0.0
+mycel: ">=0.1.0"
+summary: Fits a model of a machine, a building or a process to its sensor readings, says what comes next, and notices when the real thing no longer behaves like the model.
+area: Science and engineering
+entry: solver:DigitalTwin
+problem_types: [digital_twin, parameter_estimation, inverse_problem]
+keywords: [twin, sensor, reading, calibrate, calibration, fit, estimate, unknown, inverse, forecast, monitoring, drift, machine, building, process, model]
+objective: Match the model to the readings
+datasets:
+  equations:
+    description: "One row per quantity that changes. `rate` is how fast it changes, as a formula of the quantities, the constants, the inputs and `time`, such as `(outside - air) / leak`. `start` is its value at the first reading, as a number or a formula of constants."
+    columns: [quantity, start, rate]
+  constants:
+    description: "One row per constant. One with `low` and `high` is unknown and gets fitted between them. One with a `value` alone is known."
+    columns: [constant]
+    optional_columns: [value, low, high]
+  readings:
+    description: "One row per moment, with `time` as a number and a column for each quantity that was measured. Cells may be empty."
+    columns: [time]
+  inputs:
+    required: false
+    description: "What acts on it from outside, such as the weather, with `time` and a column for each. Between two rows the value goes in a straight line. Rows after the last reading are used for the forecast."
+    columns: [time]
+  alarms:
+    required: false
+    description: "Values that a quantity should stay between."
+    columns: [quantity]
+    optional_columns: [low, high]
+constraints: {}
+outputs:
+  forecast:
+    description: Each quantity after the last reading, with its range.
+    columns: [time, quantity, value, low, high]
+  constants:
+    description: The constants with their ranges.
+    columns: [constant, value, low, high, fitted, settled]
+compute: [scipy]
+skills: [tables.read, formulas.read, formulas.allowed]
+strategies:
+  the middle of each range: Every unknown constant halfway between its bounds.
+  fitted to the readings: Least squares from many starting points. Each quantity counts by how much its readings scatter.
+verification:
+  - Where two constants can make up for each other, a different set that fits as well, followed by the second method too
+  - The equations read by a second reader and followed by a second method, for every reading and every step of the forecast
+  - The fit cannot be improved by moving any constant, and the ranges are worked out again
+  - The last quarter of the readings, predicted from the first three
+metrics: [error, test_error, no_change_error, inside_range, drift, alarms]
+resources: { memory_mb: 2048, seconds: 150 }
+permissions: { network: false, write_files: false }
+agent_brief: Send the newest readings as `add` or `tables` to a watch on this solver to keep the twin up to date. A constant that is not settled cannot be learned from these readings, so do not report its value as measured. If `drift` is 1, say that the system changed or that the model lacks something.
+limitations:
+  - It finds the constants of a model that you give. It does not find the equations.
+  - Quantities that change very suddenly next to slow ones need more steps than it takes, and are refused.
+  - The ranges take the scatter of the readings as independent from one reading to the next, and the model as true. They are too narrow otherwise.
+  - The example is invented.

@@ -288,17 +288,18 @@ export function approvalAsk(p: { action?: unknown; command?: unknown; resource?:
     const [solver = '', ...problem] = str(p.command).replace(/^solve\s+/, '').split('|');
     return { what: `run the ${solver.trim()} solver on its files`, detail: problem.join('|').trim() };
   }
+  if (p.action === 'watch.tell') return { what: 'pass this news to a watched plan', detail: str(p.command).replace(/^tell\s+\S+\s*\|\s*/, '') };
   if (p.action === 'skill.promote') return { what: 'keep this fix for later objectives', detail: str(p.command) };
   if (p.action === 'browser.act') return { what: 'do this on the page its browser has open', detail: str(p.command) };
   return { what: 'run this command in its sandbox', detail: str(p.command) };
 }
 
 /** What each tool lets an agent do, by capability. */
-export const TOOL_NAMES: Record<string, string> = { 'tool.shell_exec': 'Run a command in its terminal', 'web.fetch': 'Read a web page', 'web.download': 'Save a file from the web', 'browser.read': 'Open a page in its browser', 'browser.act': 'Click or type in a page', 'browser.fill_secret': 'Fill in a stored secret', 'mail.read': 'Read its inbox', 'mail.send': 'Send an email', 'integration.call': 'Use a connected service', 'solver.run': 'Run a solver on its files' };
+export const TOOL_NAMES: Record<string, string> = { 'tool.shell_exec': 'Run a command in its terminal', 'web.fetch': 'Read a web page', 'web.download': 'Save a file from the web', 'browser.read': 'Open a page in its browser', 'browser.act': 'Click or type in a page', 'browser.fill_secret': 'Fill in a stored secret', 'mail.read': 'Read its inbox', 'mail.send': 'Send an email', 'integration.call': 'Use a connected service', 'solver.run': 'Run a solver on its files', 'watch.tell': 'Send news to a watched plan' };
 
 /** A short title for a request waiting on a person. */
 export function approvalTitle(action: string): string {
-  return ({ 'web.fetch': 'Read a web page', 'web.download': 'Save a file from the web', 'browser.read': 'Open a web page', 'browser.act': 'Click or type in a web page', 'browser.fill_secret': 'Use a stored secret', 'mail.send': 'Send an email', 'integration.call': 'Use a connected service', 'solver.run': 'Run a solver', 'skill.promote': 'Keep a fix', 'tool.shell_exec': "Run a command in an agent's sandbox" } as Record<string, string>)[action] ?? `Allow ${action}`;
+  return ({ 'web.fetch': 'Read a web page', 'web.download': 'Save a file from the web', 'browser.read': 'Open a web page', 'browser.act': 'Click or type in a web page', 'browser.fill_secret': 'Use a stored secret', 'mail.send': 'Send an email', 'integration.call': 'Use a connected service', 'solver.run': 'Run a solver', 'watch.tell': 'Send news to a watched plan', 'skill.promote': 'Keep a fix', 'tool.shell_exec': "Run a command in an agent's sandbox" } as Record<string, string>)[action] ?? `Allow ${action}`;
 }
 
 /** Plain-language line for the activity feed. */

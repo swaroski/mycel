@@ -1,0 +1,10 @@
+solver: education-planner
+objective: Get ready for an invented statistics exam on 8 June with 40 hours in four weeks
+datasets:
+  topics: topics.csv
+  days: days.csv
+constraints:
+  - hours_per_day <= 3
+parameters:
+  exam: "2026-06-08"
+  gaps: [2, 7]

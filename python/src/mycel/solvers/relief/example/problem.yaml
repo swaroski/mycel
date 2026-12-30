@@ -1,0 +1,12 @@
+solver: disaster-logistics
+objective: Bring water, food and medicine to six towns after an invented flood, while some roads are under water
+datasets:
+  depots: depots.csv
+  needs: needs.csv
+  roads: roads.csv
+constraints:
+  - truck_hours <= 60
+  - lowest_share >= 40%
+parameters:
+  periods: 4
+  load: 8

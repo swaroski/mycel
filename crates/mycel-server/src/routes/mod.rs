@@ -31,15 +31,27 @@ pub fn router(state: Arc<AppState>) -> Router {
         // Files travel as base64, a third larger than they are.
         .route("/api/solves", post(solves::create).layer(axum::extract::DefaultBodyLimit::max(crate::solvers::MAX_BYTES / 3 * 4 + (1 << 20))).get(solves::list))
         .route("/api/solves/draft", post(solves::draft))
-        .route("/api/solves/sketch", post(solves::sketch))
+        .route("/api/watches", post(solves::watch).get(solves::watches))
+        .route("/api/watches/{id}", axum::routing::delete(solves::unwatch))
+        .route("/api/watches/{id}/history", get(solves::watch_history))
+        .route("/api/watches/{id}/accept", post(solves::accept))
+        .route("/api/discover", post(solves::discover))
+        .route("/api/challenges", post(solves::challenge).get(solves::challenges))
+        .route("/api/challenges/{id}", axum::routing::delete(solves::end_challenge))
+        .route("/api/challenges/{id}/public", get(solves::public_problem))
+        .route("/api/challenges/{id}/enter", post(solves::enter))
+        .route("/api/challenges/{id}/evolve", post(solves::evolve))
         .route("/api/solves/{id}", get(solves::get_one).delete(solves::remove))
         .route("/api/solves/{id}/cancel", post(solves::cancel))
         .route("/api/solves/{id}/request", get(solves::request))
         .route("/api/solves/{id}/report", get(solves::report))
         .route("/api/solves/{id}/bundle", get(solves::bundle))
+        .route("/api/solves/{id}/notebook", get(solves::notebook))
         .route("/api/solves/{id}/verify", post(solves::verify))
         .route("/api/solves/{id}/replay", post(solves::replay))
         .route("/api/solves/{id}/sensitivity", post(solves::sensitivity))
+        .route("/api/solves/{id}/facts", get(solves::facts))
+        .route("/api/solves/{id}/whatif", post(solves::what_if))
         .route("/api/lessons", get(solves::lessons))
         .route("/api/agents/review", post(solves::review_agents))
         .route("/api/solvers/{name}/example", get(solves::example))
@@ -111,8 +123,9 @@ pub fn connector(state: Arc<AppState>) -> Router {
         .with_state(state)
 }
 
-/// Where partner organizations call. It takes no access token: each call
-/// has to carry a grant the partner signed for this organization.
+/// Where partner organizations and other systems call. It takes no access
+/// token: each call has to carry a grant the partner signed for this
+/// organization, a signature, or the token of the one watch it feeds.
 pub fn federation(state: Arc<AppState>) -> Router {
-    Router::new().route("/federation/mcp", post(crate::mcp::federated)).route("/hooks/resend", post(ops::resend_mail)).with_state(state)
+    Router::new().route("/federation/mcp", post(crate::mcp::federated)).route("/hooks/resend", post(ops::resend_mail)).route("/hooks/watch/{id}", post(solves::event)).with_state(state)
 }

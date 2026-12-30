@@ -1,0 +1,6 @@
+solver: material-selector
+objective: Choose the material for the arm of a camera crane (an invented example with rounded property values)
+datasets:
+  materials: materials.csv
+  goals: goals.csv
+  limits: limits.csv

@@ -1,0 +1,59 @@
+name: food-rescue
+version: 1.0.0
+mycel: ">=0.1.0"
+summary: Decides which donated food goes to which charity, with which van and at what time, so that little spoils and the shares are fair.
+area: Public services
+entry: solver:FoodRescue
+problem_types: [food_rescue, pickup_and_delivery, resource_allocation]
+keywords: [food, donation, surplus, food bank, charity, shelter, soup kitchen, pantry, waste, rescue, van, driver, pickup, delivery, spoil, volunteer, redistribute, hunger, meal]
+objective: Bring as much donated food as possible to people before it spoils, in fair shares
+datasets:
+  donations:
+    description: One row per donation, with its weight in `kg`, `ready` and `spoils` as times like 14:30, and the position of the donor as `lat` and `lon` in degrees or `x` and `y` in kilometers. It has to arrive before it spoils. `closes` is the last time to pick it up.
+    columns: [donation, kg, ready, spoils]
+    optional_columns: [closes, lat, lon, x, y]
+  charities:
+    description: Where food can go, with the `people` each one feeds, its opening hours and its position. `room` is the most kg it can take.
+    columns: [charity, people, opens, closes]
+    optional_columns: [room, lat, lon, x, y]
+  vans:
+    description: One row per van, with its `room` in kg, the time it `starts` and has to be back (`ends`), and the position where it starts and ends.
+    columns: [van, room, starts, ends]
+    optional_columns: [lat, lon, x, y]
+  travel:
+    required: false
+    description: Driving minutes between two places by name, in place of straight lines. A way back that is missing takes as long as the way there.
+    columns: [from, to, minutes]
+constraints:
+  wasted: The most food that may be left behind, in kg, `<=`.
+  lowest_share: The least any charity may get, as a share of what its number of people would give it, `>=`. For example `lowest_share >= 60%`.
+preferences:
+  fair_shares: Food that would have to change places to make all shares equal counts as a loss too. `fairness` says how much.
+outputs:
+  stops:
+    description: Every stop of every van in order.
+    columns: [van, stop, action, donation, place, arrive, leave, kg, on_board]
+  charities:
+    description: What each charity gets.
+    columns: [charity, people, kg, fair_kg, share]
+compute: [highs]
+skills: [tables.read, geography.distance]
+strategies:
+  one donation at a time: Each van fetches the food that spoils first and takes it to the charity that is furthest behind.
+  rounds chosen together: Takes donations out of the rounds and puts them back better, many times. Column generation then looks for rounds that were missed and says how much better any plan could be.
+verification:
+  - Every round driven again from the files, with the time and the load at each stop
+  - Spoil times, opening hours, van room and charity room at every stop
+  - What each charity gets, the shares and all totals added up again
+  - Every donation left behind tried again at every place in every round
+metrics: [wasted_kg, saved_kg, lowest_share, misplaced_kg, driving_minutes, proven_optimal]
+resources: { memory_mb: 2048, seconds: 120 }
+permissions: { network: false, write_files: false }
+agent_brief: Ask when each donation can be picked up and by when it must be eaten or cooled. Take those times from the donor, never from your own idea of how long food keeps. Say which donations are left behind so that somebody can call another charity. Ask for real driving minutes if the city has a river or heavy traffic.
+limitations:
+  - The example is invented.
+  - A donation is not split. Give a large one as several rows.
+  - It plans one day, and every donation is known at the start.
+  - It does not know about cooling, allergies, diets or which food a charity wants.
+  - Straight lines and one speed stand in for driving times unless you give a travel file.
+  - Up to 40 donations, 15 charities and 10 vans. From about 12 donations on, a better plan may exist, and the answer says by how much where it can. With more than 25, give it a few minutes.

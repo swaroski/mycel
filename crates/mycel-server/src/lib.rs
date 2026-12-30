@@ -2,9 +2,11 @@ pub mod access;
 pub mod agents;
 pub mod auth;
 pub mod authz;
+pub mod challenge;
 pub mod changes;
 pub mod connectors;
 pub mod db;
+pub mod discover;
 pub mod federation;
 pub mod insurer;
 pub mod integrations;
@@ -24,6 +26,7 @@ pub mod scheduler;
 pub mod solvers;
 pub mod state;
 pub mod tool;
+pub mod watch;
 pub mod webhook;
 pub mod work;
 
@@ -117,6 +120,7 @@ impl Settings {
 /// [`build_app`] with the settings given instead of read from the environment.
 pub async fn build_with(db: Db, provider: Arc<dyn ModelProvider>, settings: Settings) -> anyhow::Result<Arc<AppState>> {
     let state = Arc::new(AppState::open(db, provider, settings).await?);
+    let _ = state.itself.set(Arc::downgrade(&state));
     orchestrate::seed_registry(&state).await;
     orchestrate::recover(&state).await?;
     changes::recover(&state).await?;

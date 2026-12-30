@@ -1,0 +1,15 @@
+query,sql,runs,keeps
+log in,"select id, name from customers where email = ?",42000,
+my orders,"select id, status, created_at, total from orders where customer_id = ? order by created_at desc limit 20",31000,
+order page,"select i.line, i.quantity, i.price, p.title from order_items i join products p on p.id = i.product_id where i.order_id = ?",26000,
+open orders of the shop,"select id, customer_id, created_at from orders where status = 'open' and created_at >= ? order by created_at limit 100",900,0.02
+catalog,"select id, title, stock from products where category = ? order by title",18000,
+sales of a product,select sum(i.quantity) from order_items i join orders o on o.id = i.order_id where i.product_id = ? and o.created_at >= ?,400,0.05
+activity of a customer,"select kind, created_at from events where customer_id = ? and created_at >= ? order by created_at desc limit 50",7000,0.1
+daily report,"select kind, count(*) from events where created_at between ? and ? group by kind",12,0.003
+orders by country,"select c.country, sum(o.total) from customers c join orders o on o.customer_id = c.id where o.created_at >= ? group by c.country",6,0.01
+new order,"insert into orders (id, customer_id, status, created_at, total, note) values (?, ?, ?, ?, ?, ?)",3500,
+new order line,"insert into order_items (order_id, line, product_id, quantity, price) values (?, ?, ?, ?, ?)",11000,
+new event,"insert into events (id, customer_id, kind, created_at, payload) values (?, ?, ?, ?, ?)",21000,
+ship an order,update orders set status = ? where id = ?,3400,
+clean up events,delete from events where created_at < ?,1,0.002

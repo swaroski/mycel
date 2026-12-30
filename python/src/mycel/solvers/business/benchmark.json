@@ -1,0 +1,81 @@
+{
+  "solver": "business-simulator",
+  "version": "1.0.0",
+  "mycel": "0.1.0",
+  "about": "eight invented businesses with one income and one cost, for which the chance of running out of cash can be worked out exactly by numerical integration. A plan with one figure for each line says that none of them runs out.",
+  "python": "3.10.12",
+  "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+  "quick": false,
+  "model_tokens": 0,
+  "summary": {
+    "all_checks_passed": true,
+    "largest_error": 0.0076,
+    "average_error": 0.0033
+  },
+  "cases": [
+    {
+      "case": "swings, thin",
+      "status": "solved",
+      "chance": 0.0955,
+      "exact": 0.0915,
+      "off_by": 0.004,
+      "seconds": 0.8
+    },
+    {
+      "case": "swings, safe",
+      "status": "solved",
+      "chance": 0.0002,
+      "exact": 0.0004,
+      "off_by": 0.0002,
+      "seconds": 0.8
+    },
+    {
+      "case": "level, thin",
+      "status": "solved",
+      "chance": 0.1762,
+      "exact": 0.1797,
+      "off_by": 0.0035,
+      "seconds": 0.6
+    },
+    {
+      "case": "level, safe",
+      "status": "solved",
+      "chance": 0.0371,
+      "exact": 0.0401,
+      "off_by": 0.003,
+      "seconds": 0.6
+    },
+    {
+      "case": "both, thin",
+      "status": "solved",
+      "chance": 0.2497,
+      "exact": 0.2573,
+      "off_by": 0.0076,
+      "seconds": 0.6
+    },
+    {
+      "case": "both, safe",
+      "status": "solved",
+      "chance": 0.0568,
+      "exact": 0.061,
+      "off_by": 0.0042,
+      "seconds": 0.5
+    },
+    {
+      "case": "both, 3 months",
+      "status": "solved",
+      "chance": 0.0633,
+      "exact": 0.0652,
+      "off_by": 0.0019,
+      "seconds": 0.5
+    },
+    {
+      "case": "both, 3 years",
+      "status": "solved",
+      "chance": 0.0467,
+      "exact": 0.0485,
+      "off_by": 0.0018,
+      "seconds": 1.3
+    }
+  ]
+}

@@ -43,7 +43,7 @@ Last updated 2026-12-30.
   teach, and review the agents' own tool calls
 - [x] `hypothesis-finder`, which proposes relationships in a table and tests them on rows it
   held back, with an example, a checker and a benchmark
-- [x] Twenty-six shared skills with a test for each, found by name, and skills that come with
+- [x] Twenty-eight shared skills with a test for each, found by name, and skills that come with
   a published solver
 - [x] Forecasts of energy use, a simulation of traffic vehicle by vehicle, the cost of project
   delays, the slowest steps in traces, and topics that no paper covers
@@ -109,8 +109,34 @@ Last updated 2026-12-30.
   twice. Both times the agent wrote the right fix itself. In one it turned down
   the edit that `code-repair` proposed, which passed the tests and hid the fault, and in
   the other it did not use the solver.
-- [x] A CI workflow for Rust, Python and the web app. It has not run on GitHub
-  yet.
+- [x] `mycel check` holds an answer from another AI to the checks of six solvers. Claude
+  Haiku 5.5 was asked for each example once or more. Its project plan, choice of sites and invoice review
+  passed, its roster and timetable did not, and it declined to plan the routes.
+- [x] A CI workflow for Rust, Python and the web app
+- [x] Solvers for prices, cash, purchasing, demand, processes and machine failures: `pricing-optimizer`,
+  `business-simulator`, `procurement-optimizer`, `demand-forecaster`, `process-miner` and
+  `failure-predictor`
+- [x] Solvers for engineering and research: `design-optimizer`, `material-selector`,
+  `thermal-optimizer`, `physics-simulator`, `digital-twin`, `experiment-designer`,
+  `effect-finder` and `research-reproducer`
+- [x] Solvers for the environment: `water-optimizer`, `waste-reduction`, `renewable-planner`,
+  `carbon-optimizer`, `urban-heat-analyzer` and `flood-simulator`
+- [x] Solvers for software and AI: `llm-optimizer`, `gpu-planner`, `database-optimizer`,
+  `migration-planner`, `architecture-simulator` and `agent-debugger`
+- [x] Solvers for public services: `food-rescue`, `disaster-logistics`, `accessibility-auditor`,
+  `public-transit`, `housing-planner`, `education-planner` and `poverty-intervention`
+- [x] Discover, where a model writes a solver for a question none of the others answers, with
+  a checker, tests and an example. It is kept only when it passes and a person has read it.
+- [x] Dropping your files on the Solve page shows which solvers can read them
+- [x] What if: sliders and hundreds of variations of a solved problem, the best trade-offs
+  between two goals, and which figure in your files matters most
+- [x] Methods that a model invents and improves, scored on problems it has not seen
+- [x] `mycel prove`, which spoils a solver's answers and files and counts what its checker notices
+- [x] Watches, which solve a plan again on a schedule, a webhook or an event, or when an agent
+  asks, and wait for a person before anything outside changes
+- [x] Challenges, where solvers compete on problems drawn after they were handed in, with names
+  replaced if you want to publish the data
+- [x] A solve as a Jupyter notebook
 
 ## Known weaknesses
 
@@ -118,8 +144,10 @@ Last updated 2026-12-30.
   they add there is speed, no cost per run, and an answer that was checked.
 - Stock levels are set from one year of sales. In 2 of 30 invented cases
   the levels met only 92% and 94% of later demand, where 95% was asked for.
-- The inventory solver missed its 95% target in the Christmas quarter of 2011,
-  reaching 82.5%. The textbook method reached 83.8% at a slightly lower cost.
+- The inventory solver met 82.5% of demand in the Christmas quarter of 2011 while
+  it gave every product the same season. Since the forecast also looks at each
+  product's own weeks of a year before, it meets 94.7% there, just below the target
+  of 95%. That quarter showed the mistake, so it is no longer a blind test.
 - Inventory costs, stock and lead times in the example are invented, so its cost
   comparison shows how the method behaves on made-up prices.
 - On the larger roster instances the solver ends up to 17% above the best
@@ -163,10 +191,25 @@ Last updated 2026-12-30.
   against published solutions of the same model, and never against counted traffic.
 - `theorem-prover` has only Lean's own library. Statements that need Mathlib cannot be
   written for it, and it was not measured on a public collection of problems.
-- A model's draft of a solver was tried on two small questions. Both ran and passed their own
-  checks. A checker the model wrote can be wrong in the same way as its solver.
+- Solvers that a model wrote were tried on four questions, with Claude Haiku 5.5: crops for five
+  years, surplus food, language models for tasks, and GPU servers. All four passed their tests in
+  the end. The crops one needed three attempts, after faults in Mycel were mended. For the language
+  models, trying all 65,536 choices gave the same answer. The example of two others was so easy
+  that the simple way did as well.
+- A model's checker can still misread the question in the same way as the solver.
+- `mycel prove` finds that most included checkers let some spoiled numbers pass, mostly in
+  figures shown beside the answer, such as map positions and forecasts.
 - A new plan for a failed task costs more than getting it right at first. In the one real run
   where it was needed, the objective cost 13 cents, and 7 cents without it.
+- `carbon-optimizer`, `urban-heat-analyzer`, `water-optimizer`, `food-rescue`, `disaster-logistics`,
+  `housing-planner`, `education-planner` and `poverty-intervention` have no benchmark. Their answers
+  pass their checks on invented examples, and nobody has compared them with a real case.
+- `pricing-optimizer`, `procurement-optimizer`, `business-simulator`, `llm-optimizer`, `gpu-planner`,
+  `migration-planner`, `architecture-simulator` and `agent-debugger` were measured on invented cases only.
+- `pricing-optimizer` is misled where past prices were raised because demand was high.
+- `effect-finder` cannot see a cause that nobody recorded. In invented cases with one left out,
+  its range was right 7 times in 100.
+- `flood-simulator` is for comparing measures. It was not compared with a measured flood.
 - The list of reviewed solvers is empty, because nobody has published a solver on GitHub yet.
 - The routing solver cannot prove that a plan is the best one, or that a stop it
   left out could not be served. Without a distances file it estimates roads from

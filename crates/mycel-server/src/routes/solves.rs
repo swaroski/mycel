@@ -90,6 +90,18 @@ pub async fn sensitivity(State(state): State<Arc<AppState>>, Path(id): Path<Stri
     reply(solvers::sensitivity(&state, &id).await)
 }
 
+pub async fn facts(State(state): State<Arc<AppState>>, Path(id): Path<String>) -> Response {
+    reply(solvers::what_if(&state, &id, None).await)
+}
+
+pub async fn what_if(State(state): State<Arc<AppState>>, Path(id): Path<String>, Json(scenarios): Json<solvers::Scenarios>) -> Response {
+    let long = |text: &String| text.chars().count() > 300;
+    if scenarios.is_empty() || scenarios.len() > 200 || scenarios.iter().any(|(name, changes)| long(name) || changes.is_empty() || changes.len() > 20 || changes.iter().any(long)) {
+        return (StatusCode::BAD_REQUEST, "send 1 to 200 scenarios with 1 to 20 changes each").into_response();
+    }
+    reply(solvers::what_if(&state, &id, Some(&scenarios)).await)
+}
+
 pub async fn lessons(State(state): State<Arc<AppState>>) -> Response {
     reply(solvers::lessons(&state).await)
 }
@@ -112,19 +124,107 @@ pub async fn draft(State(state): State<Arc<AppState>>, Json(body): Json<Describe
 }
 
 #[derive(Deserialize)]
-pub struct Sketch {
-    pub text: String,
-    /// A complete solver whose form the draft follows.
-    pub example: serde_json::Value,
+pub struct Watched {
+    pub solve: String,
+    pub name: String,
 }
 
-/// Has the model write a first draft of a solver for a person to read.
-pub async fn sketch(State(state): State<Arc<AppState>>, Json(body): Json<Sketch>) -> Response {
-    let text = body.text.trim();
-    if text.is_empty() || text.chars().count() > 4000 || body.example.to_string().len() > 64 * 1024 {
-        return (StatusCode::BAD_REQUEST, "a description is 1 to 4,000 characters, and the example at most 64 KB").into_response();
+pub async fn watch(State(state): State<Arc<AppState>>, Json(body): Json<Watched>) -> Response {
+    if body.name.trim().is_empty() || body.name.chars().count() > 100 {
+        return (StatusCode::BAD_REQUEST, "a name is 1 to 100 characters").into_response();
     }
-    reply(solvers::sketch(&state, text, &body.example).await)
+    reply(crate::watch::create(&state, &body.solve, body.name.trim()).await)
+}
+
+pub async fn watches(State(state): State<Arc<AppState>>) -> Response {
+    reply(crate::watch::list(&state).await.map(Value::from).map_err(|e| e.to_string()))
+}
+
+pub async fn watch_history(State(state): State<Arc<AppState>>, Path(id): Path<String>) -> Response {
+    reply(crate::watch::history(&state, &id).await)
+}
+
+pub async fn unwatch(State(state): State<Arc<AppState>>, Path(id): Path<String>) -> Response {
+    reply(crate::watch::delete(&state, &id).await.map(|()| Value::Null))
+}
+
+#[derive(Deserialize)]
+pub struct Seen {
+    pub plan: String,
+}
+
+/// Puts the plan a person looked at in force.
+pub async fn accept(State(state): State<Arc<AppState>>, Path(id): Path<String>, Json(body): Json<Seen>) -> Response {
+    reply(crate::watch::accept(&state, &id, &body.plan).await.map(|()| Value::Null))
+}
+
+/// New facts for a watched plan, from another system. It carries no access
+/// token: the watch's own token is what lets it in, and it opens nothing else.
+pub async fn event(State(state): State<Arc<AppState>>, Path(id): Path<String>, headers: axum::http::HeaderMap, raw: axum::body::Bytes) -> Response {
+    let token = headers.get(header::AUTHORIZATION).and_then(|v| v.to_str().ok()).and_then(|v| v.strip_prefix("Bearer ")).unwrap_or_default();
+    match crate::watch::opens(&state, &id, token).await {
+        Ok(true) => {}
+        Ok(false) => return (StatusCode::UNAUTHORIZED, "send this watch's token as Authorization: Bearer").into_response(),
+        Err(e) => return (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()).into_response(),
+    }
+    let Some(event) = serde_json::from_slice::<Value>(&raw).ok().filter(Value::is_object) else {
+        return (StatusCode::BAD_REQUEST, "send a JSON object with tables, add, changes or constraints").into_response();
+    };
+    match crate::watch::event(&state, &id, event).await {
+        Ok(solve) => (StatusCode::ACCEPTED, Json(json!({ "id": solve }))).into_response(),
+        Err(why) if why.starts_with("busy") => (StatusCode::TOO_MANY_REQUESTS, why).into_response(),
+        Err(why) => (StatusCode::CONFLICT, why).into_response(),
+    }
+}
+
+/// Starts the search for a solver that does not exist yet.
+pub async fn discover(State(state): State<Arc<AppState>>, Json(body): Json<crate::discover::Asked>) -> Response {
+    let said: usize = body.answers.iter().flatten().map(|a| a.question.len() + a.answer.len()).sum();
+    if body.text.trim().is_empty() || body.text.chars().count() > 4000 || said > 16 * 1024 {
+        return (StatusCode::BAD_REQUEST, "a question is 1 to 4,000 characters, and the answers at most 16 KB").into_response();
+    }
+    match solvers::discover(&state, body).await {
+        Ok(id) => (StatusCode::ACCEPTED, Json(json!({ "id": id, "status": "running" }))).into_response(),
+        Err(why) => (StatusCode::CONFLICT, why).into_response(),
+    }
+}
+
+/// Lets solvers compete on changed versions of a problem that was solved.
+pub async fn challenge(State(state): State<Arc<AppState>>, Json(body): Json<crate::challenge::Asked>) -> Response {
+    let title = body.title.trim().chars().count();
+    if title == 0 || title > 200 || body.goal.is_empty() || body.goal.len() > 100 || !["lower", "higher"].contains(&body.better.as_str()) {
+        return (StatusCode::BAD_REQUEST, "a challenge needs a title of 1 to 200 characters, a goal, and lower or higher").into_response();
+    }
+    reply(crate::challenge::create(&state, &body).await.map(|id| json!({ "id": id })))
+}
+
+pub async fn public_problem(State(state): State<Arc<AppState>>, Path(id): Path<String>) -> Response {
+    file(crate::challenge::public(&state, &id).await, "application/gzip", "challenge.tar.gz")
+}
+
+pub async fn challenges(State(state): State<Arc<AppState>>) -> Response {
+    reply(crate::challenge::list(&state).await.map(Value::from))
+}
+
+pub async fn end_challenge(State(state): State<Arc<AppState>>, Path(id): Path<String>) -> Response {
+    reply(crate::challenge::delete(&state, &id).await.map(|()| Value::Null))
+}
+
+#[derive(Deserialize)]
+pub struct Entrant {
+    pub solver: String,
+}
+
+pub async fn enter(State(state): State<Arc<AppState>>, Path(id): Path<String>, Json(body): Json<Entrant>) -> Response {
+    reply(crate::challenge::enter(&state, &id, &body.solver).await)
+}
+
+/// Has the language model invent a method for a challenge.
+pub async fn evolve(State(state): State<Arc<AppState>>, Path(id): Path<String>) -> Response {
+    match crate::challenge::evolve(&state, &id).await {
+        Ok(id) => (StatusCode::ACCEPTED, Json(json!({ "id": id, "status": "running" }))).into_response(),
+        Err(why) => (StatusCode::CONFLICT, why).into_response(),
+    }
 }
 
 /// Starts a solve that reads what the agents here have done.
@@ -135,25 +235,24 @@ pub async fn review_agents(State(state): State<Arc<AppState>>) -> Response {
     }
 }
 
-pub async fn bundle(State(state): State<Arc<AppState>>, Path(id): Path<String>) -> Response {
-    match solvers::bundle(&state, &id).await {
-        Ok(bytes) => {
-            let name = format!("attachment; filename=\"solve-{id}.tar.gz\"");
-            ([(header::CONTENT_TYPE, "application/gzip".to_string()), (header::CONTENT_DISPOSITION, name)], bytes).into_response()
-        }
+/// Always as a file to save, so that nothing in it runs on this server's address.
+fn file(made: Result<Vec<u8>, String>, kind: &str, name: &str) -> Response {
+    match made {
+        Ok(bytes) => ([(header::CONTENT_TYPE, kind.to_string()), (header::CONTENT_DISPOSITION, format!("attachment; filename=\"{name}\""))], bytes).into_response(),
         Err(why) => (StatusCode::CONFLICT, why).into_response(),
     }
 }
 
-/// Always as a file to save, so that nothing in it runs on this server's address.
+pub async fn bundle(State(state): State<Arc<AppState>>, Path(id): Path<String>) -> Response {
+    file(solvers::bundle(&state, &id).await, "application/gzip", &format!("solve-{id}.tar.gz"))
+}
+
 pub async fn report(State(state): State<Arc<AppState>>, Path(id): Path<String>) -> Response {
-    match solvers::report(&state, &id).await {
-        Ok(bytes) => {
-            let name = format!("attachment; filename=\"solve-{id}.html\"");
-            ([(header::CONTENT_TYPE, "text/html; charset=utf-8".to_string()), (header::CONTENT_DISPOSITION, name)], bytes).into_response()
-        }
-        Err(why) => (StatusCode::CONFLICT, why).into_response(),
-    }
+    file(solvers::report(&state, &id).await, "text/html; charset=utf-8", &format!("solve-{id}.html"))
+}
+
+pub async fn notebook(State(state): State<Arc<AppState>>, Path(id): Path<String>) -> Response {
+    file(solvers::notebook(&state, &id).await, "application/x-ipynb+json", &format!("solve-{id}.ipynb"))
 }
 
 pub async fn cancel(State(state): State<Arc<AppState>>, Path(id): Path<String>) -> Response {

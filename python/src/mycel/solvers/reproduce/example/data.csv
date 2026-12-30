@@ -1,0 +1,49 @@
+person,arm,age,sex,before,after,improved
+1,waiting list,49,man,20,25,yes
+2,training,42,man,15,11,no
+3,waiting list,54,man,27,26,no
+4,training,32,woman,28,26,no
+5,waiting list,62,woman,15,19,no
+6,training,61,man,19,15,yes
+7,waiting list,46,woman,26,23,no
+8,training,22,woman,17,11,yes
+9,waiting list,57,woman,16,,no
+10,training,31,man,27,22,no
+11,waiting list,43,woman,20,16,no
+12,training,55,woman,23,15,no
+13,waiting list,21,man,18,,yes
+14,training,57,woman,25,24,yes
+15,waiting list,46,woman,20,23,no
+16,training,42,man,22,21,no
+17,waiting list,34,woman,23,21,yes
+18,training,33,man,21,17,no
+19,waiting list,30,woman,21,20,yes
+20,training,42,woman,26,22,no
+21,waiting list,61,woman,24,16,no
+22,training,50,man,19,13,yes
+23,waiting list,37,man,20,18,no
+24,training,63,woman,14,12,yes
+25,waiting list,62,woman,22,21,no
+26,training,34,woman,22,22,no
+27,waiting list,35,woman,21,14,no
+28,training,31,man,18,12,yes
+29,waiting list,29,woman,27,26,no
+30,training,45,man,14,8,no
+31,waiting list,31,woman,17,26,no
+32,training,58,woman,25,24,no
+33,waiting list,23,woman,18,19,no
+34,training,38,woman,20,18,no
+35,waiting list,42,woman,22,24,yes
+36,training,61,man,17,11,yes
+37,waiting list,42,woman,16,22,yes
+38,training,28,woman,15,11,yes
+39,waiting list,51,man,23,18,yes
+40,training,33,man,16,15,yes
+41,waiting list,22,woman,26,24,no
+42,training,20,man,19,19,yes
+43,waiting list,49,man,22,27,no
+44,training,42,woman,19,23,no
+45,waiting list,57,woman,20,,no
+46,training,43,man,16,14,no
+47,waiting list,50,woman,18,20,yes
+48,training,35,woman,23,21,no

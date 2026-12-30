@@ -1,0 +1,63 @@
+name: water-optimizer
+version: 1.0.0
+mycel: ">=0.1.0"
+summary: Decides who gets how much water from which source in every period, so that short water brings the most value or leaves the least shortage.
+area: Environment
+entry: solver:WaterOptimizer
+problem_types: [water_allocation, irrigation_planning, resource_allocation]
+keywords: [water, irrigation, irrigate, drought, field, crop, farm, reservoir, well, river, pump, storage, shortage, yield, harvest, allocation, dry season, m3]
+objective: Share limited water over users and periods for the most value or the least shortage
+datasets:
+  demands:
+    description: One row per user, such as a field or a village, and period, with the water it could use. `minimum` is what it must get. `value` is what one unit of water is worth to it. A crop has a `response` instead, the share of the harvest that is lost when it gets no water in that period.
+    columns: [user, period, demand]
+    optional_columns: [minimum, value, response]
+  sources:
+    description: One row per source and period, in the order of time, with the water that comes `available` in it. `cost` is per unit taken. `most` is what the pump or canal can take in the period.
+    columns: [source, period, available]
+    optional_columns: [cost, most]
+  harvests:
+    required: false
+    description: What the whole harvest of a crop is worth with all the water it wants. Its rows in demands then need a `response`.
+    columns: [user, harvest]
+  storage:
+    required: false
+    description: Sources that keep water for later periods, with the most they hold. `start` is in them before the first period, `end` must be left after the last, and `loss_percent` leaks or evaporates per period.
+    columns: [source, capacity]
+    optional_columns: [start, end, loss_percent]
+  links:
+    required: false
+    description: Which source reaches which user, and the share lost on the way. Left out, every source reaches every user without loss.
+    columns: [source, user]
+    optional_columns: [loss_percent]
+constraints:
+  budget: The most that taking water may cost in all, `<=`.
+  served: The least share of its whole demand that every user gets, `>=`.
+outputs:
+  deliveries:
+    description: The water each user gets from each source in each period.
+    columns: [user, period, source, taken, delivered]
+  users:
+    description: What each user gets in all and what it is worth.
+    columns: [user, demand, delivered, short, share, value]
+compute: [highs]
+skills: [tables.read, optimization.linear_model]
+strategies:
+  the same cut for everyone: Hands out the minimums, then cuts all users by the same share in each period, cheapest source first.
+  best use of the water: The most value or the least shortage over all periods together, by linear programming.
+verification:
+  - The water of every source followed from period to period, with what is stored, lost and taken
+  - Every demand, minimum and limit compared with what is delivered
+  - Value and cost of every user added up again from the files
+  - A second model, written separately, asked whether any plan is better, for the plan and for every scenario
+metrics: [net_value, water_cost, share_delivered, lowest_share, short, proven_optimal]
+resources: { memory_mb: 2048, seconds: 180 }
+permissions: { network: false, write_files: false }
+agent_brief: Use one unit of water in all files. List the periods of `sources` in the order of time. Ask where values and yield responses come from, since they decide who is cut. FAO Irrigation and Drainage Paper 33 lists responses for many crops. Never invent a minimum supply. Ask who must get water whatever it is worth.
+limitations:
+  - The available water is taken as known. The scenarios show what less or more of it would mean, and rain is not forecast.
+  - The harvest falls in a straight line with the missing water, and the losses of the periods add up, down to nothing. Real crops can suffer more from two bad periods in a row.
+  - Unused water in a source without storage is gone after its period.
+  - Pipes and canals have no limit of their own, only the sources do. Water rights and water quality are not modeled.
+  - Up to 20,000 combinations of source, user and period.
+  - The example is invented.

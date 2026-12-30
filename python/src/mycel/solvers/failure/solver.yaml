@@ -1,0 +1,43 @@
+name: failure-predictor
+version: 1.0.0
+mycel: ">=0.1.0"
+summary: Learns from the failures and replacements of machines how long their parts last, says at which age replacing them costs least, and ranks the machines by their chance of failing soon.
+area: Operations
+entry: solver:FailurePredictor
+problem_types: [predictive_maintenance, reliability, survival_analysis, replacement_planning]
+keywords: [machine, failure, fail, break, breakdown, maintenance, replace, replacement, wear, lifetime, reliability, service, part, pump, bearing, risk, weibull]
+objective: Replace parts at the age that costs least, before they fail
+datasets:
+  history:
+    description: One row per event of a machine. `event` is installed (a new part goes in), failed (and a new part is put in on that day), replaced (as planned, without a failure) or removed (nothing runs any more).
+    columns: [machine, date, event]
+  machines:
+    description: One row per machine. Machines of one `type` have parts that last equally long. `planned_cost` is what a planned replacement costs, and `failure_cost` what a failure costs in all, with the new part, the lost production and the damage.
+    columns: [machine, type, planned_cost, failure_cost]
+constraints: {}
+outputs:
+  machines:
+    description: Every running machine, the most likely to fail first. `risk` is its chance of failing in the days ahead. `replace_on` is the planned day.
+    columns: [machine, type, since, age_days, risk, replace_at_days, replace_on, yearly_cost, yearly_cost_without, saving_low]
+  types:
+    description: How long the parts of each type last. A `shape` above 1 means that they wear out.
+    columns: [type, lives, failures, wear, shape, shape_low, shape_high, scale_days, average_life_days]
+skills: [tables.read]
+strategies:
+  wait for each failure: Replaces nothing before it fails.
+  replace at the cheapest age: Fits a Weibull distribution to all lives, those not yet ended included, and finds the age with the lowest cost a year for parts that are shown to wear out.
+verification:
+  - The lives read again from the history, and the distribution fitted again by another search
+  - The cost of each plan added up day by day, and every other age tried, to see that none costs less
+  - Ages, dates and chances of failure worked out again for every machine
+  - Failures foretold at up to four earlier dates from the history up to then, and counted
+metrics: [yearly_cost, yearly_cost_without, expected_failures, replace_now, machines]
+resources: { memory_mb: 1024, seconds: 120, processors: 1 }
+permissions: { network: false, write_files: false }
+agent_brief: Include every machine, also those that never failed, or the parts will seem to last less long than they do. Set `today` to the day the history was taken. Ask what a failure costs in all, since the plan depends on it. If wear is not shown, do not recommend an age.
+limitations:
+  - It knows ages in days only. Load, temperature, running hours and measurements such as vibration are not used.
+  - Every new part is taken to be as good as any other of its type. Repairs that leave an old part in place do not count as new.
+  - Machines are planned one by one. Replacing several on one visit may be cheaper.
+  - With few failures the range of the shape is wide. Below 3 failures of a type nothing is said about it.
+  - The example is invented.

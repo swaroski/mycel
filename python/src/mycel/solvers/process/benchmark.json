@@ -1,0 +1,62 @@
+{
+  "solver": "process-miner",
+  "version": "1.0.0",
+  "mycel": "0.1.0",
+  "about": "a real event log: 23,906 repairs of home appliances with 178,078 events and 2,720 different paths (Stierle and Matzner, sp2020, Zenodo, CC BY 4.0). Compares the share of repairs that a map of 10 to 40 connections follows from start to end with that of a map of the most used connections.",
+  "python": "3.10.12",
+  "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+  "quick": false,
+  "model_tokens": 0,
+  "summary": {
+    "all_checks_passed": true,
+    "proven_best": "3 of 4",
+    "followed": 0.431,
+    "most_used_follow": 0.367
+  },
+  "cases": [
+    {
+      "case": "10 connections",
+      "status": "solved",
+      "followed": 0.1046,
+      "most_used_follow": 0.0,
+      "proven_best": false,
+      "newer_half_followed": 0.0751,
+      "older_half_followed": 0.1127,
+      "breaking_rules": 16357,
+      "seconds": 68.1
+    },
+    {
+      "case": "20 connections",
+      "status": "solved",
+      "followed": 0.3456,
+      "most_used_follow": 0.2421,
+      "proven_best": true,
+      "newer_half_followed": 0.3275,
+      "older_half_followed": 0.363,
+      "breaking_rules": 16357,
+      "seconds": 29.3
+    },
+    {
+      "case": "30 connections",
+      "status": "solved",
+      "followed": 0.5578,
+      "most_used_follow": 0.5116,
+      "proven_best": true,
+      "newer_half_followed": 0.5399,
+      "older_half_followed": 0.5519,
+      "breaking_rules": 16357,
+      "seconds": 15.9
+    },
+    {
+      "case": "40 connections",
+      "status": "solved",
+      "followed": 0.7163,
+      "most_used_follow": 0.7162,
+      "proven_best": true,
+      "newer_half_followed": 0.6837,
+      "older_half_followed": 0.712,
+      "breaking_rules": 16357,
+      "seconds": 21.4
+    }
+  ]
+}

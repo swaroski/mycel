@@ -1,0 +1,8 @@
+solver: thermal-optimizer
+objective: Keep a small computer with a battery cool in a 40 degree room (an invented example)
+datasets:
+  parts: parts.csv
+  links: links.csv
+  changes: changes.csv
+constraints:
+  - budget <= 20

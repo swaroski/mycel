@@ -1,0 +1,25 @@
+line,stop,minutes
+1 Harbour - Hospital,Harbour,
+1 Harbour - Hospital,Fishmarket,3
+1 Harbour - Hospital,Station,4
+1 Harbour - Hospital,Town hall,3
+1 Harbour - Hospital,University,6
+1 Harbour - Hospital,Hospital,5
+2 Northfield - Southgate,Northfield,
+2 Northfield - Southgate,Mill Road,4
+2 Northfield - Southgate,Stadium,3
+2 Northfield - Southgate,Town hall,5
+2 Northfield - Southgate,Museum,3
+2 Northfield - Southgate,Southgate,7
+3 Station - Airport,Station,
+3 Station - Airport,Museum,4
+3 Station - Airport,Business park,9
+3 Station - Airport,Airport,8
+4 Westwood - University,Westwood,
+4 Westwood - University,Stadium,6
+4 Westwood - University,Library,4
+4 Westwood - University,University,5
+5 Southgate - Hospital,Southgate,
+5 Southgate - Hospital,Business park,6
+5 Southgate - Hospital,Garden city,5
+5 Southgate - Hospital,Hospital,7

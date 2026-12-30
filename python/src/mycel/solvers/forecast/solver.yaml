@@ -1,0 +1,41 @@
+name: demand-forecaster
+version: 1.0.0
+mycel: ">=0.1.0"
+summary: Forecasts the sales of every item for the coming days, weeks or months with a range around each figure, using the method that did best on that item's past sales.
+area: Operations
+entry: solver:DemandForecaster
+problem_types: [demand_forecasting, sales_forecasting, time_series]
+keywords: [forecast, forecasting, predict, prediction, demand, sales, sell, future, season, seasonal, trend, sku, turnover]
+objective: Forecast the sales of each item as closely as its past allows
+datasets:
+  sales:
+    description: What was sold, one row per item and day, week or month, or one per sale. To forecast by shop, put the shop into the item's name.
+    columns: [date, item, quantity]
+constraints: {}
+outputs:
+  forecasts:
+    description: The forecast of each item and period, with the range in which sales should fall. `period` is its first day.
+    columns: [item, period, forecast, low, high]
+  items:
+    description: Each item with the method used and how far past forecasts were off, as a share of its sales.
+    columns: [item, method, history, sold_before, forecast, tested_error]
+skills: [tables.read]
+strategies:
+  same period a year before: Repeats what was sold in the same period one year ago (one week ago, by day).
+  best method for each item: Tries averages, smoothed levels and trends with and without a season, and takes the best on earlier dates for each item.
+verification:
+  - Sales added up again from the file, and every forecast computed again by other code
+  - The choice of method for each item made again from forecasts at earlier dates
+  - The whole method tested on up to three past stretches that it had not seen
+  - The share of past sales inside their ranges counted again
+metrics: [tested_error, simple_error, inside_range, forecast_total, items]
+resources: { memory_mb: 1024, seconds: 120, processors: 1 }
+permissions: { network: false, write_files: false }
+agent_brief: Pass the full sales history and leave the choice of method to the solver. Report the tested error and the ranges beside the forecast. If the tested error is no better than repeating the year before, say so. inventory-optimizer turns sales into order levels and needs no forecast from here.
+limitations:
+  - It knows past sales only. Promotions, prices, holidays that move and new competitors are not in it.
+  - Sales while an item was out of stock understate demand.
+  - By month and week it learns one yearly season, by day only a weekly one. An item's own season needs three years or seasons of history, a season shared by all items two.
+  - The range is for one item in one period. Ranges of several periods must not be added up.
+  - On 1,428 public monthly series, ranges meant to hold 80% of the time held 76% of the time up to 18 months ahead.
+  - Up to 300,000 figures, such as 2,000 items over 150 weeks. The example is invented.

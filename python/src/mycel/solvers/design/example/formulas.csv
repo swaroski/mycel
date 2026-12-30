@@ -1,0 +1,11 @@
+name,formula,aim,least,most,unit
+clear,height - 2 * flange,,,,mm
+area,2 * width * flange + clear * web,,,,mm2
+inertia,(width * height^3 - (width - web) * clear^3) / 12,,,,mm4
+weight,7.85e-6 * area * length,low,,,kg
+sag,load * length^3 / (3 * steel * inertia),low,,15,mm
+bending,load * length * height / (2 * inertia),,,160,MPa
+shear,load / (clear * web),,,90,MPa
+flange_slenderness,width / (2 * flange),,,10,
+web_slenderness,clear / web,,,40,
+sideways,width / height,,0.35,,

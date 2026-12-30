@@ -2,6 +2,7 @@ name: site-planner
 version: 1.0.0
 mycel: ">=0.1.0"
 summary: Chooses where to open clinics, schools or depots so that people travel least within a budget, and shows what each amount of money buys and who is left far away.
+area: Transport and places
 entry: solver:SitePlanner
 problem_types: [facility_location, public_services, resource_allocation]
 keywords: [clinic, school, library, fire station, hospital, depot, location, site, access, distance, population, city, municipality, public, infrastructure, budget, scenario]
@@ -32,6 +33,9 @@ outputs:
   open:
     description: The open sites with the people they serve.
     columns: [site, new, cost, people]
+answer:
+  description: "The sites to open. Those that run already may be left out."
+  columns: [site]
 compute: [highs]
 optional_compute: [scip, z3]
 skills: [tables.read, geography.distance, constraints.at_most, constraints.broken]

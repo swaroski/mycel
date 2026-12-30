@@ -1,0 +1,8 @@
+solver: housing-planner
+objective: Offer the 16 empty homes of an invented housing association to the 26 households on its list
+datasets:
+  households: households.csv
+  homes: homes.csv
+constraints:
+  - rent_share <= 35%
+  - spare_bedrooms <= 1

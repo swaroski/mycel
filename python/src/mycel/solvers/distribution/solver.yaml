@@ -2,6 +2,7 @@ name: distribution-planner
 version: 1.0.0
 mycel: ">=0.1.0"
 summary: Decides which warehouses to run and how much each one ships to every customer at the lowest cost, and shows what happens when one of them fails.
+area: Transport and places
 entry: solver:DistributionPlanner
 problem_types: [warehouse_distribution, transportation_problem, stock_allocation]
 keywords: [warehouse, distribution, ship, shipping, allocate, allocation, supply, supply chain, customer, store, plant, capacity, disruption, logistics]

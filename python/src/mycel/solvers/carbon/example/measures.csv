@@ -1,0 +1,19 @@
+measure,cost,tonnes,years,yearly,after,group,from
+LED lighting,38000,21,12,-9800,,,
+Heating controls,14000,18,10,-3900,,,
+Roof insulation,96000,34,30,-6100,,,
+Wall insulation,210000,52,35,-9800,,,
+New windows,175000,19,30,-3400,,,
+Heat pump,240000,118,20,4200,Roof insulation,heating,
+Large heat pump,310000,146,20,9800,,heating,2028
+Pellet boiler,120000,104,18,9400,,heating,
+Solar roof,130000,47,25,-14500,Roof insulation,,
+Solar car park,165000,39,25,-11800,,,
+Electric vans,150000,62,9,-8200,Charging points,,
+Charging points,42000,0,15,600,,,
+Heat recovery,58000,26,15,-4300,,,
+Green power contract,0,88,1,10400,,power,
+Wind power shares,90000,97,20,4900,,power,2028
+Rail freight,12000,41,5,6900,,,
+Fewer flights,3000,14,3,-2500,,,
+Refrigerant change,46000,33,12,1300,,,

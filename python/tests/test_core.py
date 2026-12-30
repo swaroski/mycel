@@ -88,11 +88,13 @@ def test_a_saved_run_can_be_replayed_and_an_edit_is_noticed(tmp_path):
 
 
 def test_every_builtin_solver_is_described_and_found_by_its_problem():
-    assert {m.name for m in catalogue()} == {"theorem-prover", "hypothesis-finder", "agent-review", "architecture-review", "distribution-planner", "cloud-costs", "code-repair", "data-quality", "document-audit", "energy-saver", "experiment-analyst", "incident-finder", "inventory-optimizer", "literature-finder", "project-planner", "site-planner", "spending-review", "timetable-planner", "traffic-planner", "vehicle-router", "workforce-scheduler"}
-    for folder in ("audit", "billing", "energy", "experiment", "incident", "inventory", "literature", "project", "quality", "repair", "routing", "siting", "spending", "timetable", "workforce", "agents", "architecture", "distribution", "traffic", "theorem", "hypothesis"):
-        problem = Problem.from_file(BUILTIN / folder / "example" / "problem.yaml")
-        name = next(m.name for m in catalogue() if Solver.load(m.name).folder.name == folder)
-        assert classify(problem)[0][0] == name
+    lost = []
+    for m in catalogue():
+        folder = Solver.load(m.name).folder
+        if folder.parent == BUILTIN and (first := classify(Problem.from_file(folder / "example" / "problem.yaml"))[0][0]) != m.name:
+            lost.append((m.name, first))
+        assert m.area != "Other" or folder.parent != BUILTIN, m.name
+    assert not lost
     assert classify(Problem(objective="write a poem")) == []
     assert classify(Problem(objective="Which clinics should we open so that people travel least?"))[0][0] == "site-planner"
     assert {s for m in catalogue() for s in m.skills} <= skills().keys()

@@ -1,0 +1,7 @@
+constant,value,low,high
+leak,,5,80
+store,,1,30
+slow,,5,120
+cooling,,0.5,8
+air_at_start,,0,25
+goods_at_start,,0,25

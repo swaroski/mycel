@@ -2,6 +2,7 @@ name: document-audit
 version: 1.2.0
 mycel: ">=0.1.0"
 summary: Matches invoices to payments, contracts, receipts and the documents behind them, and reports duplicates, missing or wrong payments, overcharges and arithmetic errors with the exact file, line and value behind each one.
+area: Money
 entry: solver:DocumentAudit
 problem_types: [reconciliation, financial_audit, invoice_matching]
 keywords: [invoice, payment, paid, unpaid, overpaid, reconcile, reconciliation, audit, duplicate, receipt, contract, statement, bank, ledger, overcharge]
@@ -41,6 +42,9 @@ outputs:
   invoices:
     description: Every invoice with what is paid and what is open.
     columns: [invoice_id, paid, open]
+answer:
+  description: "What is wrong, with one row per finding. `subject` is an invoice_id, a payment_id or the name of a document. `type` is one of ambiguous_payment, billed_not_received, certain, currency_mismatch, document_not_entered, duplicate_invoice, duplicate_payment, entered_wrong, line_error, outside_contract, overpaid_invoice, partly_paid_invoice, payee_mismatch, payment_without_invoice, possible_duplicate_invoice, possible_duplicate_payment, possible_short_payment, price_above_contract, reference_mismatch, total_error, uncertain, unpaid_invoice, unreadable_document."
+  columns: [type, subject]
 compute: []
 skills: [tables.read, documents.text, documents.invoice]
 strategies:

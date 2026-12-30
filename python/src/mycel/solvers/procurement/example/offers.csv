@@ -1,0 +1,97 @@
+supplier,item,price,from_quantity,min_order,capacity,lead_days
+Adler Trading,Apron cotton,4.62,,,180,5
+Adler Trading,Apron cotton,4.11,130,,180,5
+Adler Trading,Baking paper roll,2.19,,,200,14
+Adler Trading,Baking paper roll,2.08,160,,200,14
+Adler Trading,Cake box 25 cm,0.426,,,1050,5
+Adler Trading,Chef knife 20 cm,24.33,,,60,5
+Adler Trading,Chef knife 20 cm,23.11,20,,60,5
+Adler Trading,Chef knife 20 cm,21.65,40,,60,5
+Adler Trading,Cling film 300 m,8.41,,,270,15
+Adler Trading,Cling film 300 m,7.99,40,,270,15
+Adler Trading,Cling film 300 m,7.48,100,,270,15
+Adler Trading,Dish cloth,0.993,,150,900,7
+Adler Trading,Dish cloth,0.944,240,150,900,7
+Adler Trading,Dish cloth,0.884,660,150,900,7
+Adler Trading,Food container 1 l,0.305,,,7200,16
+Adler Trading,Food container 1 l,0.29,960,,7200,16
+Adler Trading,Food container 1 l,0.272,2640,,7200,16
+Adler Trading,Glove box nitrile,7.17,,,125,4
+Adler Trading,Mixing bowl steel,13.62,,,30,17
+Adler Trading,Mixing bowl steel,12.94,20,,30,17
+Adler Trading,Napkin pack,1.39,,,630,8
+Adler Trading,Napkin pack,1.32,360,,630,8
+Adler Trading,Paper cup 0.2 l,0.0665,,800,5600,12
+Adler Trading,Paper cup 0.2 l,0.0632,3200,800,5600,12
+Adler Trading,Serving tray,9.56,,8,112,13
+Adler Trading,Serving tray,9.08,30,8,112,13
+Adler Trading,Serving tray,8.5,80,8,112,13
+Bruma Supply,Apron cotton,3.46,,,84,17
+Bruma Supply,Apron cotton,3.29,50,,84,17
+Bruma Supply,Cake box 25 cm,0.395,,375,1050,9
+Bruma Supply,Chef knife 20 cm,24.33,,4,60,11
+Bruma Supply,Chef knife 20 cm,23.11,20,4,60,11
+Bruma Supply,Chef knife 20 cm,21.65,40,4,60,11
+Bruma Supply,Cling film 300 m,7.73,,,62,6
+Bruma Supply,Dish cloth,0.892,,,300,17
+Bruma Supply,Food container 1 l,0.288,,600,1680,14
+Bruma Supply,Food container 1 l,0.273,960,600,1680,14
+Bruma Supply,Glove box nitrile,6.59,,,125,3
+Bruma Supply,Glove box nitrile,6.26,100,,125,3
+Bruma Supply,Mixing bowl steel,11.58,,15,42,9
+Bruma Supply,Mixing bowl steel,11.0,20,15,42,9
+Bruma Supply,Napkin pack,1.21,,225,1350,5
+Bruma Supply,Napkin pack,1.07,990,225,1350,5
+Bruma Supply,Serving tray,10.05,,,225,9
+Bruma Supply,Serving tray,9.54,30,,225,9
+Bruma Supply,Serving tray,8.94,80,,225,9
+Corvo Wholesale,Apron cotton,3.46,,,84,12
+Corvo Wholesale,Baking paper roll,1.95,,,600,15
+Corvo Wholesale,Baking paper roll,1.86,160,,600,15
+Corvo Wholesale,Baking paper roll,1.74,440,,600,15
+Corvo Wholesale,Cake box 25 cm,0.413,,,1050,5
+Corvo Wholesale,Cake box 25 cm,0.392,600,,1050,5
+Corvo Wholesale,Cling film 300 m,6.92,,,135,5
+Corvo Wholesale,Dish cloth,0.85,,150,900,15
+Corvo Wholesale,Dish cloth,0.807,240,150,900,15
+Corvo Wholesale,Dish cloth,0.756,660,150,900,15
+Corvo Wholesale,Glove box nitrile,5.49,,,750,14
+Corvo Wholesale,Glove box nitrile,5.22,100,,750,14
+Corvo Wholesale,Glove box nitrile,4.89,280,,750,14
+Corvo Wholesale,Mixing bowl steel,11.18,,6,30,13
+Corvo Wholesale,Napkin pack,1.18,,90,630,17
+Corvo Wholesale,Napkin pack,1.12,360,90,630,17
+Corvo Wholesale,Paper cup 0.2 l,0.0554,,,12000,13
+Corvo Wholesale,Paper cup 0.2 l,0.0494,8800,,12000,13
+Corvo Wholesale,Serving tray,8.94,,19,37,6
+Corvo Wholesale,Serving tray,8.49,30,19,37,6
+Delta Horeca,Apron cotton,4.01,,,360,7
+Delta Horeca,Apron cotton,3.81,50,,360,7
+Delta Horeca,Apron cotton,3.57,130,,360,7
+Delta Horeca,Baking paper roll,1.97,,,200,16
+Delta Horeca,Cling film 300 m,8.85,,22,45,16
+Delta Horeca,Food container 1 l,0.302,,,1200,16
+Delta Horeca,Food container 1 l,0.287,960,,1200,16
+Delta Horeca,Glove box nitrile,7.01,,25,175,3
+Delta Horeca,Mixing bowl steel,12.7,,,42,10
+Delta Horeca,Napkin pack,1.38,,,2700,5
+Delta Horeca,Napkin pack,1.31,360,,2700,5
+Delta Horeca,Napkin pack,1.23,990,,2700,5
+Delta Horeca,Serving tray,10.58,,8,37,16
+Delta Horeca,Serving tray,10.05,30,8,37,16
+Estuary Goods,Baking paper roll,1.97,,100,200,14
+Estuary Goods,Baking paper roll,1.87,160,100,200,14
+Estuary Goods,Cake box 25 cm,0.44,,,1050,17
+Estuary Goods,Cling film 300 m,8.5,,9,62,14
+Estuary Goods,Cling film 300 m,8.07,40,9,62,14
+Estuary Goods,Dish cloth,0.968,,150,900,9
+Estuary Goods,Dish cloth,0.862,660,150,900,9
+Estuary Goods,Food container 1 l,0.316,,600,1680,11
+Estuary Goods,Food container 1 l,0.301,960,600,1680,11
+Estuary Goods,Glove box nitrile,6.13,,25,125,15
+Estuary Goods,Mixing bowl steel,9.97,,,90,6
+Estuary Goods,Mixing bowl steel,9.47,20,,90,6
+Estuary Goods,Napkin pack,1.33,,,1350,6
+Estuary Goods,Napkin pack,1.18,990,,1350,6
+Estuary Goods,Paper cup 0.2 l,0.0593,,,12000,14
+Estuary Goods,Paper cup 0.2 l,0.0528,8800,,12000,14

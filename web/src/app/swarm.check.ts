@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { parseCsv } from './csv.ts';
 import { csv, metricText, title } from './solve.ts';
 import { approvalAsk, approvalTitle, buildSwarm, checks, describe } from './swarm.ts';
+import { matches, readTable } from './match.ts';
 
 const A = 'spiffe://mycel.workspace/agents/';
 const ev = (seq: number, kind: string, payload: unknown) => ({ seq, kind, payload, created_at: '2026-12-21T00:00:00Z' });
@@ -81,3 +82,18 @@ assert.equal(csv([{ a: '=1+1', b: 'x, "y"' }, { a: -5, c: '-3.20' }]), "a,b,c\n'
 assert.deepEqual(parseCsv('\uFEFFClient, Number\r\n"Bell, ""Farm""\nCo-op",PA-1\r\n\r\nRosa'), [{ client: 'Bell, "Farm"\nCo-op', number: 'PA-1' }, { client: 'Rosa', number: '' }]);
 assert.deepEqual(parseCsv(''), []);
 console.log('swarm reducer: ok');
+// Files are matched to solvers by the names of their columns.
+{
+  const role = (columns: string[], required = true, optional_columns: string[] = []) => ({ required, description: columns.length ? '' : 'Any CSV file', columns, optional_columns });
+  const solver = (name: string, datasets: Record<string, ReturnType<typeof role>>) => ({ name, summary: name, datasets, missing: null }) as unknown as Parameters<typeof matches>[1][number];
+  const all = [solver('cleaner', { table: role([]) }), solver('stock', { sales: role(['date', 'sku', 'quantity']), inventory: role(['sku', 'on_hand', 'unit_cost', 'lead_time_days']) }), solver('roster', { staff: role(['name', 'hourly_cost', 'x', 'y', 'z']) })];
+  const sales = readTable('export.csv', '\uFEFFDate;SKU;Quantity\n2027-01-01;a;3\n\n');
+  assert.deepEqual(sales, { name: 'export.csv', columns: ['date', 'sku', 'quantity'], rows: 1 });
+  assert.deepEqual(readTable('q.csv', '"a, b",On hand\n').columns, ['a,_b', 'on_hand']);
+  const inventory = readTable('stock.csv', 'sku,on hand,unit-cost,lead_time_days\n');
+  const [first, second] = matches([inventory, sales], all);
+  assert.deepEqual([first.solver, first.files, first.lacks], ['stock', { sales: 'export.csv', inventory: 'stock.csv' }, []]);
+  assert.equal(second.solver, 'cleaner');
+  assert.deepEqual(matches([sales, { ...inventory, columns: ['sku', 'on_hand', 'unit_cost'] }], all).find((m) => m.solver === 'stock')?.lacks, ['inventory: lead_time_days']);
+  assert.equal(matches([sales], all).some((m) => m.solver === 'roster'), false);
+}

@@ -1,0 +1,139 @@
+{
+  "solver": "gpu-planner",
+  "version": "1.0.0",
+  "mycel": "0.1.0",
+  "about": "invented sets of 10 to 120 jobs of 1 to 8 GPUs over two to seven days, on three types of rented servers. It compares the bill with starting the most urgent job first, and with the least that the optimizer says any plan can cost. Lower is better.",
+  "python": "3.10.12",
+  "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+  "quick": false,
+  "model_tokens": 0,
+  "summary": {
+    "plans_that_pass_every_check": "12 of 12",
+    "proven_cheapest": "0 of 12",
+    "mean_above_least": 0.067,
+    "worst_above_least": 0.1307,
+    "saved_against_urgent_first": 0.1356
+  },
+  "cases": [
+    {
+      "case": "10 jobs, set 1",
+      "status": "solved",
+      "cost": 300.8,
+      "urgent_first": 435.3,
+      "least_possible": 273.0,
+      "above_least": 0.1018,
+      "proven": false,
+      "seconds": 18.0
+    },
+    {
+      "case": "10 jobs, set 2",
+      "status": "solved",
+      "cost": 322.8,
+      "urgent_first": 359.2,
+      "least_possible": 316.0,
+      "above_least": 0.0215,
+      "proven": false,
+      "seconds": 18.7
+    },
+    {
+      "case": "10 jobs, set 3",
+      "status": "solved",
+      "cost": 332.1,
+      "urgent_first": 373.7,
+      "least_possible": 306.0,
+      "above_least": 0.0853,
+      "proven": false,
+      "seconds": 17.5
+    },
+    {
+      "case": "20 jobs, set 1",
+      "status": "solved",
+      "cost": 802.0,
+      "urgent_first": 933.3,
+      "least_possible": 739.9,
+      "above_least": 0.0839,
+      "proven": false,
+      "seconds": 17.2
+    },
+    {
+      "case": "20 jobs, set 2",
+      "status": "solved",
+      "cost": 588.6,
+      "urgent_first": 711.6,
+      "least_possible": 544.5,
+      "above_least": 0.081,
+      "proven": false,
+      "seconds": 17.0
+    },
+    {
+      "case": "20 jobs, set 3",
+      "status": "solved",
+      "cost": 505.2,
+      "urgent_first": 627.6,
+      "least_possible": 446.8,
+      "above_least": 0.1307,
+      "proven": false,
+      "seconds": 16.5
+    },
+    {
+      "case": "40 jobs, set 1",
+      "status": "solved",
+      "cost": 1282.8,
+      "urgent_first": 1459.5,
+      "least_possible": 1233.3,
+      "above_least": 0.0401,
+      "proven": false,
+      "seconds": 18.3
+    },
+    {
+      "case": "40 jobs, set 2",
+      "status": "solved",
+      "cost": 894.2,
+      "urgent_first": 1058.6,
+      "least_possible": 834.5,
+      "above_least": 0.0715,
+      "proven": false,
+      "seconds": 18.3
+    },
+    {
+      "case": "40 jobs, set 3",
+      "status": "solved",
+      "cost": 1142.8,
+      "urgent_first": 1499.5,
+      "least_possible": 1091.7,
+      "above_least": 0.0468,
+      "proven": false,
+      "seconds": 18.4
+    },
+    {
+      "case": "120 jobs, set 1",
+      "status": "solved",
+      "cost": 3973.5,
+      "urgent_first": 4435.6,
+      "least_possible": 3808.8,
+      "above_least": 0.0432,
+      "proven": false,
+      "seconds": 19.2
+    },
+    {
+      "case": "120 jobs, set 2",
+      "status": "solved",
+      "cost": 3382.5,
+      "urgent_first": 3871.1,
+      "least_possible": 3247.3,
+      "above_least": 0.0416,
+      "proven": false,
+      "seconds": 18.9
+    },
+    {
+      "case": "120 jobs, set 3",
+      "status": "solved",
+      "cost": 4056.8,
+      "urgent_first": 4576.9,
+      "least_possible": 3838.7,
+      "above_least": 0.0568,
+      "proven": false,
+      "seconds": 18.8
+    }
+  ]
+}

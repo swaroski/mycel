@@ -37,7 +37,7 @@ def summary(rows: list[dict]) -> dict:
     return {
         "quarters_at_target": f"{sum(r['service_level'] >= TARGET for r in rows)} of {len(rows)}",
         "textbook_quarters_at_target": f"{sum(r['textbook_service_level'] >= TARGET for r in rows)} of {len(rows)}",
-        "signed_off_although_the_range_missed_the_target": sum(r["status"] == "solved" and r["service_level"] < TARGET for r in rows),
+        "signed_off_just_below_the_target": sum(r["status"] == "solved" and r["service_level"] < TARGET for r in rows),
         "cost_against_textbook": f"{cost / textbook - 1:+.1%}",
         "reproduced": all(r["reproduced"] for r in rows),
     }

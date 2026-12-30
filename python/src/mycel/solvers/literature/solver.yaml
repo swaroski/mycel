@@ -2,6 +2,7 @@ name: literature-finder
 version: 1.1.0
 mycel: ">=0.1.0"
 summary: Reads published abstracts and lists every effect that has a confidence interval, with its sentence and DOI, which way the studies point, what no paper has looked at, and a table for pooling them once a person has compared it with the papers.
+area: Data and research
 entry: solver:LiteratureFinder
 problem_types: [literature_search, evidence_extraction, systematic_review, research_gaps]
 keywords: [literature, papers, paper, studies, research, evidence, abstract, doi, pubmed, europe pmc, review, gap, effect, confidence interval, meta-analysis, science, hypothesis]

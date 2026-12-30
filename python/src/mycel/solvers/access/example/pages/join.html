@@ -1,0 +1,25 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title></title>
+  <link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+  <header><a href="index.html">Rivermead Library</a></header>
+  <main>
+    <h1>Join the library</h1>
+    <form method="post" action="/join">
+      <p><label for="name">Name</label> <input id="name" name="name" tabindex="1"></p>
+      <p><label for="mail">Email</label> <input id="email" name="email" type="email" tabindex="2"></p>
+      <p><label>Phone <input name="phone" type="tel"></label></p>
+      <p><label for="name">Name of a parent, if you are under 16</label> <input id="name" name="parent"></p>
+      <fieldset disabled><p class="note">Payment is not needed.</p></fieldset>
+      <p aria-hidden="true"><button type="button">Clear</button></p>
+      <p style="color: #c33; background-color: #fbeaea">All fields are needed.</p>
+      <p><input type="submit" value="Send"> <a href="privacy.html" style="color: #1a5fb4">Privacy notice</a></p>
+    </form>
+  </main>
+  <footer><p>Rivermead Library, 2 Mill Lane</p></footer>
+</body>
+</html>

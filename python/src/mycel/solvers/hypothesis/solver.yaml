@@ -2,6 +2,7 @@ name: hypothesis-finder
 version: 1.0.0
 mycel: ">=0.1.0"
 summary: Looks for relationships in one half of a table, writes each as a hypothesis, and tests them on the other half, which it has not looked at.
+area: Data and research
 entry: solver:HypothesisFinder
 problem_types: [hypothesis_generation, exploratory_analysis, scientific_discovery]
 keywords: [hypothesis, hypotheses, discover, discovery, explore, exploratory, relationship, relationships, correlation, pattern, patterns, associated, association, science, research, data, observations, survey]

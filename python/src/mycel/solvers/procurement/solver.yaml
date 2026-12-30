@@ -1,0 +1,57 @@
+name: procurement-optimizer
+version: 1.0.0
+mycel: ">=0.1.0"
+summary: Splits a shopping list over suppliers at the least total cost, with quantity discounts, least orders, capacity, lead times, order costs and limits on how much may depend on one supplier.
+area: Operations
+entry: solver:ProcurementOptimizer
+problem_types: [supplier_selection, order_allocation, procurement]
+keywords: [supplier, vendor, procurement, purchase, purchasing, buy, buying, quote, offer, bid, tender, sourcing, discount, order, contract]
+objective: Buy everything that is needed at the least cost within the limits
+datasets:
+  needs:
+    description: What to buy, one row per item with a whole quantity. Offers that take longer than `within_days` are left out.
+    columns: [item, quantity]
+    optional_columns: [within_days]
+  offers:
+    description: One row per price. For quantity discounts, give a row for each price with the `from_quantity` it starts at. `min_order` and `capacity` are the least and the most of the item that the supplier delivers.
+    columns: [supplier, item, price]
+    optional_columns: [from_quantity, min_order, capacity, lead_days]
+  suppliers:
+    required: false
+    description: One row per supplier. `reliability` is the share of past orders that came complete and on time. `order_cost` is what one order costs on top, such as freight. `min_value` is the least an order may be worth.
+    columns: [supplier]
+    optional_columns: [reliability, order_cost, min_value]
+constraints:
+  share: The largest share of all spending that one supplier may get, `<=`.
+  item_share: The largest share of any item's quantity that one supplier may deliver, `<=`. 50% means at least two suppliers for everything.
+  suppliers: How many suppliers may get an order, `<=`.
+  budget: The most that goods and order costs may come to, `<=`.
+  surplus: How much more than needed may be bought of an item, as a share, `<=`.
+  reliability: The least average reliability, weighted by spending, `>=`.
+outputs:
+  orders:
+    description: What to order from whom, at which price.
+    columns: [supplier, item, quantity, price, cost, lead_days]
+  suppliers:
+    description: What each supplier gets.
+    columns: [supplier, spend, share, order_cost, items]
+compute: [highs]
+optional_compute: [scip, z3]
+skills: [tables.read, constraints.broken]
+strategies:
+  cheapest offer for each item: Goes down the list and takes the cheapest supplier for each item, then moves orders until no share is too large.
+  least cost for the whole list: Weighs all items, discounts and limits together with mixed-integer optimization, and proves that nothing cheaper exists.
+verification:
+  - Every order held against the price for its quantity, the least order, the capacity and the lead time in the files
+  - Costs, shares and reliability added up again and held against the limits
+  - A second engine with a model of its own looks for a cheaper split of lists with up to 300 prices
+metrics: [cost, goods, suppliers_used, largest_share, reliability, surplus_units, proven_optimal]
+resources: { memory_mb: 2048, seconds: 120 }
+permissions: { network: false, write_files: false }
+agent_brief: Take prices and quantities from the quotes, with one row for each price step. Ask how much may depend on one supplier before you solve, and report what each limit costs. Do not guess reliability figures. For stock levels and when to order, use inventory-optimizer first.
+limitations:
+  - It plans one purchase. Prices that change later, storage and payment terms are ignored.
+  - A discount holds for the whole quantity of an item. Discounts on only the units above a step, or on the total of an order, are not modeled.
+  - Of one item, no supplier gets more than is needed, unless it takes that to reach a price or its least order.
+  - Reliability is an average over suppliers. It does not say which order will be late.
+  - Up to 5,000 prices. Above about 1,000, the search may stop on time with a small gap left, and a second run may then differ. The example is invented.

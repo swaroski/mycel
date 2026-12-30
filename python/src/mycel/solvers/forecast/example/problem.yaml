@@ -1,0 +1,7 @@
+solver: demand-forecaster
+objective: Forecast the next 6 months of sales for the 14 items of an invented garden and hardware shop
+datasets:
+  sales: sales.csv
+parameters:
+  period: month
+  horizon: 6

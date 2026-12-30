@@ -1,0 +1,13 @@
+source,user,loss_percent
+Reservoir,Village,5
+Reservoir,Dairy,5
+Reservoir,Tomatoes,12
+Reservoir,Maize,18
+Reservoir,Alfalfa,18
+River,Maize,10
+River,Alfalfa,8
+River,Orchard,10
+Well,Village,2
+Well,Dairy,2
+Well,Tomatoes,5
+Well,Orchard,5

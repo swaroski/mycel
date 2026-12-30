@@ -1,0 +1,7 @@
+quantity,formula,rule,least,most,unit
+made,speed1 * exp(-barrier1 / temperature) * a,,,,mol/(L min)
+lost,speed2 * exp(-barrier2 / temperature) * b,,,,mol/(L min)
+total,a + b + c,same,,,mol/L
+yield,b / (a + b + c),,,0.5,
+waste,c,rises,,0.4,mol/L
+too_hot,temperature,,,345,K

@@ -1,0 +1,8 @@
+parameter,low,high,step,unit
+height,120,400,,mm
+width,60,250,,mm
+web,4,16,1,mm
+flange,5,30,1,mm
+length,3000,3000,,mm
+load,20000,20000,,N
+steel,210000,210000,,MPa

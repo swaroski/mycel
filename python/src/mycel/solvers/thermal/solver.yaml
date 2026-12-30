@@ -1,0 +1,55 @@
+name: thermal-optimizer
+version: 1.0.0
+mycel: ">=0.1.0"
+summary: Works out how hot each part of a device gets, steady or over time, and finds the cheapest changes that keep every part below its limit.
+area: Science and engineering
+entry: solver:ThermalOptimizer
+problem_types: [thermal_design, heat_transfer, cooling]
+keywords: [heat, thermal, temperature, cooling, overheat, hot, heat sink, insulation, fan, airflow, thermal resistance, heat capacity, watt, kelvin, electronics, enclosure, junction, battery, motor]
+objective: Keep every part below its highest temperature at the least cost
+datasets:
+  parts:
+    description: "One row per part. `heat` is what it gives off, in W. `most` is the highest temperature it may reach, in °C. `fixed` is for surroundings that keep their temperature, such as the air of the room. Runs over time also need `capacity` in J/K and may have a temperature at the `start`. A part without a capacity follows the others at once."
+    columns: [part]
+    optional_columns: [heat, most, fixed, capacity, start]
+  links:
+    description: What heat flows through, one row for each pair of parts, with the thermal `resistance` between them in K/W. That is thickness / (conductivity * area) for a wall and 1 / (transfer coefficient * area) for a surface in air.
+    columns: [from, to, resistance]
+  changes:
+    required: false
+    description: What may be changed, such as a heat sink, more airflow or insulation. Each gives a link a new `resistance`, or adds a link. A change with several rows changes several links at once, and its costs are added up. Two changes of one link exclude each other.
+    columns: [change, from, to, resistance, cost]
+  load:
+    required: false
+    description: For runs over time, the heat of a part from a certain minute on. Before its first row a part gives off the `heat` in parts.
+    columns: [part, minute, heat]
+constraints:
+  budget: The most that the changes may cost, `<=`.
+outputs:
+  changes:
+    description: The changes to make.
+    columns: [change, cost]
+  parts:
+    description: Every part with its highest temperature before and after the changes, and when all resistances turn out larger than given.
+    columns: [part, most, before, after, if_worse]
+  flows:
+    description: The heat through each link after the changes, in W, or its average over the period.
+    columns: [from, to, resistance, heat]
+compute: [scipy]
+skills: [tables.read, constraints.at_most, constraints.broken]
+strategies:
+  strongest change first: Adds the change that cools the worst part most, again and again until every limit is kept.
+  cheapest combination: Tries the combinations of changes in the order of their cost, so the first that keeps every limit is the cheapest.
+verification:
+  - Every temperature worked out again, over time by stepping through time in place of a formula
+  - Heat in, heat out and heat stored add up, for each part and for the whole
+  - Every cheaper combination of changes tried again, up to 20,000 of them, or 60 in a run over time
+metrics: [cost, hottest_margin, too_hot_before, proven_cheapest]
+resources: { memory_mb: 1024, seconds: 120, processors: 1 }
+permissions: { network: false, write_files: false }
+agent_brief: Take the heat, the limits and the resistances from data sheets, and give resistances of surfaces with the airflow they really have. Ask for the hottest surroundings the device will meet, not the usual ones. Ask what each change costs, and enter a fan that lowers three resistances as one change with three rows. For something that is switched on for a short while, set `minutes` and give capacities.
+limitations:
+  - Each part has one temperature. Cut a long or thick part into several.
+  - Resistances stay the same at every temperature. Radiation and natural convection grow with temperature, so enter their resistance at the temperature you expect, and repeat with the result.
+  - The heat given off does not depend on temperature. In some electronics it rises with it, up to a runaway that this does not show.
+  - Up to 150 parts and 40 changes, or 40 parts and 20 changes over time. The example is invented.

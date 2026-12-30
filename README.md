@@ -24,7 +24,7 @@ happens until you approve it.
 
 ## Problems it solves
 
-There are 21 solvers.
+There are 54 solvers.
 
 | area | question | solver |
 |---|---|---|
@@ -32,25 +32,58 @@ There are 21 solvers.
 | | Why did the cloud bill go up? | `cloud-costs` |
 | | Which public contracts and projects deserve a question? | `spending-review` |
 | | Which tariff and which energy savings are worth it? | `energy-saver` |
+| | Which price earns the most? | `pricing-optimizer` |
+| | Will our business run out of cash? | `business-simulator` |
 | Operations | How much stock should we hold, and when do we reorder? | `inventory-optimizer` |
 | | Who works which shift? | `workforce-scheduler` |
 | | Which lesson goes in which period and room? | `timetable-planner` |
 | | When does each task of a project start, and which quote do we take? | `project-planner` |
+| | How much will we sell in the next months? | `demand-forecaster` |
+| | Which supplier gets which order? | `procurement-optimizer` |
+| | Where does our process wait, and which steps are skipped? | `process-miner` |
+| | When will a machine fail, and when should we replace it? | `failure-predictor` |
 | Transport and places | Which vehicle visits which stop? | `vehicle-router` |
 | | Which warehouses do we run, and what does each ship? | `distribution-planner` |
 | | Where should a clinic, school or depot open? | `site-planner` |
 | | Which road works save drivers the most time? | `traffic-planner` |
-| Software | Which service caused the incident? | `incident-finder` |
+| | How often should each bus line run? | `public-transit` |
+| Software and AI | Which service caused the incident? | `incident-finder` |
 | | Which small edit makes the failing tests pass? | `code-repair` |
 | | Which imports go round in a circle? | `architecture-review` |
+| | How many replicas does each service need to keep the latency low? | `architecture-simulator` |
+| | Which indexes make my SQL queries faster? | `database-optimizer` |
+| | In what order should we move our systems to the new platform? | `migration-planner` |
 | | Where did our AI agents go wrong? | `agent-review` |
+| | Why did this agent run fail when the others worked? | `agent-debugger` |
+| | Which language model should answer which questions, at the lowest cost? | `llm-optimizer` |
+| | Which GPU should each training job run on, and when? | `gpu-planner` |
 | Data and research | What is wrong in this table, and how do we repair it? | `data-quality` |
 | | Is the difference between these groups real? | `experiment-analyst` |
 | | Which patterns in this data hold up? | `hypothesis-finder` |
+| | Did the training, the advert or the new rule cause the change? | `effect-finder` |
+| | Do the numbers in this paper follow from its data? | `research-reproducer` |
 | | What did earlier studies measure? | `literature-finder` |
 | | Is this Lean 4 statement true? | `theorem-prover` |
+| Science and engineering | Which dimensions give the best design? | `design-optimizer` |
+| | Which material suits this part? | `material-selector` |
+| | Which part gets too hot, and what is the cheapest cure? | `thermal-optimizer` |
+| | How does this physical system develop over time? | `physics-simulator` |
+| | Does the machine still behave like its model, and what comes next? | `digital-twin` |
+| | Which test runs show the effect of each factor? | `experiment-designer` |
+| Environment | Who gets how much water when there is not enough for all? | `water-optimizer` |
+| | How much do we order so that less food is thrown away? | `waste-reduction` |
+| | How much solar, wind and battery should we buy? | `renewable-planner` |
+| | Which measures reach our emissions target at the lowest cost? | `carbon-optimizer` |
+| | Where do trees and shade spare the most people from heat? | `urban-heat-analyzer` |
+| | Where do our streams overflow in a storm, and what prevents it? | `flood-simulator` |
+| Public services | Which food bank gets which surplus food, and who drives it? | `food-rescue` |
+| | Which relief goods go to which place first? | `disaster-logistics` |
+| | What on this website shuts out people with a disability? | `accessibility-auditor` |
+| | Which household gets which home? | `housing-planner` |
+| | What should I study on which day before the exam? | `education-planner` |
+| | Which aid programmes help the poorest most within the budget? | `poverty-intervention` |
 
-Each one was [measured](#09-solvers), on public data where there was some. You can also
+Most were [measured](#09-solvers), on public data where there was some. You can also
 [write your own](docs/writing-a-solver.md).
 
 ## Install
@@ -92,6 +125,9 @@ without Docker.
 
 ## Use your own files
 
+In the web app, drop your tables on the Solve page. It compares their columns with what each
+solver reads and lists the ones that fit, and what is missing for those that nearly fit.
+
 Ask which solver fits, see which files and columns it takes, and run it:
 
 ```bash
@@ -102,9 +138,87 @@ mycel solve document-audit --dataset invoices=invoices.csv --dataset payments=ba
 
 Add limits with `--constraint`, as in `--constraint "service_level >= 95%"`. Each run is
 saved with its files in `mycel-runs/`, together with a report you can open in a browser.
-`mycel verify` checks a saved run again.
+`mycel verify` checks a saved run again. `mycel notebook` turns one into a Jupyter notebook that
+holds its own files, to share it or go on from there.
 
-From Python:
+### Check an answer from ChatGPT or another AI
+
+If an AI already gave you a roster or a plan, save its reply in a file and check it against
+your own files:
+
+```bash
+mycel check workforce-scheduler reply.md --dataset staff=staff.csv --dataset shifts=shifts.csv --dataset demand=demand.csv
+```
+
+```
+The answer is wrong. It fails 4 of 11 checks.
+
+  [   FAIL] skills (constraint): Ines Costa fills a senior place on 2026-02-03 without that skill
+  [   FAIL] coverage (constraint): 18 of 94 places filled, 100% asked for
+```
+
+This is part of the result for a roster that Claude Haiku 5.5 wrote for the example. It works for
+rosters, timetables, delivery routes, project plans, the choice of sites and invoice reviews.
+In the web app, paste the reply under "Check an answer you already have".
+
+### Ask what if
+
+`mycel whatif` solves the problem again with some facts changed, and says whether the plan you
+have would still work:
+
+```bash
+mycel whatif workforce-scheduler --config problem.yaml --change "staff.hourly_cost * 1.1" --change "staff without name = Hugo Berg"
+mycel whatif site-planner --config problem.yaml --change "sites.cost ~ 20%" --runs 40
+```
+
+The second one moves every cost at random by up to 20%, 40 times, and shows how often the plan
+stays within its limits. In the web app this is a panel with sliders on every finished solve. It
+also draws what more of a limit buys, such as a shorter way to the clinic for more budget.
+
+### Get a solver for a question none of these answers
+
+In the web app, open Solve and describe your question. A language model asks for the facts it
+needs, writes a solver and repairs it until its tests pass. The part that checks the answers is
+written separately, by a model that never sees the solver's code. You get the code, the tests and
+an example, and nothing is saved until you have read it. This needs a language model, and took
+between 1.5 and 5 minutes and 11 to 42 cents for four questions with Claude Haiku 5.5.
+
+`mycel prove` runs the same tests on any solver. It changes the example in ways whose effect is
+known, and spoils answers to see whether the checker notices.
+
+### Watch a plan
+
+Press "Watch this plan" on a finished solve to get an address for it. When another system sends
+new facts there, such as a sick employee, Mycel checks whether the plan still works. If it does
+not, a new one is waiting for you. A new roster changes as few people's days as the rules allow.
+Mycel puts nothing in force by itself.
+
+An agent can send the news too. Give it the id of the watch and a schedule, for example "every
+morning, read yesterday's deliveries from our shop system and pass late ones to this watch".
+Other AIs can use `mycel_tell_watch` over MCP. Under Automations, the history of a watch shows
+how its numbers moved with each piece of news, and lets you try what if on the facts of today.
+
+### Let solvers compete
+
+"Set the challenge" on a finished solve draws changed versions of the problem and hides them. Any
+solver you enter is run on them, and the solver you started from judges every answer, so an entry
+cannot pass by its own word. You can also have the language model invent a method. It writes one,
+sees how it scored on practice problems and tries again, up to eight times. Only its best version
+meets the hidden problems. Nothing is saved until you have read the code.
+
+```bash
+mycel challenge new clinics --judge site-planner --goal average_distance --config problem.yaml
+mycel challenge enter clinics --solver ./my-solver
+```
+
+To let others work on a problem, add `--anonymous`, or tick the box in the web app. It puts
+made-up names in the tables wherever the solver reads no meaning in them, and lists the text that
+stays. Numbers and dates are not changed. Hand out the `public` folder, or the download on the
+board, and keep the rest.
+
+An entry runs with your permissions. Only enter solvers you trust.
+
+### From Python
 
 ```python
 from mycel import Problem, Solver
@@ -599,13 +713,13 @@ when the runner has the solver package. Name its Python there in `MYCEL_PYTHON`.
 ### §09 solvers
 
 Some problems have an answer a program can check. `python/` holds solvers for
-twenty-one of them, and each run ends in a verdict from separate code that reads
+fifty-four of them, and each run ends in a verdict from separate code that reads
 the input files again. They use no language model.
 
 | solver | measured on | result |
 |---|---|---|
 | `document-audit` | 20 invented ledgers of 400 invoices with planted errors | finds 99.7% of the errors, and 96% of what it reports is a planted error |
-| `inventory-optimizer` | real weekly sales of 60 products, four quarters in turn | meets the 95% target in 3 quarters, as the textbook method does, at 6% lower cost overall and slightly lower service. It refuses to sign off the one that missed. |
+| `inventory-optimizer` | real weekly sales of 60 products, four quarters in turn | meets the 95% target in 3 quarters and reaches 94.7% in the fourth, where the textbook method reaches 83.8%, at 2.5% lower cost overall |
 | `workforce-scheduler` | 7 public nurse rostering instances | keeps every rule in all 7 and equals the best published value in 3. The other 4 ended 0.2% to 17% above it after 50 seconds each. |
 | `vehicle-router` | 7 public vehicle routing instances | passes every check in all 7. Costs average 0.24% above the best published ones, equal the best in 1, and are 0.56% above it at worst. |
 | `project-planner` | 16 public project scheduling instances of 90 tasks | passes every check in all 16, and finishes as early as the best known plan in 13. The other 3 are 1% to 6% later. |
@@ -625,6 +739,22 @@ the input files again. They use no language model.
 | `theorem-prover` | 142 statements in Lean 4, 60 of them false | proves 81 of the 82 true ones and none of the false ones |
 | `literature-finder` | 250 abstracts from two searches of Europe PMC | reads 261 of 331 intervals and lists the other 70. The 50 that were compared with their sentences were right. |
 | `hypothesis-finder` | 900 invented tables, half of them without any real relationship | makes a false claim in 2.8% of the tables, against 72% for believing every pattern, and finds 91% to 93% of the real ones |
+| `demand-forecaster` | 1,428 public monthly series, 18 months ahead | an average error (sMAPE) of 13.9%, against 17.2% for the same month a year before and 14.0% for one good method for all. Ranges meant to hold 80% of the time held 76%. |
+| `effect-finder` | a job training trial from the 1970s, with its control group swapped for people from two public surveys | $2,256 and $1,402, where the trial says $1,794. The plain difference says -$15,205 and -$8,498. With a cause left out of the data, its range is right 7 times in 100. |
+| `digital-twin` | 5 curve-fitting problems certified by NIST, 36 invented machines | the certified constants in all 5. It notices all 12 machines that changed and raises no false alarm on the other 12. |
+| `experiment-designer` | 28 two-level designs published by NIST | as few effects mixed up as in the published design in all 28 |
+| `research-reproducer` | 60 claims from Student's 1908 paper, NIST and others | the right verdict on 59 |
+| `design-optimizer` | 7 published engineering problems | the best published design in all 7, to within 0.002% |
+| `renewable-planner` | a year of hourly use at 2 homes and 2 factories | proven cheapest in all 8 cases, 0.25% below the best of 961 sizes tried one by one |
+| `waste-reduction` | weekly sales of 345 real products | keeps the limit on running short in all 6 cases, with 27% less waste than ordering for the busiest week |
+| `failure-predictor` | valve seats of 41 real engines, and invented machines | foretells 13 failures where 19 happened. On invented machines that wear out, its plan costs 38.2% less than waiting for failures, and the best possible plan 38.6% less. |
+| `process-miner` | a public log of 23,906 repairs | a map of 20 connections follows 35% of the cases from start to end. The 20 most used connections follow 24%. |
+| `database-optimizer` | 336,776 real flights in SQLite, 14 queries | with 25 MB for indexes the queries take 92% fewer steps. An index for each filter saves 76%. |
+| `accessibility-auditor` | 269 pages published with the right verdict by the W3C's ACT Rules group | decides 259 right. The first run had 247, before the rules were corrected with these pages in view. |
+| `flood-simulator` | 36 worked values from textbooks and manuals | within 0.6% of all of them. It was not compared with a measured flood. |
+
+The [benchmark results](python/benchmarks/README.md) have the other solvers, most of them tried on
+invented cases, and say which were not measured at all.
 
 ```
 $ cd python && python3 -m venv .venv && .venv/bin/pip install -e '.[all]'

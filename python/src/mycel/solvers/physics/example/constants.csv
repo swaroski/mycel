@@ -1,0 +1,10 @@
+constant,value,unit
+speed1,2.1e6,1/min
+speed2,9.0e9,1/min
+barrier1,5400,K
+barrier2,8900,K
+heat1,55,kJ/mol
+heat2,90,kJ/mol
+loss,0.22,kJ/(L min K)
+store,3.6,kJ/(L K)
+jacket,315,K

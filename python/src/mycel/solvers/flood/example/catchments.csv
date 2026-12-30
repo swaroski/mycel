@@ -1,0 +1,7 @@
+catchment,area_km2,curve_number,lag_hours,to
+North hills,6.2,68,1.6,Upper brook
+West farms,4.5,76,1.3,Upper brook
+New estate,1.8,90,0.6,Estate drain
+Old town,2.4,88,0.7,Town reach
+East fields,5.1,74,1.4,Mill ditch
+Business park,1.5,93,0.5,Mill ditch

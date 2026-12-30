@@ -1,0 +1,53 @@
+name: disaster-logistics
+version: 1.0.0
+mycel: ">=0.1.0"
+summary: Sends scarce supplies from depots to the places in need over the roads that are still open, the most urgent first and with a least share for everybody.
+area: Public services
+entry: solver:DisasterLogistics
+problem_types: [humanitarian_logistics, network_flow, resource_allocation]
+keywords: [disaster, relief, emergency, earthquake, flood, hurricane, aid, supplies, water, food, medicine, depot, truck, road, closed, blocked, humanitarian, need, priority, ngo]
+objective: Shorten the time that people wait for supplies after a disaster
+datasets:
+  depots:
+    description: What is in stock, in `tons` per `item`. `period` is when it comes in, counted from 1. Left out, it is there from the start.
+    columns: [depot, item, tons]
+    optional_columns: [period]
+  needs:
+    description: What each place needs, in `tons` per `item`. `priority` is what one ton that waits one period counts, 1 if left out. `period` is when the need begins.
+    columns: [place, item, tons]
+    optional_columns: [priority, period]
+  roads:
+    description: Every road once, with the `hours` it takes. It counts for both directions. `tons_per_period` is the most that can pass, both ways and all items together. `opens` is the first period in which it can be used, or never.
+    columns: [from, to, hours]
+    optional_columns: [tons_per_period, opens]
+constraints:
+  truck_hours: The most hours all trucks together can drive in one period, `<=`.
+  lowest_share: The least that every place gets of each item it needs by the end, `>=`. For example `lowest_share >= 40%`.
+outputs:
+  deliveries:
+    description: What goes where in which period, and by which roads.
+    columns: [period, item, depot, place, tons, route, hours_one_way, truck_hours]
+  places:
+    description: What each place gets of what it needs.
+    columns: [place, item, priority, needed, delivered, share, ton_periods_waiting]
+compute: [highs]
+skills: [tables.read]
+strategies:
+  most urgent first: Each period, the place with the highest priority is served from the nearest depot that has the goods.
+  least waiting: One linear program over all roads, items and periods.
+verification:
+  - Every delivery followed along its route, with open roads, stock and road limits in each period
+  - Shares, truck hours and waiting added up again from the deliveries
+  - A floor under every possible plan worked out from the prices of stock, trucks and roads, which proves that no plan waits less
+metrics: [weighted_waiting, share_met, lowest_share, truck_hours, delivered, proven_optimal]
+resources: { memory_mb: 2048, seconds: 120 }
+permissions: { network: false, write_files: false }
+agent_brief: Ask who set the priorities, and show them with the answer, since they decide who waits. Take road conditions from the latest report and say from when it is. If the lowest share cannot be kept, give the share that can. Do not make up needs for places that have not reported. Name them instead.
+limitations:
+  - The example is invented.
+  - A period has to be long enough for the longest trip there and back.
+  - Trucks, loads and tons can be split. Round up when you hand out trucks.
+  - Goods do not go ahead of a need, and nothing is kept in between except at the depots.
+  - It does not know about drivers, fuel, loading time, security or cooling.
+  - Up to 12,500 roads times items times periods, for example 300 roads, 4 items and 10 periods.
+  - Needs are taken as known. Reports after a disaster are often wrong.

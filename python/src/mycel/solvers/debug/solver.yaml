@@ -1,0 +1,46 @@
+name: agent-debugger
+version: 1.0.0
+mycel: ">=0.1.0"
+summary: Compares a failed run of an AI agent with good runs of the same task, finds the step where it left their path, and ranks the likely causes with the evidence for each.
+area: Software and AI
+entry: solver:AgentDebugger
+problem_types: [agent_diagnosis, root_cause_analysis, log_analysis]
+keywords: [agent, debug, debugging, failed, failure, run, runs, trace, step, compare, diff, tool call, root cause, why, regression]
+objective: Find out where and why one run of an agent went wrong
+datasets:
+  calls:
+    description: One row per tool call of every run, in the order they were made. `ok` is yes or no. `input` is what the tool got, best as JSON, and `output` what it gave back or the error.
+    columns: [run, tool, ok]
+    optional_columns: [step, input, output]
+  runs:
+    description: How each run of the task ended. `passed` is yes or no.
+    columns: [run, passed]
+constraints: {}
+outputs:
+  causes:
+    description: The likely causes, the most likely first, with what the failed run did and what the good ones did.
+    columns: [rank, step, line, kind, tool, what, here, there, agree, compared, because_of, leads_to]
+  path:
+    description: Every step of the failed run with the matching steps of the good runs.
+    columns: [step, line, tool, matched]
+compute: []
+skills: [tables.read]
+strategies:
+  the last error: Blames the last call that failed, as a look at the end of the log does.
+  compared with good runs: Matches the steps of the failed run with those of every good run at the least cost, and keeps what most good runs agree on and the failed one does not. What an earlier difference explains ranks lower.
+verification:
+  - The matching with every good run solved again by another method, to see that none is closer
+  - Every difference looked up again in the matched steps, and searched for again in all others
+  - The links between causes and their order worked out again
+metrics: [steps, good_runs, causes, first_step, unexplained]
+resources: { memory_mb: 1024, seconds: 120, processors: 1 }
+permissions: { network: false, write_files: false }
+agent_brief: Give runs of one and the same task only, with every call in order. Three good runs or more tell normal variety from a mistake far better than two. Record outputs, since without them a tool that answered wrongly cannot be told from an agent that chose wrongly. For problems that show without a comparison, such as loops and invented tools, use agent-review. To confirm a cause, run the task again with only that one thing changed.
+limitations:
+  - The example is invented.
+  - It sees tool calls. A wrong thought or a wrong final answer shows only when it changes a call.
+  - What is different is not proof of what went wrong. The first difference may be harmless, and the ranking says where to look first.
+  - An answer that differs in every good run too, such as a time stamp, is taken as normal and not reported.
+  - A call that most good runs also make at some other place is taken as normal and not listed as a cause.
+  - Two texts that mean the same count as different.
+  - Up to 50 runs of 500 calls, and about 3 million pairs of steps in all.

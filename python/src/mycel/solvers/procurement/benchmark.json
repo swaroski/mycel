@@ -1,0 +1,61 @@
+{
+  "solver": "procurement-optimizer",
+  "version": "1.0.0",
+  "mycel": "0.1.0",
+  "about": "invented quotes with quantity discounts, least orders, capacities and order costs, with at most 40% of the spending for one supplier. The cost is compared with taking the cheapest offer for each item, which often breaks that limit. No public set of quotes was found that suits.",
+  "python": "3.10.12",
+  "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+  "quick": false,
+  "model_tokens": 0,
+  "summary": {
+    "solved": "4 of 4",
+    "largest_gap": 0.005272,
+    "reproduced_where_time_was_enough": true
+  },
+  "cases": [
+    {
+      "case": "20 items, 5 suppliers",
+      "status": "solved",
+      "prices": 210,
+      "against_cheapest_offers": "-3.70%",
+      "their_largest_share": 0.3025,
+      "gap": 0.0,
+      "stopped_on_time": false,
+      "reproduced": true,
+      "seconds": 7.6
+    },
+    {
+      "case": "60 items, 6 suppliers",
+      "status": "solved",
+      "prices": 726,
+      "against_cheapest_offers": "-0.23%",
+      "their_largest_share": 0.4515,
+      "gap": 0.000109,
+      "stopped_on_time": false,
+      "reproduced": true,
+      "seconds": 11.0
+    },
+    {
+      "case": "150 items, 8 suppliers",
+      "status": "solved",
+      "prices": 2351,
+      "against_cheapest_offers": "-0.24%",
+      "their_largest_share": 0.4666,
+      "gap": 0.000125,
+      "stopped_on_time": true,
+      "reproduced": false,
+      "seconds": 16.0
+    },
+    {
+      "case": "300 items, 8 suppliers",
+      "status": "solved",
+      "prices": 4731,
+      "against_cheapest_offers": "-0.23%",
+      "their_largest_share": 0.4006,
+      "gap": 0.005272,
+      "stopped_on_time": true,
+      "reproduced": true,
+      "seconds": 23.1
+    }
+  ]
+}

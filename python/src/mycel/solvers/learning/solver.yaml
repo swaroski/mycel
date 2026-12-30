@@ -1,0 +1,49 @@
+name: education-planner
+version: 1.0.0
+mycel: ">=0.1.0"
+summary: Plans what to study on which day before an exam, with each topic after the ones it builds on and reviewed at set gaps, so that the most value is covered in the time there is.
+area: Public services
+entry: solver:EducationPlanner
+problem_types: [scheduling, study_plan, curriculum_planning]
+keywords: [study, learn, exam, revision, topic, curriculum, course, prerequisite, spaced repetition, review, student, school, teacher, plan, test, training, certificate]
+objective: Cover the most valuable topics before a date and leave room to review each of them
+datasets:
+  topics:
+    description: One row per topic with the `hours` it takes from nothing and its `value`, such as its share of the marks. `after` names the topics it builds on, separated by semicolons. `known` is how much of it the learner knows already, as a percentage. `must` is yes for topics that may not be left out.
+    columns: [topic, hours, value]
+    optional_columns: [after, known, must]
+  days:
+    description: One row per day with the hours that are free for study.
+    columns: [date, hours]
+constraints:
+  hours_per_day: The most hours of study on any day, `<=`. All the hours in the file if left out.
+preferences:
+  value_first: The value covered decides. Topics are finished early only where that makes room for others.
+outputs:
+  sessions:
+    description: What to do on each day, in order. Reviews come before new material.
+    columns: [date, topic, kind, hours]
+  topics:
+    description: Each topic with the day it is finished, its hours with reviews, or why it is left out.
+    columns: [topic, value, state, finished, hours, why]
+compute: [highs]
+skills: [tables.read]
+strategies:
+  most value per hour first: Takes the topics with the most value for their hours, each as early as it fits.
+  most value before the date: Reorders the topics while that helps, then solves an integer program over the day on which each is finished.
+verification:
+  - The hours of every day added up against the time there is
+  - Every topic checked to come after all it builds on
+  - The date of every review worked out again
+  - Each topic left out tried in the free time
+metrics: [value, value_share, learned, left_out, learning_hours, review_hours, free_hours, most_possible, proven_optimal]
+resources: { memory_mb: 1024, seconds: 60 }
+permissions: { network: false, write_files: false }
+agent_brief: Ask what each topic is worth in the exam and how the learner judged what they know. A short test is better than a guess. Suggest planning again after a week with the hours the first topics really took.
+limitations:
+  - The example is invented.
+  - A topic counts in full or not at all. Learning half of one earns nothing here.
+  - How much is forgotten is not modeled. Reviews at fixed gaps are required for every topic that is learned, and known topics get none.
+  - The last topics have to be finished early enough for all their reviews, so new material stops some days before the exam.
+  - Time is planned in quarters of an hour. Breaks, tiredness and switching between subjects are left out.
+  - Up to 60 topics and 180 days. Large plans may not be proven best.

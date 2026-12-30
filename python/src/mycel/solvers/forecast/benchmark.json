@@ -1,0 +1,94 @@
+{
+  "solver": "demand-forecaster",
+  "version": "1.0.0",
+  "mycel": "0.1.0",
+  "about": "the 1,428 monthly series of the M3 forecasting competition (Makridakis and Hibon, 2000), from the Monash archive on Zenodo (CC BY 4.0), in six groups in file order. The last 18 months of each are forecast without being seen. sMAPE and MASE are averages over all series, and lower is better.",
+  "python": "3.10.12",
+  "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+  "quick": false,
+  "model_tokens": 0,
+  "summary": {
+    "smape": 13.877,
+    "year_before_smape": 17.24,
+    "always_half_trend_smape": 13.963,
+    "mase": 0.893,
+    "year_before_mase": 1.146,
+    "always_half_trend_mase": 0.869,
+    "inside_80_percent_range": 0.76,
+    "all_checks_passed": true
+  },
+  "cases": [
+    {
+      "case": "series 1 to 238",
+      "status": "solved",
+      "smape": 22.94,
+      "year_before_smape": 28.98,
+      "always_half_trend_smape": 22.8,
+      "mase": 0.735,
+      "year_before_mase": 0.912,
+      "always_half_trend_mase": 0.732,
+      "inside_80_percent_range": 0.8002,
+      "seconds": 2.4
+    },
+    {
+      "case": "series 239 to 476",
+      "status": "solved",
+      "smape": 19.83,
+      "year_before_smape": 23.24,
+      "always_half_trend_smape": 20.38,
+      "mase": 0.67,
+      "year_before_mase": 0.776,
+      "always_half_trend_mase": 0.69,
+      "inside_80_percent_range": 0.8396,
+      "seconds": 6.1
+    },
+    {
+      "case": "series 477 to 714",
+      "status": "solved",
+      "smape": 11.28,
+      "year_before_smape": 13.64,
+      "always_half_trend_smape": 11.26,
+      "mase": 0.969,
+      "year_before_mase": 1.164,
+      "always_half_trend_mase": 0.948,
+      "inside_80_percent_range": 0.7715,
+      "seconds": 6.9
+    },
+    {
+      "case": "series 715 to 952",
+      "status": "solved",
+      "smape": 9.14,
+      "year_before_smape": 11.07,
+      "always_half_trend_smape": 8.62,
+      "mase": 1.04,
+      "year_before_mase": 1.326,
+      "always_half_trend_mase": 0.94,
+      "inside_80_percent_range": 0.651,
+      "seconds": 6.8
+    },
+    {
+      "case": "series 953 to 1190",
+      "status": "solved",
+      "smape": 8.34,
+      "year_before_smape": 10.86,
+      "always_half_trend_smape": 8.15,
+      "mase": 1.059,
+      "year_before_mase": 1.436,
+      "always_half_trend_mase": 1.033,
+      "inside_80_percent_range": 0.7138,
+      "seconds": 6.6
+    },
+    {
+      "case": "series 1191 to 1428",
+      "status": "solved",
+      "smape": 11.73,
+      "year_before_smape": 15.65,
+      "always_half_trend_smape": 12.57,
+      "mase": 0.884,
+      "year_before_mase": 1.264,
+      "always_half_trend_mase": 0.872,
+      "inside_80_percent_range": 0.7862,
+      "seconds": 7.9
+    }
+  ]
+}

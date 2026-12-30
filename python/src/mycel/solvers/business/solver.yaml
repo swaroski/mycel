@@ -1,0 +1,50 @@
+name: business-simulator
+version: 1.0.0
+mycel: ">=0.1.0"
+summary: Simulates the cash of a business month by month from its income, costs, late payments and how unsure they are, gives the chance of running out, and finds the changes that lower it the most.
+area: Money
+entry: solver:BusinessSimulator
+problem_types: [cash_flow, business_simulation, financial_risk]
+keywords: [business, cash, cashflow, liquidity, income, cost, bank, overdraft, runway, startup, budget, bankrupt, insolvent, company, invoice, money, loan]
+objective: Find the chance that the business runs out of cash, and the change that helps most
+datasets:
+  flows:
+    description: One row for each income or cost, with the usual `amount` a month. In 1 of 10 cases it is below `low`, and in 1 of 10 above `high`, for the whole time. `swing` is how much it varies from month to month, as a share. It is paid after `delay_days`, or in 1 of 10 cases later than `delay_high`. `every` is 3 for each quarter. `of` names an income of which the amount is a percentage. Rows with a `change` only count if that change is made, such as a loan and its payments.
+    columns: [name, kind, amount]
+    optional_columns: [low, high, swing, delay_days, delay_high, start, end, every, of, change]
+  changes:
+    required: false
+    description: What you could do, one row for each line it touches. `by` is a percentage, such as -10%. `delay_days` is the new time until payment. It holds `from` that month.
+    columns: [change, name]
+    optional_columns: [by, delay_days, from]
+constraints:
+  risk: The largest chance of running out of cash within the time, as a share, `<=`.
+  changes: How many changes may be made at once, `<=`.
+outputs:
+  months:
+    description: The cash at the end of each month. It is below `low` in 1 of 20 runs and above `high` in 1 of 20. `out_by_then` is the chance of having run out.
+    columns: [month, low, middle, high, out_by_then]
+  changes:
+    description: Each change, whether to make it, and the chance of running out with nothing else or when only this one is left out.
+    columns: [change, made, risk_with_only_this, risk_if_left_out, end_cash_gain]
+  levers:
+    description: What a small step in each line would do on its own, from the first month on.
+    columns: [name, what, risk, end_cash_gain]
+skills: [tables.read, constraints.at_most]
+strategies:
+  no change: The business as it is.
+  best set of changes: Tries every set of the changes you list, up to the number you allow, on the same 10,000 runs, and takes the one that runs out least often.
+verification:
+  - Every line of every run worked out and paid again in another way, with the same draws
+  - The chance of running out simulated again with new draws
+  - Each change and each small step tried again, and the plan compared with other plans
+metrics: [risk, risk_unchanged, extra_cash, end_cash, end_cash_low, end_cash_high, changes_made]
+resources: { memory_mb: 2048, seconds: 120 }
+permissions: { network: false, write_files: false }
+agent_brief: Take amounts from the books of the last year, and ask for a low and a high value of each large line, since the chance depends on them. Put in taxes, loan payments and yearly bills. Report the chance as an estimate, and never as a promise.
+limitations:
+  - It looks at the end of each month. Cash may be lower in between, such as before the first customers pay.
+  - Lines go up and down on their own, except costs that are a percentage of an income, and all income with `together`.
+  - Prices, seasons and growth are only in it if you give rows for them, such as one row with start and end for each season.
+  - It works out no taxes and no interest. Give them as costs.
+  - Up to 60 lines, 36 months and 1,024 sets of changes. The example is invented.

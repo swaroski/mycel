@@ -1,0 +1,737 @@
+date,item,quantity
+2021-01-01,Bird food 5 kg,558
+2021-01-01,Flower pots,79
+2021-01-01,Garden gloves,46
+2021-01-01,Grass seed 1 kg,75
+2021-01-01,Hose 20 m,30
+2021-01-01,Lamp oil 1 l,257
+2021-01-01,Paint brush set,153
+2021-01-01,Potting soil 40 l,190
+2021-01-01,Rat trap,1
+2021-01-01,Snow shovel,57
+2021-01-01,Wall hooks,110
+2021-01-01,Wood glue,68
+2021-02-01,Bird food 5 kg,327
+2021-02-01,Flower pots,138
+2021-02-01,Garden gloves,62
+2021-02-01,Grass seed 1 kg,92
+2021-02-01,Hose 20 m,26
+2021-02-01,Lamp oil 1 l,213
+2021-02-01,Paint brush set,170
+2021-02-01,Potting soil 40 l,250
+2021-02-01,Rat trap,1
+2021-02-01,Snow shovel,100
+2021-02-01,Wall hooks,89
+2021-02-01,Wood glue,99
+2021-03-01,Bird food 5 kg,203
+2021-03-01,Flower pots,397
+2021-03-01,Garden gloves,149
+2021-03-01,Grass seed 1 kg,225
+2021-03-01,Hose 20 m,82
+2021-03-01,Lamp oil 1 l,124
+2021-03-01,Paint brush set,185
+2021-03-01,Potting soil 40 l,561
+2021-03-01,Snow shovel,19
+2021-03-01,Wall hooks,94
+2021-03-01,Wood glue,28
+2021-04-01,Bird food 5 kg,138
+2021-04-01,Flower pots,693
+2021-04-01,Garden gloves,253
+2021-04-01,Grass seed 1 kg,470
+2021-04-01,Hose 20 m,148
+2021-04-01,Lamp oil 1 l,69
+2021-04-01,Paint brush set,195
+2021-04-01,Potting soil 40 l,840
+2021-04-01,Rat trap,3
+2021-04-01,Snow shovel,12
+2021-04-01,Wall hooks,112
+2021-04-01,Wood glue,53
+2021-05-01,Bird food 5 kg,88
+2021-05-01,Flower pots,850
+2021-05-01,Garden gloves,307
+2021-05-01,Grass seed 1 kg,431
+2021-05-01,Hose 20 m,183
+2021-05-01,Lamp oil 1 l,28
+2021-05-01,Paint brush set,166
+2021-05-01,Potting soil 40 l,1253
+2021-05-01,Rat trap,4
+2021-05-01,Snow shovel,4
+2021-05-01,Wall hooks,95
+2021-05-01,Wood glue,67
+2021-06-01,Bird food 5 kg,44
+2021-06-01,Flower pots,658
+2021-06-01,Garden gloves,363
+2021-06-01,Grass seed 1 kg,393
+2021-06-01,Hose 20 m,132
+2021-06-01,Lamp oil 1 l,26
+2021-06-01,Paint brush set,132
+2021-06-01,Potting soil 40 l,1113
+2021-06-01,Rat trap,13
+2021-06-01,Snow shovel,15
+2021-06-01,Wall hooks,77
+2021-06-01,Wood glue,39
+2021-07-01,Bird food 5 kg,37
+2021-07-01,Flower pots,490
+2021-07-01,Garden gloves,209
+2021-07-01,Grass seed 1 kg,242
+2021-07-01,Hose 20 m,143
+2021-07-01,Lamp oil 1 l,12
+2021-07-01,Paint brush set,173
+2021-07-01,Potting soil 40 l,769
+2021-07-01,Rat trap,8
+2021-07-01,Snow shovel,9
+2021-07-01,Wall hooks,91
+2021-07-01,Wood glue,58
+2021-08-01,Bird food 5 kg,66
+2021-08-01,Flower pots,263
+2021-08-01,Garden gloves,171
+2021-08-01,Grass seed 1 kg,165
+2021-08-01,Hose 20 m,113
+2021-08-01,Lamp oil 1 l,39
+2021-08-01,Paint brush set,122
+2021-08-01,Potting soil 40 l,518
+2021-08-01,Rat trap,15
+2021-08-01,Snow shovel,19
+2021-08-01,Wall hooks,118
+2021-08-01,Wood glue,81
+2021-09-01,Bird food 5 kg,160
+2021-09-01,Flower pots,262
+2021-09-01,Garden gloves,134
+2021-09-01,Grass seed 1 kg,191
+2021-09-01,Hose 20 m,41
+2021-09-01,Lamp oil 1 l,71
+2021-09-01,Paint brush set,165
+2021-09-01,Potting soil 40 l,509
+2021-09-01,Rat trap,4
+2021-09-01,Snow shovel,60
+2021-09-01,Wall hooks,65
+2021-09-01,Wood glue,45
+2021-10-01,Bird food 5 kg,377
+2021-10-01,Flower pots,233
+2021-10-01,Garden gloves,81
+2021-10-01,Grass seed 1 kg,107
+2021-10-01,Hose 20 m,45
+2021-10-01,Lamp oil 1 l,144
+2021-10-01,Paint brush set,225
+2021-10-01,Potting soil 40 l,283
+2021-10-01,Rat trap,3
+2021-10-01,Snow shovel,79
+2021-10-01,Wall hooks,78
+2021-10-01,Wood glue,74
+2021-11-01,Bird food 5 kg,456
+2021-11-01,Flower pots,132
+2021-11-01,Garden gloves,106
+2021-11-01,Grass seed 1 kg,75
+2021-11-01,Hose 20 m,41
+2021-11-01,Lamp oil 1 l,221
+2021-11-01,Paint brush set,176
+2021-11-01,Potting soil 40 l,267
+2021-11-01,Rat trap,8
+2021-11-01,Snow shovel,111
+2021-11-01,Wall hooks,68
+2021-11-01,Wood glue,71
+2021-12-01,Bird food 5 kg,492
+2021-12-01,Flower pots,97
+2021-12-01,Garden gloves,66
+2021-12-01,Grass seed 1 kg,40
+2021-12-01,Hose 20 m,19
+2021-12-01,Lamp oil 1 l,212
+2021-12-01,Paint brush set,191
+2021-12-01,Potting soil 40 l,168
+2021-12-01,Rat trap,3
+2021-12-01,Snow shovel,87
+2021-12-01,Wall hooks,99
+2021-12-01,Wood glue,51
+2022-01-01,Bird food 5 kg,483
+2022-01-01,Flower pots,102
+2022-01-01,Garden gloves,31
+2022-01-01,Grass seed 1 kg,75
+2022-01-01,Hose 20 m,18
+2022-01-01,Lamp oil 1 l,177
+2022-01-01,Paint brush set,138
+2022-01-01,Potting soil 40 l,174
+2022-01-01,Rat trap,5
+2022-01-01,Snow shovel,142
+2022-01-01,Wall hooks,97
+2022-01-01,Wood glue,67
+2022-02-01,Bird food 5 kg,479
+2022-02-01,Flower pots,108
+2022-02-01,Garden gloves,78
+2022-02-01,Grass seed 1 kg,101
+2022-02-01,Hose 20 m,18
+2022-02-01,Lamp oil 1 l,162
+2022-02-01,Paint brush set,166
+2022-02-01,Potting soil 40 l,311
+2022-02-01,Rat trap,2
+2022-02-01,Snow shovel,68
+2022-02-01,Wall hooks,87
+2022-02-01,Wood glue,50
+2022-03-01,Bird food 5 kg,271
+2022-03-01,Flower pots,300
+2022-03-01,Garden gloves,94
+2022-03-01,Grass seed 1 kg,251
+2022-03-01,Hose 20 m,64
+2022-03-01,Lamp oil 1 l,122
+2022-03-01,Paint brush set,169
+2022-03-01,Potting soil 40 l,556
+2022-03-01,Rat trap,2
+2022-03-01,Snow shovel,46
+2022-03-01,Wall hooks,79
+2022-03-01,Wood glue,62
+2022-04-01,Bird food 5 kg,178
+2022-04-01,Flower pots,463
+2022-04-01,Garden gloves,241
+2022-04-01,Grass seed 1 kg,442
+2022-04-01,Hose 20 m,204
+2022-04-01,Lamp oil 1 l,60
+2022-04-01,Paint brush set,193
+2022-04-01,Potting soil 40 l,1080
+2022-04-01,Snow shovel,13
+2022-04-01,Wall hooks,86
+2022-04-01,Wood glue,50
+2022-05-01,Bird food 5 kg,80
+2022-05-01,Flower pots,817
+2022-05-01,Garden gloves,333
+2022-05-01,Grass seed 1 kg,492
+2022-05-01,Hose 20 m,130
+2022-05-01,Lamp oil 1 l,28
+2022-05-01,Paint brush set,179
+2022-05-01,Potting soil 40 l,1135
+2022-05-01,Rat trap,3
+2022-05-01,Snow shovel,19
+2022-05-01,Wall hooks,85
+2022-05-01,Wood glue,80
+2022-06-01,Bird food 5 kg,47
+2022-06-01,Flower pots,637
+2022-06-01,Garden gloves,325
+2022-06-01,Grass seed 1 kg,524
+2022-06-01,Hose 20 m,95
+2022-06-01,Lamp oil 1 l,23
+2022-06-01,Paint brush set,146
+2022-06-01,Potting soil 40 l,993
+2022-06-01,Rat trap,3
+2022-06-01,Snow shovel,5
+2022-06-01,Wall hooks,93
+2022-06-01,Wood glue,53
+2022-07-01,Bird food 5 kg,66
+2022-07-01,Flower pots,522
+2022-07-01,Garden gloves,186
+2022-07-01,Grass seed 1 kg,306
+2022-07-01,Hose 20 m,116
+2022-07-01,Lamp oil 1 l,22
+2022-07-01,Paint brush set,156
+2022-07-01,Potting soil 40 l,755
+2022-07-01,Rat trap,11
+2022-07-01,Snow shovel,5
+2022-07-01,Wall hooks,100
+2022-07-01,Wood glue,70
+2022-08-01,Bird food 5 kg,81
+2022-08-01,Flower pots,554
+2022-08-01,Garden gloves,169
+2022-08-01,Grass seed 1 kg,321
+2022-08-01,Hose 20 m,92
+2022-08-01,Lamp oil 1 l,21
+2022-08-01,Paint brush set,178
+2022-08-01,Potting soil 40 l,593
+2022-08-01,Rat trap,3
+2022-08-01,Snow shovel,13
+2022-08-01,Wall hooks,80
+2022-08-01,Wood glue,41
+2022-09-01,Bird food 5 kg,197
+2022-09-01,Flower pots,240
+2022-09-01,Garden gloves,111
+2022-09-01,Grass seed 1 kg,337
+2022-09-01,Hose 20 m,59
+2022-09-01,Lamp oil 1 l,89
+2022-09-01,Paint brush set,194
+2022-09-01,Potting soil 40 l,559
+2022-09-01,Rat trap,5
+2022-09-01,Snow shovel,37
+2022-09-01,Wall hooks,93
+2022-09-01,Wood glue,74
+2022-10-01,Bird food 5 kg,268
+2022-10-01,Flower pots,242
+2022-10-01,Garden gloves,115
+2022-10-01,Grass seed 1 kg,237
+2022-10-01,Hose 20 m,71
+2022-10-01,Lamp oil 1 l,85
+2022-10-01,Paint brush set,222
+2022-10-01,Potting soil 40 l,421
+2022-10-01,Rat trap,4
+2022-10-01,Snow shovel,58
+2022-10-01,Wall hooks,87
+2022-10-01,Wood glue,92
+2022-11-01,Bird food 5 kg,635
+2022-11-01,Flower pots,181
+2022-11-01,Garden gloves,59
+2022-11-01,Grass seed 1 kg,150
+2022-11-01,Hose 20 m,24
+2022-11-01,Lamp oil 1 l,171
+2022-11-01,Paint brush set,220
+2022-11-01,Potting soil 40 l,291
+2022-11-01,Rat trap,3
+2022-11-01,Snow shovel,104
+2022-11-01,Wall hooks,107
+2022-11-01,Wood glue,73
+2022-12-01,Bird food 5 kg,682
+2022-12-01,Flower pots,96
+2022-12-01,Garden gloves,28
+2022-12-01,Grass seed 1 kg,108
+2022-12-01,Hose 20 m,16
+2022-12-01,Lamp oil 1 l,176
+2022-12-01,Paint brush set,234
+2022-12-01,Potting soil 40 l,258
+2022-12-01,Rat trap,2
+2022-12-01,Snow shovel,207
+2022-12-01,Wall hooks,105
+2022-12-01,Wood glue,61
+2023-01-01,Bird food 5 kg,578
+2023-01-01,Flower pots,83
+2023-01-01,Garden gloves,72
+2023-01-01,Grass seed 1 kg,88
+2023-01-01,Hose 20 m,22
+2023-01-01,Lamp oil 1 l,202
+2023-01-01,Paint brush set,242
+2023-01-01,Potting soil 40 l,236
+2023-01-01,Snow shovel,190
+2023-01-01,Wall hooks,73
+2023-01-01,Wood glue,59
+2023-02-01,Bird food 5 kg,485
+2023-02-01,Flower pots,151
+2023-02-01,Garden gloves,67
+2023-02-01,Grass seed 1 kg,80
+2023-02-01,Hose 20 m,23
+2023-02-01,Lamp oil 1 l,135
+2023-02-01,Paint brush set,285
+2023-02-01,Potting soil 40 l,295
+2023-02-01,Snow shovel,135
+2023-02-01,Wall hooks,83
+2023-02-01,Wood glue,33
+2023-03-01,Bird food 5 kg,225
+2023-03-01,Flower pots,281
+2023-03-01,Garden gloves,177
+2023-03-01,Grass seed 1 kg,378
+2023-03-01,Hose 20 m,72
+2023-03-01,Lamp oil 1 l,78
+2023-03-01,Paint brush set,270
+2023-03-01,Potting soil 40 l,704
+2023-03-01,Rat trap,6
+2023-03-01,Snow shovel,79
+2023-03-01,Wall hooks,62
+2023-03-01,Wood glue,79
+2023-04-01,Bird food 5 kg,211
+2023-04-01,Flower pots,654
+2023-04-01,Garden gloves,200
+2023-04-01,Grass seed 1 kg,673
+2023-04-01,Hose 20 m,134
+2023-04-01,Lamp oil 1 l,51
+2023-04-01,Paint brush set,226
+2023-04-01,Potting soil 40 l,1516
+2023-04-01,Rat trap,23
+2023-04-01,Snow shovel,55
+2023-04-01,Wall hooks,78
+2023-04-01,Wood glue,111
+2023-05-01,Bird food 5 kg,62
+2023-05-01,Flower pots,726
+2023-05-01,Garden gloves,251
+2023-05-01,Grass seed 1 kg,706
+2023-05-01,Hose 20 m,121
+2023-05-01,Lamp oil 1 l,24
+2023-05-01,Paint brush set,217
+2023-05-01,Potting soil 40 l,1545
+2023-05-01,Rat trap,19
+2023-05-01,Snow shovel,14
+2023-05-01,Wall hooks,60
+2023-05-01,Wood glue,111
+2023-06-01,Bird food 5 kg,44
+2023-06-01,Flower pots,586
+2023-06-01,Garden gloves,285
+2023-06-01,Grass seed 1 kg,483
+2023-06-01,Hose 20 m,153
+2023-06-01,Lamp oil 1 l,16
+2023-06-01,Paint brush set,193
+2023-06-01,Potting soil 40 l,1447
+2023-06-01,Rat trap,17
+2023-06-01,Snow shovel,13
+2023-06-01,Wall hooks,87
+2023-06-01,Wood glue,104
+2023-07-01,Bird food 5 kg,59
+2023-07-01,Flower pots,538
+2023-07-01,Garden gloves,190
+2023-07-01,Grass seed 1 kg,482
+2023-07-01,Hose 20 m,137
+2023-07-01,Lamp oil 1 l,11
+2023-07-01,Paint brush set,198
+2023-07-01,Potting soil 40 l,1186
+2023-07-01,Rat trap,8
+2023-07-01,Snow shovel,15
+2023-07-01,Wall hooks,87
+2023-07-01,Wood glue,57
+2023-08-01,Bird food 5 kg,95
+2023-08-01,Flower pots,417
+2023-08-01,Garden gloves,145
+2023-08-01,Grass seed 1 kg,288
+2023-08-01,Hose 20 m,70
+2023-08-01,Lamp oil 1 l,35
+2023-08-01,Paint brush set,155
+2023-08-01,Potting soil 40 l,779
+2023-08-01,Rat trap,2
+2023-08-01,Snow shovel,11
+2023-08-01,Wall hooks,81
+2023-08-01,Wood glue,55
+2023-09-01,Bird food 5 kg,167
+2023-09-01,Flower pots,359
+2023-09-01,Garden gloves,111
+2023-09-01,Grass seed 1 kg,209
+2023-09-01,Hose 20 m,60
+2023-09-01,Lamp oil 1 l,45
+2023-09-01,Paint brush set,251
+2023-09-01,Potting soil 40 l,516
+2023-09-01,Rat trap,8
+2023-09-01,Snow shovel,19
+2023-09-01,Wall hooks,63
+2023-09-01,Wood glue,61
+2023-10-01,Bird food 5 kg,365
+2023-10-01,Flower pots,198
+2023-10-01,Garden gloves,112
+2023-10-01,Grass seed 1 kg,190
+2023-10-01,Hose 20 m,37
+2023-10-01,Lamp oil 1 l,68
+2023-10-01,Paint brush set,204
+2023-10-01,Potting soil 40 l,507
+2023-10-01,Rat trap,6
+2023-10-01,Snow shovel,86
+2023-10-01,Wall hooks,73
+2023-10-01,Wood glue,44
+2023-11-01,Bird food 5 kg,563
+2023-11-01,Flower pots,160
+2023-11-01,Garden gloves,45
+2023-11-01,Grass seed 1 kg,108
+2023-11-01,Hose 20 m,19
+2023-11-01,Lamp oil 1 l,174
+2023-11-01,Paint brush set,268
+2023-11-01,Potting soil 40 l,223
+2023-11-01,Rat trap,1
+2023-11-01,Snow shovel,140
+2023-11-01,Wall hooks,44
+2023-11-01,Wood glue,84
+2023-12-01,Bird food 5 kg,636
+2023-12-01,Flower pots,134
+2023-12-01,Garden gloves,55
+2023-12-01,Grass seed 1 kg,81
+2023-12-01,Hose 20 m,18
+2023-12-01,Lamp oil 1 l,165
+2023-12-01,Paint brush set,234
+2023-12-01,Potting soil 40 l,172
+2023-12-01,Snow shovel,62
+2023-12-01,Wall hooks,57
+2023-12-01,Wood glue,45
+2024-01-01,Bird food 5 kg,599
+2024-01-01,Flower pots,123
+2024-01-01,Garden gloves,57
+2024-01-01,Grass seed 1 kg,103
+2024-01-01,Hose 20 m,17
+2024-01-01,Lamp oil 1 l,185
+2024-01-01,Paint brush set,188
+2024-01-01,Potting soil 40 l,299
+2024-01-01,Rat trap,1
+2024-01-01,Snow shovel,90
+2024-01-01,Wall hooks,68
+2024-01-01,Wood glue,89
+2024-02-01,Bird food 5 kg,566
+2024-02-01,Flower pots,158
+2024-02-01,Garden gloves,76
+2024-02-01,Grass seed 1 kg,134
+2024-02-01,Hose 20 m,28
+2024-02-01,Lamp oil 1 l,123
+2024-02-01,Paint brush set,276
+2024-02-01,Potting soil 40 l,295
+2024-02-01,Rat trap,3
+2024-02-01,Snow shovel,64
+2024-02-01,Wall hooks,92
+2024-02-01,Wood glue,52
+2024-03-01,Bird food 5 kg,393
+2024-03-01,Flower pots,351
+2024-03-01,Garden gloves,134
+2024-03-01,Grass seed 1 kg,324
+2024-03-01,Hose 20 m,61
+2024-03-01,Lamp oil 1 l,91
+2024-03-01,Paint brush set,290
+2024-03-01,Potting soil 40 l,633
+2024-03-01,Rat trap,2
+2024-03-01,Snow shovel,39
+2024-03-01,Solar lamp,72
+2024-03-01,Wall hooks,59
+2024-03-01,Wood glue,57
+2024-04-01,Bird food 5 kg,211
+2024-04-01,Flower pots,575
+2024-04-01,Garden gloves,240
+2024-04-01,Grass seed 1 kg,473
+2024-04-01,Hose 20 m,65
+2024-04-01,Lamp oil 1 l,57
+2024-04-01,Paint brush set,295
+2024-04-01,Potting soil 40 l,1401
+2024-04-01,Snow shovel,23
+2024-04-01,Solar lamp,94
+2024-04-01,Wall hooks,114
+2024-04-01,Wood glue,53
+2024-05-01,Bird food 5 kg,115
+2024-05-01,Flower pots,888
+2024-05-01,Garden gloves,296
+2024-05-01,Grass seed 1 kg,717
+2024-05-01,Hose 20 m,112
+2024-05-01,Lamp oil 1 l,34
+2024-05-01,Paint brush set,305
+2024-05-01,Potting soil 40 l,1646
+2024-05-01,Rat trap,2
+2024-05-01,Snow shovel,14
+2024-05-01,Solar lamp,141
+2024-05-01,Wall hooks,56
+2024-05-01,Wood glue,90
+2024-06-01,Bird food 5 kg,66
+2024-06-01,Flower pots,646
+2024-06-01,Garden gloves,257
+2024-06-01,Grass seed 1 kg,731
+2024-06-01,Hose 20 m,103
+2024-06-01,Lamp oil 1 l,12
+2024-06-01,Paint brush set,305
+2024-06-01,Potting soil 40 l,1652
+2024-06-01,Rat trap,1
+2024-06-01,Snow shovel,5
+2024-06-01,Solar lamp,171
+2024-06-01,Wall hooks,77
+2024-06-01,Wood glue,51
+2024-07-01,Bird food 5 kg,77
+2024-07-01,Flower pots,506
+2024-07-01,Garden gloves,148
+2024-07-01,Grass seed 1 kg,485
+2024-07-01,Hose 20 m,133
+2024-07-01,Lamp oil 1 l,16
+2024-07-01,Paint brush set,331
+2024-07-01,Potting soil 40 l,1122
+2024-07-01,Rat trap,4
+2024-07-01,Snow shovel,7
+2024-07-01,Solar lamp,133
+2024-07-01,Wall hooks,63
+2024-07-01,Wood glue,55
+2024-08-01,Bird food 5 kg,96
+2024-08-01,Flower pots,360
+2024-08-01,Garden gloves,119
+2024-08-01,Grass seed 1 kg,484
+2024-08-01,Hose 20 m,30
+2024-08-01,Lamp oil 1 l,27
+2024-08-01,Paint brush set,299
+2024-08-01,Potting soil 40 l,1012
+2024-08-01,Rat trap,3
+2024-08-01,Snow shovel,5
+2024-08-01,Solar lamp,80
+2024-08-01,Wall hooks,83
+2024-08-01,Wood glue,79
+2024-09-01,Bird food 5 kg,262
+2024-09-01,Flower pots,328
+2024-09-01,Garden gloves,136
+2024-09-01,Grass seed 1 kg,313
+2024-09-01,Hose 20 m,52
+2024-09-01,Lamp oil 1 l,49
+2024-09-01,Paint brush set,355
+2024-09-01,Potting soil 40 l,612
+2024-09-01,Rat trap,1
+2024-09-01,Snow shovel,75
+2024-09-01,Solar lamp,105
+2024-09-01,Wall hooks,80
+2024-09-01,Wood glue,61
+2024-10-01,Bird food 5 kg,467
+2024-10-01,Flower pots,239
+2024-10-01,Garden gloves,94
+2024-10-01,Grass seed 1 kg,204
+2024-10-01,Hose 20 m,38
+2024-10-01,Lamp oil 1 l,91
+2024-10-01,Paint brush set,244
+2024-10-01,Potting soil 40 l,609
+2024-10-01,Rat trap,4
+2024-10-01,Snow shovel,75
+2024-10-01,Solar lamp,81
+2024-10-01,Wall hooks,97
+2024-10-01,Wood glue,71
+2024-11-01,Bird food 5 kg,553
+2024-11-01,Flower pots,182
+2024-11-01,Garden gloves,51
+2024-11-01,Grass seed 1 kg,208
+2024-11-01,Hose 20 m,22
+2024-11-01,Lamp oil 1 l,133
+2024-11-01,Paint brush set,254
+2024-11-01,Potting soil 40 l,382
+2024-11-01,Rat trap,2
+2024-11-01,Snow shovel,52
+2024-11-01,Solar lamp,35
+2024-11-01,Wall hooks,90
+2024-11-01,Wood glue,52
+2024-12-01,Bird food 5 kg,637
+2024-12-01,Flower pots,91
+2024-12-01,Garden gloves,55
+2024-12-01,Grass seed 1 kg,121
+2024-12-01,Hose 20 m,16
+2024-12-01,Lamp oil 1 l,179
+2024-12-01,Paint brush set,306
+2024-12-01,Potting soil 40 l,242
+2024-12-01,Rat trap,4
+2024-12-01,Snow shovel,305
+2024-12-01,Solar lamp,32
+2024-12-01,Wall hooks,66
+2024-12-01,Wood glue,69
+2025-01-01,Bird food 5 kg,610
+2025-01-01,Flower pots,158
+2025-01-01,Garden gloves,45
+2025-01-01,Grass seed 1 kg,137
+2025-01-01,Hose 20 m,31
+2025-01-01,Lamp oil 1 l,153
+2025-01-01,Paint brush set,289
+2025-01-01,Potting soil 40 l,217
+2025-01-01,Rat trap,1
+2025-01-01,Snow shovel,356
+2025-01-01,Solar lamp,28
+2025-01-01,Wall hooks,109
+2025-01-01,Wood glue,63
+2025-02-01,Bird food 5 kg,499
+2025-02-01,Flower pots,137
+2025-02-01,Garden gloves,54
+2025-02-01,Grass seed 1 kg,174
+2025-02-01,Hose 20 m,16
+2025-02-01,Lamp oil 1 l,109
+2025-02-01,Paint brush set,356
+2025-02-01,Potting soil 40 l,339
+2025-02-01,Snow shovel,81
+2025-02-01,Solar lamp,50
+2025-02-01,Wall hooks,60
+2025-02-01,Wood glue,93
+2025-03-01,Bird food 5 kg,352
+2025-03-01,Flower pots,367
+2025-03-01,Garden gloves,171
+2025-03-01,Grass seed 1 kg,431
+2025-03-01,Hose 20 m,56
+2025-03-01,Lamp oil 1 l,47
+2025-03-01,Paint brush set,262
+2025-03-01,Potting soil 40 l,743
+2025-03-01,Snow shovel,24
+2025-03-01,Solar lamp,160
+2025-03-01,Wall hooks,97
+2025-03-01,Wood glue,83
+2025-04-01,Bird food 5 kg,233
+2025-04-01,Flower pots,551
+2025-04-01,Garden gloves,220
+2025-04-01,Grass seed 1 kg,716
+2025-04-01,Hose 20 m,74
+2025-04-01,Lamp oil 1 l,47
+2025-04-01,Paint brush set,358
+2025-04-01,Potting soil 40 l,1483
+2025-04-01,Rat trap,3
+2025-04-01,Snow shovel,41
+2025-04-01,Solar lamp,253
+2025-04-01,Wall hooks,65
+2025-04-01,Wood glue,36
+2025-05-01,Bird food 5 kg,112
+2025-05-01,Flower pots,745
+2025-05-01,Garden gloves,350
+2025-05-01,Grass seed 1 kg,760
+2025-05-01,Hose 20 m,105
+2025-05-01,Lamp oil 1 l,22
+2025-05-01,Paint brush set,273
+2025-05-01,Potting soil 40 l,1786
+2025-05-01,Rat trap,11
+2025-05-01,Snow shovel,19
+2025-05-01,Solar lamp,199
+2025-05-01,Wall hooks,54
+2025-05-01,Wood glue,39
+2025-06-01,Bird food 5 kg,64
+2025-06-01,Flower pots,686
+2025-06-01,Garden gloves,392
+2025-06-01,Grass seed 1 kg,751
+2025-06-01,Hose 20 m,97
+2025-06-01,Lamp oil 1 l,16
+2025-06-01,Paint brush set,286
+2025-06-01,Potting soil 40 l,1707
+2025-06-01,Rat trap,8
+2025-06-01,Snow shovel,7
+2025-06-01,Solar lamp,210
+2025-06-01,Wall hooks,70
+2025-06-01,Wood glue,48
+2025-07-01,Bird food 5 kg,77
+2025-07-01,Flower pots,573
+2025-07-01,Garden gloves,190
+2025-07-01,Grass seed 1 kg,518
+2025-07-01,Hose 20 m,74
+2025-07-01,Lamp oil 1 l,16
+2025-07-01,Paint brush set,325
+2025-07-01,Potting soil 40 l,1121
+2025-07-01,Rat trap,10
+2025-07-01,Snow shovel,61
+2025-07-01,Solar lamp,88
+2025-07-01,Wall hooks,86
+2025-07-01,Wood glue,39
+2025-08-01,Bird food 5 kg,127
+2025-08-01,Flower pots,443
+2025-08-01,Garden gloves,125
+2025-08-01,Grass seed 1 kg,289
+2025-08-01,Hose 20 m,55
+2025-08-01,Lamp oil 1 l,23
+2025-08-01,Paint brush set,344
+2025-08-01,Potting soil 40 l,907
+2025-08-01,Rat trap,2
+2025-08-01,Snow shovel,14
+2025-08-01,Solar lamp,93
+2025-08-01,Wall hooks,97
+2025-08-01,Wood glue,69
+2025-09-01,Bird food 5 kg,208
+2025-09-01,Flower pots,268
+2025-09-01,Garden gloves,108
+2025-09-01,Grass seed 1 kg,332
+2025-09-01,Hose 20 m,31
+2025-09-01,Lamp oil 1 l,36
+2025-09-01,Paint brush set,265
+2025-09-01,Potting soil 40 l,774
+2025-09-01,Rat trap,4
+2025-09-01,Snow shovel,58
+2025-09-01,Solar lamp,81
+2025-09-01,Wall hooks,55
+2025-09-01,Wood glue,45
+2025-10-01,Bird food 5 kg,475
+2025-10-01,Compost bin,1
+2025-10-01,Flower pots,225
+2025-10-01,Garden gloves,80
+2025-10-01,Grass seed 1 kg,245
+2025-10-01,Hose 20 m,37
+2025-10-01,Lamp oil 1 l,99
+2025-10-01,Paint brush set,347
+2025-10-01,Potting soil 40 l,549
+2025-10-01,Rat trap,3
+2025-10-01,Snow shovel,70
+2025-10-01,Solar lamp,88
+2025-10-01,Wall hooks,64
+2025-10-01,Wood glue,60
+2025-11-01,Bird food 5 kg,675
+2025-11-01,Compost bin,3
+2025-11-01,Flower pots,156
+2025-11-01,Garden gloves,71
+2025-11-01,Grass seed 1 kg,161
+2025-11-01,Hose 20 m,32
+2025-11-01,Lamp oil 1 l,130
+2025-11-01,Paint brush set,375
+2025-11-01,Potting soil 40 l,403
+2025-11-01,Rat trap,9
+2025-11-01,Snow shovel,165
+2025-11-01,Solar lamp,34
+2025-11-01,Wall hooks,64
+2025-11-01,Wood glue,65
+2025-12-01,Bird food 5 kg,868
+2025-12-01,Flower pots,84
+2025-12-01,Garden gloves,59
+2025-12-01,Grass seed 1 kg,137
+2025-12-01,Hose 20 m,23
+2025-12-01,Lamp oil 1 l,126
+2025-12-01,Paint brush set,343
+2025-12-01,Potting soil 40 l,241
+2025-12-01,Rat trap,26
+2025-12-01,Snow shovel,199
+2025-12-01,Solar lamp,48
+2025-12-01,Wall hooks,61
+2025-12-01,Wood glue,42

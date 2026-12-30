@@ -12,11 +12,14 @@ export const VERDICTS: Record<string, { short: string; long: string }> = {
   infeasible: { short: 'Impossible', long: 'No answer keeps every limit' },
   needs_input: { short: 'Needs more', long: 'It needs something from you first' },
   too_large: { short: 'Too large', long: 'Too large to finish here' },
+  exists: { short: 'Exists', long: 'There is a solver for that' },
+  proven: { short: 'Passed its tests', long: 'A new solver that passed its tests' },
+  unproven: { short: 'Failed tests', long: 'A draft that failed some of its tests' },
   failed: { short: 'Failed', long: 'It failed' },
   cancelled: { short: 'Cancelled', long: 'Cancelled' },
 };
 
-export const verdictTone = (status: string): Tone => (({ running: 'active', solved: 'done', unverified: 'waiting', infeasible: 'waiting', needs_input: 'waiting', cancelled: 'idle' }) as Record<string, Tone>)[status] ?? 'failed';
+export const verdictTone = (status: string): Tone => (({ running: 'active', solved: 'done', proven: 'done', exists: 'done', unproven: 'waiting', unverified: 'waiting', infeasible: 'waiting', needs_input: 'waiting', cancelled: 'idle' }) as Record<string, Tone>)[status] ?? 'failed';
 
 const SHARE = /(^|_)(level|coverage|value_matched|matched_value|share|gap|service|normally|served|pattern_error|chance_of_deadline|chance_of_budget|share_near)$/;
 

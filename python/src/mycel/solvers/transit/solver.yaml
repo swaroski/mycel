@@ -1,0 +1,50 @@
+name: public-transit
+version: 1.0.0
+mycel: ">=0.1.0"
+summary: Decides how often each bus line runs with the buses there are, so that passengers spend least time riding, waiting and changing, and shows how full the buses get.
+area: Transport and places
+entry: solver:PublicTransit
+problem_types: [transit_planning, frequency_setting, resource_allocation]
+keywords: [bus, transit, public transport, line, route, frequency, headway, timetable, passenger, waiting, fleet, stop, tram, network, city, commute, ridership]
+objective: Get passengers where they are going in the least time with a given number of buses
+datasets:
+  lines:
+    description: One row per stop of each line, in order, with the `minutes` from the stop before it, stops included. Buses run in both directions.
+    columns: [line, stop]
+    optional_columns: [minutes]
+  demand:
+    description: How many `passengers` per hour want to go from one stop to another. Take the busiest hour. Each direction is a row of its own.
+    columns: [from, to, passengers]
+constraints:
+  buses: The most buses that can be on the road at once, `<=`.
+  load: How full a bus may be on its busiest stretch, `<=`. 100% if left out.
+preferences:
+  short_waits: Time is what decides. A long wait on a line with few passengers is accepted when it saves others more.
+outputs:
+  lines:
+    description: Every line with its frequency, its buses and how full they are.
+    columns: [line, per_hour, every_minutes, round_trip, buses, riders, busiest_stretch, load]
+  trips:
+    description: How each pair of stops is best traveled.
+    columns: [from, to, passengers, line, change_at, then, waiting, minutes]
+compute: [highs]
+skills: [tables.read]
+strategies:
+  more buses where they are fullest: Starts every line at the lowest frequency and adds buses to the fullest one until none are left.
+  least time for all: Changes one or two lines at a time while it saves time, and uses an integer program to say how much better any plan could be.
+verification:
+  - The quickest way of every pair of stops searched again, with at most one change
+  - The buses each line needs, worked out from its running time
+  - The passengers on every stretch of every line counted against the room in the buses
+  - Every step up of one line, alone or with a step down of another, tried again
+metrics: [minutes_per_passenger, waiting_per_rider, not_carried, highest_load, buses, gap, proven_optimal]
+resources: { memory_mb: 2048, seconds: 120 }
+permissions: { network: false, write_files: false }
+agent_brief: Ask for which hour the demand holds and how it was counted, since people who gave up on the bus are not in it. Ask whether lines may be dropped before adding 0 to frequencies. Name the places where few people ride and the wait gets long, because the total hides them.
+limitations:
+  - The example is invented.
+  - Passengers stay with one line for each leg. Where several lines share a street, real waits are shorter and the lines share the load.
+  - At most one change, and only at a stop with the same name. Walking between stops is not modeled.
+  - Demand does not grow when the service gets better.
+  - One hour is planned, with the same frequency both ways and even gaps between buses.
+  - Up to 40 lines and 3,000 pairs of stops. With more than about 10 lines the plan is good but may not be proven best.

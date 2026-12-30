@@ -1,10 +1,11 @@
 name: workforce-scheduler
-version: 1.2.0
+version: 1.3.0
 mycel: ">=0.1.0"
 summary: Builds staff rosters that cover demand within working-time rules, compares cheap, fair and balanced options, and says exactly which shifts cannot be filled when none works.
+area: Operations
 entry: solver:WorkforceScheduler
 problem_types: [workforce_scheduling, nurse_rostering, shift_assignment]
-keywords: [roster, schedule, scheduling, shift, staff, workforce, nurse, employee, timetable, coverage]
+keywords: [sick, absence, replan, roster, schedule, scheduling, shift, staff, workforce, nurse, employee, timetable, coverage]
 objective: Cover every shift, then minimize labor cost, broken requests and unequal shares of nights and weekends
 datasets:
   staff:
@@ -26,6 +27,11 @@ datasets:
     description: Days or shifts people want or cannot work. `want` is on, off or unavailable; no shift means the whole day.
     columns: [name, date, want]
     optional_columns: [shift, weight]
+  current:
+    required: false
+    description: "The roster in force, one row per person and shift. The new one then changes as few people's days as the rules allow, and is the best of those."
+    columns: [name, date, shift]
+    optional_columns: [skill]
   nrp:
     required: false
     description: An instance file from schedulingbenchmarks.org, used instead of the four files above.
@@ -45,6 +51,10 @@ outputs:
   people:
     description: The hours of everyone, and how evenly work, nights and weekends are shared.
     columns: [name, hours, share_of_max, nights_and_weekends]
+answer:
+  description: "Who works which shift, with one row per person and shift. `skill` is needed where demand asks for one."
+  columns: [name, date, shift]
+  optional_columns: [skill]
 compute: [highs]
 optional_compute: [cpsat, scip, z3]
 skills: [tables.read]
@@ -58,7 +68,7 @@ verification:
   - Every rule recomputed from the input files by code that shares nothing with the optimizer
   - Coverage, cost and penalty totals recomputed and compared with what the solution claims
   - The best possible value confirmed by a second engine, when OR-Tools is installed
-metrics: [coverage, labor_cost, request_penalty, unpopular_spread, utilization, least_used, most_used, proven_optimal, gap]
+metrics: [coverage, labor_cost, request_penalty, unpopular_spread, changes, utilization, least_used, most_used, proven_optimal, gap]
 resources: { memory_mb: 2048, seconds: 180 }
 permissions: { network: false, write_files: false }
 agent_brief: Write staff, shifts and demand as CSV files with ISO dates, then solve. If the answer is infeasible, report which shifts are short and which rule to relax. Never drop a rule yourself.

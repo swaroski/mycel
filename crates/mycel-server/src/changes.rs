@@ -1163,11 +1163,15 @@ fn finish(change: &mut Change, confirmation: Confirmation) {
 }
 
 fn close_later(page: Arc<tokio::sync::Mutex<Option<String>>>, browser: Arc<crate::tool::Browser>, name: String, id: String) {
+    // Held weakly, so that a server that stops takes its browsers with it.
+    let browser = Arc::downgrade(&browser);
     tokio::spawn(async move {
         tokio::time::sleep(KEEP_OPEN).await;
         let mut open = page.lock().await;
         if open.as_deref() == Some(id.as_str()) {
-            browser.close(&name);
+            if let Some(browser) = browser.upgrade() {
+                browser.close(&name);
+            }
             *open = None;
         }
     });

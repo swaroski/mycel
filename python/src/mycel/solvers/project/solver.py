@@ -7,7 +7,9 @@ from typing import Any, Literal
 from pydantic import Field
 
 from mycel import compute
-from mycel.core import Candidate, Check, Finding, Infeasible, Problem, Solver, Strict
+from mycel.answer import ALONE, names, same
+from mycel.core import Candidate, Check, Finding, Infeasible, NeedsInput, Problem, Solver, Strict
+from mycel.skills import tables
 
 from . import model
 from .check import check_instance, check_plan
@@ -20,6 +22,10 @@ class Params(Strict):
     weekends: bool = Field(False, description="Whether people work on Saturdays and Sundays")
     overhead_per_day: float = Field(0, ge=0, description="What each day the project runs costs on top, such as site hire")
     simulations: int = Field(2000, ge=100, le=20_000, description="How many times to simulate the plan, when tasks have min_days and max_days")
+
+
+# No plan from elsewhere is read further ahead than this many working days.
+MOST_DAYS = 4000
 
 
 class Data:
@@ -92,6 +98,52 @@ class ProjectPlanner(Solver):
                 metrics["chance_of_budget"] = round(sum(c <= p.budget / 100 for c in costs) / len(costs), 3)
         score = (cents, end) if params.priority == "cheapest" else (end, cents)
         return Candidate(name=name, solution=solution, metrics=metrics, score=score[0] * 1e10 + score[1])
+
+    answer = ({"task": tables.text}, {"first_day": tables.whole, "last_day": tables.whole, "starts": tables.date, "ends": tables.date, "supplier": tables.text})
+
+    def outside(self, data: Data, rows: list[tables.Row]) -> tuple[Candidate, list[Check]]:
+        p, params = data.project, data.params
+        if p.benchmark:
+            raise NeedsInput(ALONE)
+        index, strange, plan, last = {same(t.name): i for i, t in enumerate(p.tasks)}, [], {}, {}
+        dates = {model.workday(params.start, d, params.weekends): d + 1 for d in range(MOST_DAYS)} if params.start and any(r.values.get("starts") or r.values.get("ends") for r in rows) else {}
+
+        def day(r: tables.Row, number: str, date: str) -> int | None:
+            return r.values.get(number) if r.values.get(number) is not None else dates.get(r.values.get(date))
+
+        for r in rows:
+            i, first = index.get(same(r["task"])), day(r, "first_day", "starts")
+            if i is None:
+                strange.append(f"{r['task']} is not a task")
+                continue
+            if first is None or not 1 <= first <= MOST_DAYS:
+                strange.append(f"{r['task']} needs a first_day from 1, or with a start date a working day under starts")
+                continue
+            ways = p.tasks[i].ways
+            named = [w for w, x in enumerate(ways) if same(x.supplier) == same(r.values.get("supplier"))]
+            if len(ways) == 1 and not (ways[0].supplier and r.values.get("supplier")):
+                named = [0]  # nothing to choose, so words such as "none" are fine
+            if not named:
+                strange.append(f"{r['task']} needs a supplier with an offer: {', '.join(dict.fromkeys(x.supplier for x in ways))}")
+                continue
+            until = day(r, "last_day", "ends")
+            # One supplier may have several offers; the length tells which is meant.
+            way = next((w for w in named if until is not None and max(ways[w].days, 1) == until - first + 1), named[0])
+            if i in plan:
+                strange.append(f"{r['task']} is planned twice")
+            plan[i] = (first - 1, way)
+            last[p.tasks[i].name] = until
+        strange += [f"{t.name} is missing" for i, t in enumerate(p.tasks) if i not in plan and not any(s.startswith(t.name + " ") for s in strange)]
+        if len(plan) < len(p.tasks):
+            return Candidate(name="the answer", solution={}), [names(strange)]
+        c = self._candidate(data, "the answer", model.Plan("feasible", *(list(v) for v in zip(*(plan[i] for i in range(len(p.tasks)))))))
+        for row in c.solution["tasks"]:
+            until = last[row["task"]]
+            if until is not None and until != row["last_day"]:
+                row |= {"last_day": until, "days": until - row["first_day"] + 1}
+                if params.start:
+                    row["ends"] = model.workday(params.start, until - 1, params.weekends).isoformat()
+        return c, [names(strange)]
 
     def baseline(self, data: Data) -> Candidate:
         ways = [min(range(len(t.ways)), key=lambda w: (t.ways[w].cents, t.ways[w].days)) for t in data.project.tasks]

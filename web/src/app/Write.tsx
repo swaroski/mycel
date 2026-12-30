@@ -3,9 +3,10 @@ import { Play, Plus, Trash2 } from 'lucide-react';
 import { useId, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Button, Empty } from '../components/ui';
-import { createSolve, listSolvers, removeSaved, saveSolver, sketchSolver, solverExample, solverSource, type WrittenSolver } from '../lib/api';
+import { createSolve, listSolvers, getSolve, removeSaved, saveSolver, solverExample, solverSource, type Discovery, type WrittenSolver } from '../lib/api';
 import { useRemote } from '../lib/hooks';
 import { useOrg } from './data';
+import { Discover } from './Discover';
 import { Page, Remote } from './Pages';
 import { title } from './solve';
 import { input } from './SolveFields';
@@ -15,8 +16,9 @@ export function SolverEditor() {
   const { org } = useOrg();
   const [params] = useSearchParams();
   const name = params.get('solver');
-  const [draft, setDraft] = useState<WrittenSolver | null>(null);
-  const found = useRemote(() => (org === 'demo' ? Promise.resolve(null) : Promise.all([listSolvers(), name ? solverSource(name) : template as WrittenSolver])), 0, org + name);
+  const made = params.get('made');
+  const draft = async (id: string) => (await getSolve(id) as unknown as { result: Discovery | null }).result?.written ?? template as WrittenSolver;
+  const found = useRemote(() => (org === 'demo' ? Promise.resolve(null) : Promise.all([listSolvers(), made ? draft(made) : name ? solverSource(name) : template as WrittenSolver])), 0, org + name + made);
   return (
     <Page wide>
       <h2 className="display mt-4 text-[clamp(1.9rem,4.5vw,2.9rem)] sm:mt-8">Write a <em>solver</em></h2>
@@ -26,42 +28,15 @@ export function SolverEditor() {
           <Remote r={found} label="Looking for solvers">
             {(all) => (all?.[0].installed ? (
               <>
-                {!name && <Describe onDraft={setDraft} />}
-                {draft && <p role="status" className="mt-4 border-[1.5px] border-ink bg-pop px-3 py-2 text-[13px] text-pop-ink">A model wrote this draft, and its code has not run. Read it before you save it, above all check.py, which decides whether an answer is right.</p>}
-                <div className="mt-6"><Editor key={(name ?? '') + JSON.stringify(draft?.files)} start={draft ?? all[1]} old={!!name} taken={all[0].solvers.map((s) => s.name)} /></div>
+                {!name && !made && <Discover />}
+                {made && <p className="border-[1.5px] border-ink bg-pop px-3 py-2 text-[13px] text-pop-ink">A model wrote this. Read it before you save it, above all check.py, which decides whether an answer is right.</p>}
+                <div className="mt-6"><Editor key={(name ?? '') + (made ?? '')} start={all[1]} old={!!name} taken={all[0].solvers.map((s) => s.name)} /></div>
               </>
             ) : <Empty title="This server has no solvers yet." action={<Button to="/app/solve">See how to add them</Button>} />)}
           </Remote>
         )}
       </div>
     </Page>
-  );
-}
-
-/** Has the model write a first draft from a description. */
-function Describe({ onDraft }: { onDraft: (solver: WrittenSolver) => void }) {
-  const [text, setText] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
-    setBusy(true);
-    setError('');
-    try {
-      onDraft(await sketchSolver(text, template as WrittenSolver));
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-    }
-    setBusy(false);
-  }
-  return (
-    <form onSubmit={submit} className="rounded-[10px] border-2 border-ink bg-lilac-wash p-4">
-      <label className="block"><span className="serif text-[19px]">Describe it, and start from a draft</span>
-        <textarea required value={text} onChange={(e) => setText(e.target.value)} maxLength={4000} rows={3} placeholder="Which question it answers, what is in the files, and which limits it has to keep" className={input + ' mt-2 block h-auto w-full py-2 text-[14px]'} />
-      </label>
-      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2"><Button type="submit" size="sm" disabled={busy}>{busy ? 'Writing a draft' : 'Write a draft'}</Button><span className="text-[12.5px] text-ink-2">Your server's language model writes it. It replaces what is in the form below.</span></div>
-      {error && <p role="alert" className="mt-3 text-[13px] text-ember">{error}</p>}
-    </form>
   );
 }
 

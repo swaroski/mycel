@@ -1,0 +1,14 @@
+solver: migration-planner
+objective: Move the 11 systems of an invented insurer from its data center to a new platform
+datasets:
+  systems: systems.csv
+  links: links.csv
+  teams: teams.csv
+  freezes: freezes.csv
+constraints:
+  - risk <= 12
+  - back_hours <= 16
+  - weeks <= 20
+parameters:
+  start: 2027-01-04
+  settle: 2

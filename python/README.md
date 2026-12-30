@@ -5,31 +5,64 @@ solution with an ordinary algorithm, then a separate piece of code reads your
 input files again and decides whether the solution holds. No language model is
 involved, so a run costs no tokens.
 
-Twenty-one are included:
+Fifty-four are included:
 
 | solver | what it does | method |
 |---|---|---|
 | `document-audit` | matches invoices to payments, contracts, receipts and the documents behind them, and quotes the file, line and value behind every finding | rule-based matching in exact decimal arithmetic |
+| `cloud-costs` | finds which services in a cloud bill began to cost more, since when, and in which resource | each day against the same weekdays before it |
+| `spending-review` | goes through contracts and projects for overruns, delays, split purchases, repeats and single bids, and words each as a question | rules in exact decimal arithmetic |
+| `energy-saver` | finds hours of unusual use in meter readings, forecasts the days ahead, compares tariffs and picks savings measures within a budget | least squares, and trying every combination |
+| `pricing-optimizer` | learns from past prices and sales how buyers react to the price of each item, then picks the prices within your limits that earn the most, and leaves an item alone when its history shows no clear effect | regression on past prices, and every price step within those seen |
+| `business-simulator` | simulates the cash of a business month by month from its income, costs, late payments and how unsure they are, gives the chance of running out, and finds the changes that lower it the most | 10,000 simulated runs of the months ahead for every set of changes |
 | `inventory-optimizer` | sets a reorder point and an order-up-to level per product for a target service level | forecasting, simulation and integer programming |
 | `workforce-scheduler` | builds rosters within working-time rules, or says which rule makes them impossible | integer programming (HiGHS, and OR-Tools CP-SAT if installed) |
-| `vehicle-router` | plans which vehicle visits which stop, within capacities, delivery windows and shifts | genetic search (PyVRP) |
-| `project-planner` | schedules tasks around shared crews, a deadline and a budget, chooses between quotes, and simulates delays and what they cost | constraint programming (OR-Tools CP-SAT) |
 | `timetable-planner` | builds a school's week for classes, teachers and rooms | constraint programming (OR-Tools CP-SAT) and simulated annealing |
-| `data-quality` | finds spoiled cells, gaps, duplicates and drift in a CSV file, and proposes repairs that can be undone | rules learned from the table |
-| `energy-saver` | finds hours of unusual use in meter readings, forecasts the days ahead, compares tariffs and picks savings measures within a budget | least squares, and trying every combination |
-| `site-planner` | chooses which sites to open so that people have the shortest way, within a budget or a number of sites | local search, a bound from Lagrangian relaxation, and integer programming (HiGHS) |
-| `incident-finder` | ranks the services of a software system by how much their measurements, logs and traces changed when an incident began, and names the slowest steps | robust statistics, and the list of who calls whom |
-| `experiment-analyst` | compares the groups of an experiment, corrects for the number of comparisons and pools the result with earlier studies | Welch intervals, permutation tests, Holm's correction and random-effects pooling |
-| `spending-review` | goes through contracts and projects for overruns, delays, split purchases, repeats and single bids, and words each as a question | rules in exact decimal arithmetic |
-| `cloud-costs` | finds which services in a cloud bill began to cost more, since when, and in which resource | each day against the same weekdays before it |
-| `code-repair` | finds a small edit that makes a Python project's failing tests pass, or tests a change you wrote | lines ranked by which tests use them, and a run of the tests for every edit |
-| `traffic-planner` | finds the roads that cost drivers the most time, and chooses which works to pay for | user equilibrium (conjugate Frank-Wolfe), solved again for every set of works tried, and a simulation of every vehicle if you ask for it |
+| `project-planner` | schedules tasks around shared crews, a deadline and a budget, chooses between quotes, and simulates delays and what they cost | constraint programming (OR-Tools CP-SAT) |
+| `demand-forecaster` | forecasts the sales of every item for the coming days, weeks or months with a range around each figure, using the method that did best on that item's past sales | seven forecasting methods, chosen per item by tests on its past |
+| `procurement-optimizer` | splits a shopping list over suppliers at the least total cost, with quantity discounts, least orders, capacity, lead times, order costs and limits on how much may depend on one supplier | mixed-integer optimization (HiGHS) |
+| `process-miner` | finds out from an event log how a process really runs, on which paths, where it loses time, which steps are done again and which cases break your rules | exact counts and times, rules, and an integer program for the map |
+| `failure-predictor` | learns from the failures and replacements of machines how long their parts last, says at which age replacing them costs least, and ranks the machines by their chance of failing soon | Weibull fits that count the machines still running, and renewal costs |
+| `vehicle-router` | plans which vehicle visits which stop, within capacities, delivery windows and shifts | genetic search (PyVRP) |
 | `distribution-planner` | decides which warehouses to run and what each ships to whom, and shows what happens when one fails | mixed-integer optimization (HiGHS), with prices that prove the shipping is the cheapest |
+| `site-planner` | chooses which sites to open so that people have the shortest way, within a budget or a number of sites | local search, a bound from Lagrangian relaxation, and integer programming (HiGHS) |
+| `traffic-planner` | finds the roads that cost drivers the most time, and chooses which works to pay for | user equilibrium (conjugate Frank-Wolfe), solved again for every set of works tried, and a simulation of every vehicle if you ask for it |
+| `public-transit` | decides how often each bus line runs with the buses there are, so that passengers spend least time riding, waiting and changing, and shows how full the buses get | frequencies changed one or two lines at a time, and an integer program for the bound |
+| `incident-finder` | ranks the services of a software system by how much their measurements, logs and traces changed when an incident began, and names the slowest steps | robust statistics, and the list of who calls whom |
+| `code-repair` | finds a small edit that makes a Python project's failing tests pass, or tests a change you wrote | lines ranked by which tests use them, and a run of the tests for every edit |
 | `architecture-review` | finds circular dependencies in a program and the fewest places to change to break them | mixed-integer optimization (HiGHS), with circles that prove the number |
+| `architecture-simulator` | predicts how fast an architecture of services answers under load, which service gives out first when traffic grows, and how few replicas keep the answer time within a limit | queueing formulas, an integer program or search, and a simulation of single requests |
+| `database-optimizer` | chooses which database indexes to create so that your queries read least, within a limit on their size and with the cost of keeping them up to date counted in | a cost model for the indexes and an integer program, tried out in SQLite |
+| `migration-planner` | plans in which waves to move systems to a new platform, so that old and new have to run side by side for the least time, and says how to go back after each wave | integer programming (HiGHS) and simulated annealing |
 | `agent-review` | finds where runs of AI agents went wrong, from their tool calls | rules, and Fisher's exact test |
-| `theorem-prover` | proves statements written in Lean 4, or checks a proof you wrote | Lean's automatic methods and induction, and its kernel for the check |
-| `literature-finder` | lists the effects that published abstracts report, each with its interval, sentence and DOI, and which of your topics no paper covers | text patterns, and a check that every number is in its sentence |
+| `agent-debugger` | compares a failed run of an AI agent with good runs of the same task, finds the step where it left their path, and ranks the likely causes with the evidence for each | least-cost matching of the failed run with each good one |
+| `llm-optimizer` | decides which language model to use for each kind of task, so that the bill is lowest while the measured quality is shown to stay above a floor | an exact integer program over models and pairs, with a statistical test of every quality floor |
+| `gpu-planner` | plans which GPU server runs which job and when, so that every deadline is met for the least rent | integer programming, a seeded search for larger cases, and a lower bound |
+| `data-quality` | finds spoiled cells, gaps, duplicates and drift in a CSV file, and proposes repairs that can be undone | rules learned from the table |
+| `experiment-analyst` | compares the groups of an experiment, corrects for the number of comparisons and pools the result with earlier studies | Welch intervals, permutation tests, Holm's correction and random-effects pooling |
 | `hypothesis-finder` | proposes relationships between the columns of a table, and tests each on rows it held back | rank correlation and differences between groups, permutation tests and Holm's correction |
+| `effect-finder` | says how much a programme, a change or a treatment moved an outcome when nobody drew lots, and how easily something hidden could explain it | weights that make the groups alike in everything recorded, or change against change |
+| `research-reproducer` | computes the numbers claimed in a paper again from its data, or tests whether they fit each other, and says which match, which do not and which cannot be checked | every claim computed again, known variants, and tests of which means and deviations are possible |
+| `literature-finder` | lists the effects that published abstracts report, each with its interval, sentence and DOI, and which of your topics no paper covers | text patterns, and a check that every number is in its sentence |
+| `theorem-prover` | proves statements written in Lean 4, or checks a proof you wrote | Lean's automatic methods and induction, and its kernel for the check |
+| `design-optimizer` | finds the best values for the parameters of a design from formulas for its goals and limits, or the front of best compromises when goals conflict | global search with polishing, or every combination where there are few |
+| `material-selector` | chooses a material from a table of properties, by limits it must keep and goals with weights, and says how far the weights can move before another material wins | limits, a weighted index, and the front of the best trade-offs |
+| `thermal-optimizer` | works out how hot each part of a device gets, steady or over time, and finds the cheapest changes that keep every part below its limit | a network of heat flows, steady or over time, and changes tried in order of cost |
+| `physics-simulator` | follows a system through time from a table of equations for how fast each quantity changes, and says how accurate the result is and whether what should be conserved is conserved | two numerical methods held against each other |
+| `digital-twin` | fits a model of a machine, a building or a process to its sensor readings, says what comes next, and notices when the real thing no longer behaves like the model | least squares through the rate equations, with ranges and a test for drift |
+| `experiment-designer` | plans which runs of an experiment to do and in which order, says how likely an effect that matters is to be found, and which effects the runs cannot tell apart | factorial and Plackett-Burman designs, D-optimal exchange and exact power |
+| `water-optimizer` | decides who gets how much water from which source in every period, so that short water brings the most value or leaves the least shortage | linear programming over sources, users and periods |
+| `waste-reduction` | says how much to order each week so that less is thrown away without running short, and which measures against waste are worth their cost | order levels tried on the weeks in the file, and every set of measures |
+| `renewable-planner` | finds how much solar, wind and battery a site should buy for the least cost over their lifetime, from its demand and the weather of every hour | linear programming over every hour of a year |
+| `carbon-optimizer` | chooses which measures to take in which year to reach an emissions target at the least cost, and shows what each tonne costs | mixed-integer optimization (HiGHS) |
+| `urban-heat-analyzer` | chooses cooling measures for each district within a budget, so that the people most at risk from heat gain most | integer programming (HiGHS) |
+| `flood-simulator` | follows a rainstorm through catchments, channels and basins, says where the water overflows, and finds the cheapest measures that prevent it | curve numbers, Muskingum-Cunge routing, and every set of measures |
+| `food-rescue` | decides which donated food goes to which charity, with which van and at what time, so that little spoils and the shares are fair | linear programming over possible rounds, made as they are needed, and local search |
+| `disaster-logistics` | sends scarce supplies from depots to the places in need over the roads that are still open, the most urgent first and with a least share for everybody | linear programming over roads and periods, in order of urgency |
+| `accessibility-auditor` | finds the accessibility faults that can be read from the HTML and CSS of a website, with the line of each, and names the criteria of WCAG 2.2 that a person still has to judge | rules on the HTML and CSS, after WCAG 2.2 |
+| `housing-planner` | matches households to homes by size, needs, area and rent so that the most need is met, and says for each household left out what stood in the way | matching by points that lets households move to another home that fits |
+| `education-planner` | plans what to study on which day before an exam, with each topic after the ones it builds on and reviewed at set gaps, so that the most value is covered in the time there is | an exchange of topics, and an integer program over the days |
+| `poverty-intervention` | chooses which programmes to run in which places within a budget so that the poorest gain most, and says how likely the choice is right given how uncertain the evidence is | an integer program, solved again for 40 draws of the uncertain effects |
 
 ## Try it
 
@@ -108,6 +141,25 @@ assumption, uncertain or unverified.
 "Solved" covers what the checks cover. For a roster that is every rule in your
 files. For stock levels it includes a test on 13 weeks the planner did not see,
 which tells you how the method did then, and next quarter can still differ.
+
+## Checking an answer from elsewhere
+
+`mycel check` holds an answer from another AI, a colleague or a spreadsheet to the rules a
+solver's own answer has to pass:
+
+```
+$ mycel check project-planner reply.md --config problem.yaml
+```
+
+The file can be a CSV, cells copied from a spreadsheet, or a whole chat reply with Markdown
+tables in it. `mycel inspect` shows the columns it needs. The solver also looks for an answer of
+its own, and says if that one is better. The command exits 0 only when the answer passes.
+
+`document-audit`, `project-planner`, `site-planner`, `timetable-planner`, `vehicle-router` and
+`workforce-scheduler` can do this. An invoice review is compared with the findings of
+`document-audit`, so it cannot show a mistake that `document-audit` misses too. The other five
+are judged by their checkers from your files. In a problem file or in Python, the text goes in
+`answer`.
 
 ## Checking a run again
 
@@ -205,6 +257,40 @@ $ mycel trial site-planner --set near=5           # or a folder with a changed v
 more than once. `trial` solves saved problems again with other settings and compares.
 None of them changes a solver or a saved run. `mycel solve auto` prefers solvers that did
 well before when two suit a problem about equally.
+
+## What if
+
+```
+$ mycel whatif site-planner --config problem.yaml --change "sites.cost * 1.1" --change "budget * 0.9"
+$ mycel whatif site-planner --config problem.yaml --change "sites.cost ~ 20%" --runs 40
+$ mycel whatif site-planner --config problem.yaml --facts      # lists what can be changed
+```
+
+A change multiplies a column or a limit (`*`), moves each value at random (`~`), sets it (`=`),
+or takes rows away (`staff without name = Hugo Berg`). For each one you see the best answer then,
+and whether the plan you have still keeps every limit.
+
+## Testing a solver, and letting solvers compete
+
+```
+$ mycel prove ./my-solver
+$ mycel challenge new clinics --judge site-planner --goal average_distance --config problem.yaml
+$ mycel challenge enter clinics --solver ./my-solver
+$ mycel challenge board clinics
+```
+
+`prove` solves the example twice, loosens and tightens its limits, changes its files, and spoils
+answers to see whether the checker notices. A challenge draws changed versions of a problem and
+keeps them in its folder. Every entry solves them, and the judge checks each answer and compares
+it with its own. The board shows how far behind each entry is, how many problems it passed, its
+seconds, and whether a second run gave the same answers.
+
+An entry runs with your permissions and could read the folder. Enter only solvers you trust.
+
+## Sharing a run
+
+`mycel notebook mycel-runs/<run> --out run.ipynb` writes a Jupyter notebook that holds the files
+of the run, solves it again and checks it.
 
 ## Joining solvers
 
@@ -313,5 +399,14 @@ results from the NIST Statistical Reference Datasets, and the contracts from the
 [City of Chicago data portal](https://data.cityofchicago.org). The vaccine trials
 are those of Colditz et al., JAMA 1994. The road networks are from
 [Transportation Networks for Research](https://github.com/bstabler/TransportationNetworks),
-which allows academic research only. All of them are downloaded when a benchmark runs. The other examples are
+which allows academic research only. The monthly series are those of the M3 competition from the
+[Monash archive](https://zenodo.org/records/4656298), the repairs are a
+[public log](https://zenodo.org/records/3928487) (CC BY 4.0), the flights are
+[nycflights13](https://pypi.org/project/nycflights13/) (CC0), the hourly use of homes and factories is from
+[Open Power System Data](https://data.open-power-system-data.org/household_data/), the weekly sales are from the
+[UCI repository](https://archive.ics.uci.edu/dataset/396), the job training trial is from
+[Rajeev Dehejia](https://users.nber.org/~rdehejia/nswdata2.html), the fans and valve seats are
+from [Rdatasets](https://github.com/vincentarelbundock/Rdatasets), the pages with verdicts from the
+[ACT Rules](https://github.com/act-rules/act-rules.github.io) of the W3C, and Mandl's bus network from
+[TransitNetworkDesign](https://github.com/RenatoArbex/TransitNetworkDesign), which asks for academic use only. All of them are downloaded when a benchmark runs. The other examples are
 invented.

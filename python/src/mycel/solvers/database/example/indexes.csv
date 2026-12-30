@@ -1,0 +1,3 @@
+index,table,columns
+ix_events_kind,events,kind
+ix_orders_total,orders,total

@@ -1,0 +1,13 @@
+from,to,per_call
+web gateway,accounts,0.4
+web gateway,search,0.5
+web gateway,seat map,0.35
+web gateway,booking,0.08
+search,prices,1
+search,database,2
+seat map,database,1
+seat map,prices,1
+booking,database,3
+booking,payment,0.9
+booking,mail,1
+accounts,database,1

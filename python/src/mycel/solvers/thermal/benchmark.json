@@ -1,0 +1,59 @@
+{
+  "solver": "thermal-optimizer",
+  "version": "1.0.0",
+  "mycel": "0.1.0",
+  "about": "cases with a formula in textbooks of heat transfer (Incropera and DeWitt, Fundamentals of Heat and Mass Transfer): a wall of three layers, long cooling rods of three metals, a body that cools as one, and a wall that cools from both sides, cut into 38 slices.",
+  "python": "3.10.12",
+  "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+  "quick": false,
+  "model_tokens": 0,
+  "summary": {
+    "cases": 6,
+    "largest_percent_off": 0.0159,
+    "slowest_seconds": 1.1
+  },
+  "cases": [
+    {
+      "case": "wall of three layers",
+      "found": 9.4637,
+      "formula": 9.4637,
+      "percent_off": 0.0,
+      "seconds": 0.6
+    },
+    {
+      "case": "copper rod",
+      "found": 8.3075,
+      "formula": 8.3088,
+      "percent_off": 0.0159,
+      "seconds": 0.7
+    },
+    {
+      "case": "aluminum rod",
+      "found": 5.5868,
+      "formula": 5.5877,
+      "percent_off": 0.0159,
+      "seconds": 0.9
+    },
+    {
+      "case": "steel rod",
+      "found": 1.5581,
+      "formula": 1.5583,
+      "percent_off": 0.0159,
+      "seconds": 0.9
+    },
+    {
+      "case": "body that cools",
+      "found": 35.6191,
+      "formula": 35.6191,
+      "percent_off": 0.0,
+      "seconds": 1.0
+    },
+    {
+      "case": "slab that cools",
+      "found": 53.3847,
+      "formula": 53.3859,
+      "percent_off": 0.0022,
+      "seconds": 1.1
+    }
+  ]
+}

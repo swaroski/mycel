@@ -1,0 +1,8 @@
+solver: database-optimizer
+objective: Find indexes for the database of an invented web shop
+datasets:
+  queries: queries.csv
+  columns: columns.csv
+  indexes: indexes.csv
+constraints:
+  - size <= 600

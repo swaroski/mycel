@@ -2,6 +2,7 @@ name: traffic-planner
 version: 1.0.1
 mycel: ">=0.1.0"
 summary: Works out where traffic goes on a road network, which roads hold it up, and which of the works you are considering save drivers the most time within a budget.
+area: Transport and places
 entry: solver:TrafficPlanner
 problem_types: [traffic_assignment, bottleneck_analysis, road_investment]
 keywords: [traffic, road, congestion, bottleneck, jam, queue, commute, street, bridge, junction, widening, capacity, city, transport, infrastructure, budget, trips]

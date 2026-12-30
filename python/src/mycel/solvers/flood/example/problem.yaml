@@ -1,0 +1,10 @@
+solver: flood-simulator
+objective: Keep the brooks of a small town inside their banks in a storm of 94 mm in six hours. The town, the storm and all figures are invented
+datasets:
+  rain: rain.csv
+  catchments: catchments.csv
+  channels: channels.csv
+  basins: basins.csv
+  measures: measures.csv
+constraints:
+  - budget <= 3000000

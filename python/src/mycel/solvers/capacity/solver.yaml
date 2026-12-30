@@ -1,0 +1,54 @@
+name: architecture-simulator
+version: 1.0.0
+mycel: ">=0.1.0"
+summary: Predicts how fast an architecture of services answers under load, which service gives out first when traffic grows, and how few replicas keep the answer time within a limit.
+area: Software and AI
+entry: solver:ArchitectureSimulator
+problem_types: [capacity_planning, performance_prediction, simulation]
+keywords: [architecture, service, services, microservices, latency, load, traffic, capacity, replica, replicas, scaling, bottleneck, queue, queueing, requests, per second, p95, throughput, simulate]
+objective: Find the first bottleneck and the fewest replicas that keep the latency within a limit
+datasets:
+  services:
+    description: One row per service. `ms` is the average time that one call works there, without waiting and without the services it calls. `replicas` is how many run today, and `workers` how many calls each works on at once, 1 if left out. `spread` is the standard deviation of `ms` as a share of it, 1 if left out. `cost` is what one replica costs, 1 if left out.
+    columns: [service, ms, replicas]
+    optional_columns: [workers, spread, cost]
+  calls:
+    description: One row per service that calls another, with how often it does so for each call it gets, on average.
+    columns: [from, to, per_call]
+  traffic:
+    description: The services that requests from outside arrive at, with the requests per second in the busiest hour.
+    columns: [service, per_second]
+constraints:
+  latency: The most milliseconds that a request may take on average, `<=`, for every service in `traffic`.
+  p95: The most milliseconds for 95 of 100 requests, `<=`.
+  busy: The largest share of time that a service may be busy, `<=`, below 1.
+outputs:
+  services:
+    description: Every service with its load, its wait and its replicas.
+    columns: [service, per_second, replicas_today, busy_today, replicas, busy, wait_ms]
+  entries:
+    description: How long requests take, on average and for 95 of 100.
+    columns: [service, per_second, average_today, p95_today, average, p95]
+compute: [scipy]
+skills: [tables.read, constraints.at_most, graphs.circles, optimization.linear_model]
+strategies:
+  at most 60% busy: Gives every service enough replicas to be busy no more than 60% of the time.
+  fewest replicas: The cheapest replicas within the limits. With a limit on the average it is an integer program, and with one on the 95% point it adds the most useful replica first and then exchanges and removes.
+  fewest replicas with a margin: The same for a somewhat lower limit, when the simulated requests take longer than the formulas say.
+  as it runs today: The prediction for the replicas in the file, when no limit is given.
+verification:
+  - Load, wait and latency worked out again with the sums of the queueing formulas written out
+  - Every replica taken out in turn, to see that a limit then breaks
+  - A simulation of single requests that queue at every service, compared with the averages and the limits
+metrics: [average, p95, replicas, cost, first_bottleneck, can_grow, proven_optimal]
+resources: { memory_mb: 1024, seconds: 120, processors: 1 }
+permissions: { network: false, write_files: false }
+agent_brief: Take `ms` from traces, as the time a service works itself. Leave out the time it waits in a queue or for the services it calls, or the wait counts twice. Take the traffic of the busiest minutes, since an average over the day hides them. If a service holds a thread while it waits for others, add the time of those calls to its `ms` in a second run to see the worst case.
+limitations:
+  - The example is invented.
+  - Requests arrive at random and independently of each other. Bursts, retries, timeouts and caches make it worse or better.
+  - A service does not hold a worker while it waits for the services it calls. Where it does, it gives out earlier than predicted here.
+  - Calls are made one after the other. If some run at the same time, the latency is lower.
+  - One queue feeds all replicas of a service. A load balancer that spreads blindly makes requests wait longer.
+  - Averages are exact for a spread of 1 and approximate for others. The 95% point is always approximate, and the simulation says how far off.
+  - Up to 60 services and 1,000 workers in a service.

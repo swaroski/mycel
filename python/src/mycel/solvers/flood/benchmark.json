@@ -1,0 +1,62 @@
+{
+  "solver": "flood-simulator",
+  "version": "1.0.0",
+  "mycel": "0.1.0",
+  "about": "published worked examples of each step (runoff table 2-1 of TR-55, a unit hydrograph peak of NEH 630 chapter 16, Muskingum routing from a course of the University of Iowa and from Chow, Maidment and Mays, 1988), and 40 invented networks in which all water has to be found again. No measured flood is among them.",
+  "python": "3.10.12",
+  "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+  "quick": false,
+  "model_tokens": 0,
+  "summary": {
+    "published_values": 36,
+    "furthest_off": 0.00604,
+    "networks_that_pass_every_check": "40 of 40",
+    "worst_water_lost": 5e-06
+  },
+  "cases": [
+    {
+      "case": "runoff",
+      "values": 5,
+      "furthest_off": 0.00604
+    },
+    {
+      "case": "unit hydrograph",
+      "values": 1,
+      "furthest_off": 0.00217
+    },
+    {
+      "case": "routing, Iowa",
+      "values": 10,
+      "furthest_off": 0.00022
+    },
+    {
+      "case": "routing, Chow",
+      "values": 20,
+      "furthest_off": 0.0031
+    },
+    {
+      "case": "networks 1",
+      "values": 10,
+      "networks_that_pass_every_check": 10,
+      "worst_water_lost": 5e-06
+    },
+    {
+      "case": "networks 2",
+      "values": 10,
+      "networks_that_pass_every_check": 10,
+      "worst_water_lost": 1e-06
+    },
+    {
+      "case": "networks 3",
+      "values": 10,
+      "networks_that_pass_every_check": 10,
+      "worst_water_lost": 0.0
+    },
+    {
+      "case": "networks 4",
+      "values": 10,
+      "networks_that_pass_every_check": 10,
+      "worst_water_lost": 1e-06
+    }
+  ]
+}

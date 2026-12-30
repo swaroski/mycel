@@ -1,0 +1,13 @@
+item,cost,keeps_weeks,pack,loss_percent
+Bread,1.9,1,10,
+Milk,1.1,2,12,
+Salad,3.4,1,1,8
+Tomatoes,2.8,1,6,
+Chicken,7.9,1,5,5
+Fish,14.5,1,2,7
+Rice,1.6,12,10,
+Yogurt,0.7,3,20,
+Potatoes,0.9,3,25,12
+Berries,8.2,1,2,
+Cheese,9.6,4,1,
+Cooked soup,1.4,1,1,

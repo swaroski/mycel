@@ -7,7 +7,9 @@ from typing import Any, Literal
 from pydantic import Field
 
 from mycel import compute
-from mycel.core import Candidate, Check, Finding, Infeasible, Problem, Solver, Strict
+from mycel.answer import ALONE, names, same
+from mycel.core import Candidate, Check, Finding, Infeasible, NeedsInput, Problem, Solver, Strict
+from mycel.skills import tables
 
 from . import model
 from .check import check_benchmark, check_roster
@@ -53,6 +55,7 @@ def totals(roster: Roster, chosen: dict[tuple[str, int], str]) -> dict[str, Any]
         "labor_cost": sum(roster.cents(people[n], k) for (n, _), k in chosen.items()) / 100,
         "request_penalty": broken,
         "unpopular_spread": max(counts) - min(counts),
+        **({} if roster.current is None else {"changes": roster.changes(chosen)}),
     }
 
 
@@ -90,10 +93,35 @@ class WorkforceScheduler(Solver):
             w = data.weights.get(data.params.priority) or data.weights["balanced"]
             empty = sums["needed"] - sums["filled"]
             score = w.cost * sums["labor_cost"] * 100 + w.requests * sums["request_penalty"] + w.spread * sums["unpopular_spread"] + 1e9 * empty
-            metrics = {"coverage": round(sums["filled"] / max(1, sums["needed"]), 4), **{k: sums[k] for k in ("labor_cost", "request_penalty", "unpopular_spread")}}
+            metrics = {"coverage": round(sums["filled"] / max(1, sums["needed"]), 4), **{k: sums[k] for k in ("labor_cost", "request_penalty", "unpopular_spread", "changes") if k in sums}}
             solution["people"], used = shares(roster, chosen)
             metrics |= used
         return Candidate(name=name, solution={"assignments": rows, "totals": sums, **solution}, metrics={**metrics, **extra}, score=score, time_limited=not extra.get("proven_optimal", True))
+
+    answer = ({"name": tables.text, "date": tables.date, "shift": tables.text}, {"skill": tables.text})
+
+    def outside(self, data: Data, rows: list[tables.Row]) -> tuple[Candidate, list[Check]]:
+        r = data.roster
+        if r.benchmark:
+            raise NeedsInput(ALONE)
+        people, chosen, kept, strange = {same(p.name): p.name for p in r.people}, {}, [], []
+        kinds = {(same(k.shift), k.skill): key for key, k in r.kinds.items()}
+        for row in rows:
+            name, day, skill = people.get(same(row["name"])), (row["date"] - r.start).days, same(row.values.get("skill"))
+            key = kinds.get((same(row["shift"]), skill))
+            if name is None:
+                strange.append(f"{row['name']} is not in staff")
+            elif not 0 <= day < r.days:
+                strange.append(f"{row['date']} is outside the period")
+            elif key is None:
+                asked = sorted({k.skill for k in r.kinds.values() if same(k.shift) == same(row["shift"])})
+                strange.append(f"{name} on {row['date']}: " + (f"say which skill the {row['shift']} place is for ({', '.join(s or 'none' for s in asked)})" if asked else f"there is no shift called {row['shift']}"))
+            else:
+                chosen[name, day] = key
+                kept.append({"name": name, "date": row["date"].isoformat(), "shift": r.kinds[key].shift, "skill": r.kinds[key].skill})
+        c = self._candidate(data, "the answer", chosen)
+        c.solution["assignments"] = kept  # with a second shift on one day, which `chosen` cannot hold
+        return c, [names(list(dict.fromkeys(strange)))]
 
     def baseline(self, data: Data) -> Candidate:
         """Fills places in date order with whoever is free and has worked least."""
@@ -123,9 +151,14 @@ class WorkforceScheduler(Solver):
         if attempt:
             return []
         plans = {"search": Weights(0, 1, 0)} if data.roster.benchmark else data.weights
-        out = []
+        out, fewest = [], None
+        if data.roster.current is not None:
+            seconds /= 2
+            found, chosen, _ = model.solve(data.roster, Weights(0, 0, 0), data.params.engine, seconds, data.seed, count_changes=True)
+            if found.objective is not None:
+                fewest = data.roster.changes(chosen)
         for name, weights in plans.items():
-            found, chosen, _ = model.solve(data.roster, weights, data.params.engine, seconds / len(plans), data.seed)
+            found, chosen, _ = model.solve(data.roster, weights, data.params.engine, seconds / len(plans), data.seed, most_changes=fewest)
             if found.status == "infeasible":
                 self._explain(data, seconds)
             if found.objective is not None:
@@ -182,6 +215,9 @@ class WorkforceScheduler(Solver):
             return f"A roster with a penalty of {m['penalty']}. {proof}", findings
         summary = f"The {best.name} roster fills {best.solution['totals']['filled']} of {best.solution['totals']['needed']} places at a labor cost of {m['labor_cost']:,.2f}, with {m['request_penalty']} in broken requests and a gap of {m['unpopular_spread']} between the most and fewest nights and weekends anyone works. {proof}"
         findings.append(Finding(status="verified", text=f"Coverage is {m['coverage']:.1%}; filling shifts in date order reaches {b['coverage']:.1%}."))
+        if "changes" in m:
+            summary = f"This roster differs from the one in force on {m['changes']} of its working days. " + summary
+            findings.append(Finding(status="verified", text=f"Counted per person and day, {m['changes']} change. Building it anew by hand changes {b['changes']}."))
         if "utilization" in m:
             findings.append(Finding(status="verified", text=f"The roster uses {m['utilization']:.0%} of the hours people may work. The least used person has {m['least_used']:.0%} of theirs and the most used {m['most_used']:.0%}."))
         findings.append(Finding(status="assumption", text="Nobody is assumed to have worked just before the first date, because the inputs do not say."))

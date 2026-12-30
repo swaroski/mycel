@@ -125,6 +125,15 @@ def check_roster(problem: Problem, solution: dict[str, Any]) -> list[Check]:
     claimed = solution["totals"]
     same = claimed["filled"] == filled and claimed["needed"] == total and abs(claimed["labor_cost"] - float(cost)) < 0.01 * max(1, len(solution["assignments"]))
     checks.append(Check(name="totals", kind="independent", passed=same, detail=f"recomputed {filled}/{total} places and a cost of {float(cost):.2f}; the solution says {claimed['filled']}/{claimed['needed']} and {claimed['labor_cost']:.2f}"))
+    if "current" in files:
+        def cell(row: dict[str, Any]) -> tuple[str, str]:
+            return row["shift"], (row.get("skill") or "").lower()
+
+        dates = {(day0 + dt.timedelta(d)).isoformat() for d in range(days)}
+        before = {(r["name"], r["date"][:10]): cell(r) for r in _csv(files["current"]) if r["name"] in staff and r["date"][:10] in dates}
+        after = {(a["name"], a["date"]): cell(a) for a in solution["assignments"]}
+        moved = sum(before.get(k) != after.get(k) for k in {*before, *after})
+        checks.append(Check(name="changes", kind="independent", passed=claimed.get("changes") == moved, detail=f"counted {moved} changes from the roster in force; the solution says {claimed.get('changes')}"))
     said = {p["name"]: p for p in solution["people"]}
     wrong = [n for n, h in worked.items() if n not in said or abs(said[n]["hours"] - float(h)) > 0.006]
     for name, person in staff.items():

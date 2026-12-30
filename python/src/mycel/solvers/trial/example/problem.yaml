@@ -1,0 +1,12 @@
+solver: experiment-designer
+objective: Plan the test runs that show what makes a molded part strong (an invented example)
+datasets:
+  factors: factors.csv
+constraints:
+  - runs <= 30
+  - power >= 0.8
+parameters:
+  matters: 6
+  spread: 4
+  interactions: [temperature * time]
+  blocks: 2

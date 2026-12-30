@@ -1,0 +1,61 @@
+name: process-miner
+version: 1.0.0
+mycel: ">=0.1.0"
+summary: Finds out from an event log how a process really runs, on which paths, where it loses time, which steps are done again and which cases break your rules.
+area: Operations
+entry: solver:ProcessMiner
+problem_types: [process_mining, process_discovery, conformance_checking, bottleneck_analysis]
+keywords: [process, event, log, case, step, path, variant, bottleneck, rework, loop, waiting, throughput, conformance, compliance, handover, lose, lost]
+objective: Find how the process really runs, where it loses time and which cases break the rules
+datasets:
+  events:
+    description: The event log, one row for each thing that happened in a case, such as an order or a claim. `time` is a date and time. `resource` is who did it.
+    columns: [case, activity, time]
+    optional_columns: [resource]
+  rules:
+    required: false
+    description: What every case should keep to. `rule` is required, never or once for one activity, or before, followed_by or other_person for `activity` and `other`. followed_by may have a deadline in `hours`.
+    columns: [rule, activity]
+    optional_columns: [other, hours]
+constraints:
+  connections: How many connections between two activities the map may show, `<=`. 20 if you do not say.
+outputs:
+  connections:
+    description: Every step from one activity to the next, the one with the most time in all first. `above_usual_hours` is the time beyond the median. `on_map` says if the map shows it.
+    columns: [from, to, times, cases, median_hours, hours, share, above_usual_hours, on_map]
+  paths:
+    description: The 20 most common ways through the process.
+    columns: [path, cases, share, median_hours, on_map]
+  steps:
+    description: How often each activity happens, begins or ends a case, and is repeated. `loop_hours` is the time from its first to its last time in a case, over all cases. These overlap between activities.
+    columns: [activity, times, cases, first, last, repeated_in, loop_hours, case_hours_repeated, case_hours_once]
+  rules:
+    description: In how many cases each rule is broken.
+    columns: [rule, concerns, broken_in]
+  breaches:
+    description: The cases that break a rule, up to 200 for each rule.
+    columns: [rule, case, what]
+  people:
+    description: The hours before the steps of each resource, and what the same steps take on average over everyone.
+    columns: [resource, steps, hours, expected_hours]
+compute: [highs]
+optional_compute: [scip]
+skills: [tables.read, constraints.at_most]
+strategies:
+  most used connections: Draws the connections that occur in the most cases, as most tools do when you turn down the detail.
+  map that follows the most cases: Picks the connections, at most as many as you allow, so that the most cases run along them from their first step to their last.
+verification:
+  - Every case put in order again from the log, and every time and count worked out in another way
+  - Each rule held against each case again, and the cases named compared
+  - A map drawn from the older half of the cases tried on the newer half
+  - A second engine looks for a map that follows more cases, for logs with up to 400 different paths
+metrics: [followed, connections, cases, open_cases, paths, median_hours, reworked, breaking_rules, proven_optimal]
+resources: { memory_mb: 2048, seconds: 120 }
+permissions: { network: false, write_files: false }
+agent_brief: Export whole cases, and one row for each thing that happened. Ask which steps finish a case and give them in `ends`, or cases still open count as finished. Say where time passes, and leave the reason open, since the log does not hold it.
+limitations:
+  - An event has one time. The time between two steps holds both the waiting and the work, nights and weekends included.
+  - The map shows one step after another. Work that runs side by side in a case appears as connections back and forth.
+  - Cases with repeated steps may take longer for other reasons too. The figures do not prove a cause.
+  - Among equal times, the order of the file counts. Steps without a resource are left out of the rule other_person.
+  - Up to 300,000 events and 300 different activities. The example is invented.

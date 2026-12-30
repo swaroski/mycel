@@ -5,7 +5,9 @@ from typing import Any
 from pydantic import Field
 
 from mycel import compute
-from mycel.core import Candidate, Check, Finding, Infeasible, Problem, Solver, Strict
+from mycel.answer import ALONE, names, same
+from mycel.core import Candidate, Check, Finding, Infeasible, NeedsInput, Problem, Solver, Strict
+from mycel.skills import tables
 
 from . import model
 from .check import check_instance, check_school
@@ -56,6 +58,33 @@ class TimetablePlanner(Solver):
         shown = counted if s.benchmark else {k: counted[k] for k in (*WORDS, "penalty")}
         # A plan with lessons left out is worse than any that has them all.
         return Candidate(name=name, solution={"lessons": rows, "totals": shown}, metrics={**shown, "lessons": len(rows), "lessons_left_out": out}, score=counted["penalty"] + 1e6 * out)
+
+    answer = ({"day": tables.text, "period": tables.whole, "class": tables.text, "subject": tables.text, "room": tables.text}, {"teacher": tables.text})
+
+    def outside(self, data: Data, rows: list[tables.Row]) -> tuple[Candidate, list[Check]]:
+        s = data.school
+        if s.benchmark:
+            raise NeedsInput(ALONE)
+        key = lambda classes, subject: (frozenset(same(c) for c in classes), same(subject))  # noqa: E731
+        courses, rooms = {key(c.classes, c.name): i for i, c in enumerate(s.courses)}, {same(r.name): k for k, r in enumerate(s.rooms)}
+        at, strange = [[] for _ in s.courses], []
+        for r in rows:
+            said = same(r["day"])
+            day = next((i for i, d in enumerate(s.days) if same(d) == said), None)
+            if day is None and len(said) > 2:  # Mon for Monday, or the other way round
+                day = next((i for i, d in enumerate(s.days) if same(d).startswith(said) or said.startswith(same(d))), None)
+            i, k = courses.get(key(model._classes(r["class"]), r["subject"])), rooms.get(same(r["room"]))
+            if i is None:
+                strange.append(f"lessons has no {r['subject']} for {r['class']}")
+            elif k is None:
+                strange.append(f"there is no room called {r['room']}")
+            elif day is None or not 1 <= r["period"] <= s.periods:
+                strange.append(f"the week has no period {r['period']} on {r['day']}")
+            elif r.values.get("teacher") and same(r["teacher"]) != same(s.courses[i].teacher):
+                strange.append(f"{r['subject']} of {r['class']} is taught by {s.courses[i].teacher}, and the answer says {r['teacher']}")
+            else:
+                at[i].append((day * s.periods + r["period"] - 1, k))
+        return self._candidate(data, "the answer", at), [names(list(dict.fromkeys(strange)))]
 
     def baseline(self, data: Data) -> Candidate:
         return self._candidate(data, "busiest first, in the first period that fits", model.by_hand(data.school))

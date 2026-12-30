@@ -1,0 +1,121 @@
+{
+  "solver": "research-reproducer",
+  "version": "1.0.0",
+  "mycel": "0.1.0",
+  "about": "numbers whose verdict is known: the table of Student's paper of 1908 with its data, certified values of the Statistical Reference Datasets of NIST (to ten digits, and again with one digit changed), the examples of the R package scrutiny for impossible means and standard deviations, and printed critical values.",
+  "python": "3.10.12",
+  "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+  "quick": false,
+  "model_tokens": 0,
+  "summary": {
+    "claims": 60,
+    "right_verdicts": 59,
+    "slowest_seconds": 1.5
+  },
+  "cases": [
+    {
+      "case": "Student 1908",
+      "status": "solved",
+      "claims": 6,
+      "right": 6,
+      "differ": 0,
+      "seconds": 1.5
+    },
+    {
+      "case": "impossible means",
+      "status": "solved",
+      "claims": 15,
+      "right": 15,
+      "differ": 8,
+      "seconds": 0.9
+    },
+    {
+      "case": "impossible spreads",
+      "status": "solved",
+      "claims": 7,
+      "right": 7,
+      "differ": 1,
+      "seconds": 0.7
+    },
+    {
+      "case": "critical values",
+      "status": "solved",
+      "claims": 4,
+      "right": 4,
+      "differ": 0,
+      "seconds": 0.7
+    },
+    {
+      "case": "Lew",
+      "status": "solved",
+      "claims": 4,
+      "right": 4,
+      "differ": 2,
+      "seconds": 1.0
+    },
+    {
+      "case": "Lottery",
+      "status": "solved",
+      "claims": 4,
+      "right": 4,
+      "differ": 2,
+      "seconds": 0.6
+    },
+    {
+      "case": "Mavro",
+      "status": "solved",
+      "claims": 4,
+      "right": 4,
+      "differ": 2,
+      "seconds": 0.6
+    },
+    {
+      "case": "Michelso",
+      "status": "solved",
+      "claims": 4,
+      "right": 4,
+      "differ": 2,
+      "seconds": 0.5
+    },
+    {
+      "case": "NumAcc4",
+      "status": "solved",
+      "claims": 4,
+      "right": 3,
+      "differ": 2,
+      "seconds": 0.6
+    },
+    {
+      "case": "SiRstv",
+      "status": "solved",
+      "claims": 2,
+      "right": 2,
+      "differ": 1,
+      "seconds": 0.6
+    },
+    {
+      "case": "AtmWtAg",
+      "status": "solved",
+      "claims": 2,
+      "right": 2,
+      "differ": 1,
+      "seconds": 0.5
+    },
+    {
+      "case": "SmLs01",
+      "status": "solved",
+      "claims": 2,
+      "right": 2,
+      "differ": 1,
+      "seconds": 0.6
+    },
+    {
+      "case": "Norris",
+      "status": "solved",
+      "claims": 2,
+      "right": 2,
+      "differ": 1,
+      "seconds": 0.6
+    }
+  ]
+}

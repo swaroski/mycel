@@ -1,0 +1,11 @@
+solver: renewable-planner
+objective: Choose solar panels, a wind turbine and a battery for a workshop. Four spring weeks and all prices are invented
+datasets:
+  hours: hours.csv
+  equipment: equipment.csv
+constraints:
+  - budget <= 150000
+  - renewable_share >= 60%
+parameters:
+  feed_in: 0.06
+  interest_percent: 4

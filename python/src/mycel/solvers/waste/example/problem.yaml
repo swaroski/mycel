@@ -1,0 +1,9 @@
+solver: waste-reduction
+objective: Order less food for a canteen without running short, and pick the measures against waste that pay. The canteen and all figures are invented
+datasets:
+  weeks: weeks.csv
+  items: items.csv
+  measures: measures.csv
+constraints:
+  - short_weeks <= 10%
+  - budget <= 60

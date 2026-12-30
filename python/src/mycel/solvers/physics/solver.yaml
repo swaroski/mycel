@@ -1,0 +1,54 @@
+name: physics-simulator
+version: 1.0.0
+mycel: ">=0.1.0"
+summary: Follows a system through time from a table of equations for how fast each quantity changes, and says how accurate the result is and whether what should be conserved is conserved.
+area: Science and engineering
+entry: solver:PhysicsSimulator
+problem_types: [simulation, differential_equations, dynamics]
+keywords: [physical, simulate, simulation, differential equation, ode, physics, motion, orbit, pendulum, reaction, kinetics, oscillation, growth, decay, population, tank, level, circuit, over time, trajectory, energy, conservation]
+objective: Find how a system develops over time, as accurately as needed
+datasets:
+  states:
+    description: "One row per quantity that changes by itself, with its value at the `start` and its `rate` of change as a formula, such as `-k * x`. A formula may use every state, constant and quantity by name, and `t` for the time. It takes + - * / ^, comparisons, `pi`, `sqrt`, `exp`, `log`, `sin`, `cos`, `tan`, `abs`, `min`, `max` and `when(condition, a, b)`."
+    columns: [state, start, rate]
+    optional_columns: [unit]
+  constants:
+    required: false
+    description: Numbers that the formulas use by name.
+    columns: [constant, value]
+    optional_columns: [unit]
+  quantities:
+    required: false
+    description: "What follows from the states, one formula per row, which may use the rows above it. `rule` is same for what must not change, such as total mass or energy without friction, falls for what may only fall, and rises for what may only rise. With `least` or `most` the answer says when that value is passed."
+    columns: [quantity, formula]
+    optional_columns: [rule, least, most, unit]
+constraints: {}
+outputs:
+  curve:
+    description: The time `t`, and every state and quantity at 101 moments in a column of its name.
+    columns: [t]
+  ranges:
+    description: The start, the end, the lowest and the highest value of everything, with the time.
+    columns: [name, start, end, lowest, lowest_at, highest, highest_at]
+  passed:
+    description: When a value in `least` or `most` is passed for the first time. Empty when it never is.
+    columns: [quantity, side, value, passed_at]
+compute: [scipy]
+skills: [tables.read, formulas.read, formulas.allowed]
+strategies:
+  a thousand small steps: Euler's method, which goes on at the present rate for a thousandth of the time, as in a spreadsheet.
+  two methods compared: A method of high order that chooses its steps, or an implicit one when the system is stiff, with a different second method to measure the error.
+verification:
+  - The whole run repeated by a third method with its own reader of the formulas
+  - Every rule for what must stay the same, fall or rise tested on that run
+  - Every lowest and highest value and every moment at which a value is passed looked up again
+metrics: [largest_error, trusted_until, rules_kept]
+resources: { memory_mb: 1024, seconds: 120, processors: 1 }
+permissions: { network: false, write_files: false }
+agent_brief: Write one row for each quantity with a rate of its own. An acceleration needs two rows, one for the place with the speed as its rate and one for the speed. Keep one system of units. Always name something that must be conserved, such as mass, charge or energy, because it finds a wrong sign that accuracy cannot. Say where the equations and constants come from.
+limitations:
+  - It solves the equations that are given. Whether they describe the real system has to be compared with measurements.
+  - The error is that of the calculation, measured as the difference between two methods. It says nothing about errors in constants or starting values. At a sudden jump the moment may be off by a millionth of the whole time.
+  - Chaotic systems can be followed only for a while. The answer ends where the two methods part.
+  - Impacts and switches inside `when` are smoothed over small steps. Ordinary differential equations only, with no space, delays or chance.
+  - Up to 40 states and 60 quantities. The example is invented.

@@ -106,6 +106,10 @@ pub fn parse_call(plan: &str) -> (&'static str, &str) {
     if let Some(call) = plan.strip_prefix("solve ").filter(|call| crate::solvers::parse(call).is_some()) {
         return (crate::solvers::SOLVER_RUN, call.trim());
     }
+    // `tell <watch id> | {event}` passes news to a watched plan.
+    if let Some(call) = plan.strip_prefix("tell ").filter(|call| crate::watch::parse(call).is_some()) {
+        return (crate::watch::WATCH_TELL, call.trim());
+    }
     if let Some(message) = plan.strip_prefix("mail ").filter(|m| m.contains('@') && m.contains('|')) {
         return (MAIL_SEND, message.trim());
     }
@@ -137,7 +141,7 @@ pub fn download_parts(input: &str) -> (&str, Option<&str>) {
 /// Whether a tool reaches outside the agent's sandbox (the web, mail): it
 /// can bring untrusted text in and carry data out.
 pub fn is_web(capability: &str) -> bool {
-    capability != SHELL_EXEC && capability != crate::solvers::SOLVER_RUN
+    ![SHELL_EXEC, crate::solvers::SOLVER_RUN, crate::watch::WATCH_TELL].contains(&capability)
 }
 
 pub(crate) fn clip(text: &str) -> String {
@@ -766,6 +770,9 @@ struct Gate {
     shut: std::sync::atomic::AtomicBool,
     /// Counts the times every connection was cut.
     cut: tokio::sync::watch::Sender<u64>,
+    /// Sites that dropped a request without an answer, by host and port. Nothing more goes to them until the next
+    /// step, or the browser would send a form a second time by itself.
+    silent: tokio::sync::watch::Sender<std::collections::BTreeSet<String>>,
 }
 
 impl Drop for Wire {
@@ -778,7 +785,7 @@ impl Wire {
     async fn open(reach: Reach) -> std::io::Result<Self> {
         let listener = tokio::net::TcpListener::bind(("127.0.0.1", 0)).await?;
         let addr = listener.local_addr()?;
-        let gate = Arc::new(Gate { reach, shut: false.into(), cut: tokio::sync::watch::Sender::new(0) });
+        let gate = Arc::new(Gate { reach, shut: false.into(), cut: tokio::sync::watch::Sender::new(0), silent: Default::default() });
         let doorman = gate.clone();
         let listener = tokio::spawn(async move {
             while let Ok((client, _)) = listener.accept().await {
@@ -788,7 +795,7 @@ impl Wire {
                     // Subscribed first, so a cut cannot fall between the two.
                     if !gate.shut.load(std::sync::atomic::Ordering::SeqCst) {
                         tokio::select! {
-                            _ = tunnel(client, gate.reach) => {}
+                            _ = tunnel(client, &gate) => {}
                             _ = cut.changed() => {}
                         }
                     }
@@ -801,18 +808,26 @@ impl Wire {
     /// Cuts every connection, so that what is sent next goes over a new one.
     /// Chromium sends a form a second time by itself when the connection
     /// drops before an answer, but only on a connection it had used before.
+    /// A page can use the new one before the form does, and then `silent`
+    /// stops the second sending.
     async fn renew(&self) {
         use std::sync::atomic::Ordering::SeqCst;
         self.gate.shut.store(true, SeqCst);
         self.gate.cut.send_modify(|n| *n += 1);
         // Time for the browser to notice, while nothing it does opens another.
         tokio::time::sleep(Duration::from_millis(150)).await;
+        self.forgive();
         self.gate.shut.store(false, SeqCst);
+    }
+
+    /// Lets the next step reach a site that gave no answer to the last one.
+    fn forgive(&self) {
+        self.gate.silent.send_modify(|sites| sites.clear());
     }
 }
 
 /// One SOCKS5 connection, to a name or an address that `reach` allows.
-async fn tunnel(mut client: tokio::net::TcpStream, reach: Reach) -> std::io::Result<()> {
+async fn tunnel(mut client: tokio::net::TcpStream, gate: &Gate) -> std::io::Result<()> {
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
     let refused = |client: tokio::net::TcpStream| async move {
         let mut client = client;
@@ -838,14 +853,56 @@ async fn tunnel(mut client: tokio::net::TcpStream, reach: Reach) -> std::io::Res
     };
     let port = client.read_u16().await?;
     let mut found = tokio::net::lookup_host((host.as_str(), port)).await.into_iter().flatten();
-    let allowed = |addr: &SocketAddr| match reach {
+    let allowed = |addr: &SocketAddr| match gate.reach {
         Reach::Public => port == 443 && is_public(addr.ip()),
         Reach::Only(one) => *addr == one,
     };
     let Some(addr) = found.find(allowed) else { return refused(client).await };
+    let site = format!("{host}:{port}");
+    let mut silent = gate.silent.subscribe();
+    if silent.borrow_and_update().contains(&site) {
+        return refused(client).await;
+    }
     let mut upstream = tokio::net::TcpStream::connect(addr).await?;
     client.write_all(&[5, 0, 0, 1, 0, 0, 0, 0, 0, 0]).await?;
-    tokio::io::copy_bidirectional(&mut client, &mut upstream).await?;
+    let ((mut from_client, mut to_client), (mut from_site, mut to_site)) = (client.split(), upstream.split());
+    let (mut asked, mut told) = (vec![0; 16 * 1024], vec![0; 16 * 1024]);
+    // What the site has said since the browser last sent something, and whether that waits for an answer.
+    let (mut answer, mut waiting, mut open) = (0, false, true);
+    loop {
+        tokio::select! {
+            // First in line, before anything the browser sends.
+            biased;
+            // Another connection to this site went dead: this one must not carry the request again.
+            _ = async { silent.wait_for(|sites| sites.contains(&site)).await.map(drop) } => return Ok(()),
+            n = from_client.read(&mut asked), if open => match n {
+                Ok(n @ 1..) => {
+                    (answer, waiting) = (0, true);
+                    if to_site.write_all(&asked[..n]).await.is_err() {
+                        break;
+                    }
+                }
+                _ => {
+                    open = false;
+                    let _ = to_site.shutdown().await;
+                }
+            },
+            n = from_site.read(&mut told) => match n {
+                Ok(n @ 1..) => {
+                    answer += n;
+                    to_client.write_all(&told[..n]).await?;
+                }
+                _ => break,
+            },
+        }
+    }
+    // Saying goodbye takes TLS up to 40 bytes, and no answer is that short. This is noted before the browser
+    // can see that the connection is gone.
+    if waiting && answer <= 40 {
+        gate.silent.send_modify(|sites| {
+            sites.insert(site);
+        });
+    }
     Ok(())
 }
 
@@ -901,9 +958,32 @@ pub(crate) struct Session {
     page: String,
 }
 
+/// Chromium locks its profile with a link to `<machine>-<process>`. After a restart the last browser may take a
+/// moment to end, and in a new container its lock looks like another computer's, which would keep the agent out for good.
+async fn unlock(profile: &std::path::Path) -> Result<(), ToolError> {
+    let lock = profile.join("SingletonLock");
+    for _ in 0..50 {
+        let Ok(owner) = tokio::fs::read_link(&lock).await else { return Ok(()) };
+        // Where processes cannot be looked up, Chromium has to sort it out.
+        if !std::path::Path::new("/proc/self/cmdline").exists() {
+            return Ok(());
+        }
+        let owner = owner.to_string_lossy();
+        let process = owner.rsplit('-').next().unwrap_or_default();
+        let command = tokio::fs::read(format!("/proc/{process}/cmdline")).await.unwrap_or_default();
+        if !String::from_utf8_lossy(&command).contains(&*profile.to_string_lossy()) {
+            let _ = tokio::fs::remove_file(&lock).await;
+            return Ok(());
+        }
+        tokio::time::sleep(Duration::from_millis(200)).await;
+    }
+    Err(ToolError::Refused("another browser is still using this profile".into()))
+}
+
 impl Session {
     async fn open(binary: &std::path::Path, profile: &std::path::Path, reach: Reach) -> Result<Self, ToolError> {
         tokio::fs::create_dir_all(profile).await?;
+        unlock(profile).await?;
         let wire = Wire::open(reach).await?;
         // Chromium speaks DevTools on descriptors 3 and 4. The shell wires
         // them to this process's ends of stdin and stdout.
@@ -949,6 +1029,8 @@ impl Session {
         use tokio::io::{AsyncBufReadExt, AsyncWriteExt};
         self.last_id += 1;
         let id = self.last_id;
+        // The first command also waits for the browser to start, which is slow on a busy machine.
+        let patience = if id == 1 { 60 } else { 15 };
         let mut message = json!({ "id": id, "method": method, "params": params });
         if !self.page.is_empty() {
             message["sessionId"] = self.page.clone().into();
@@ -972,7 +1054,7 @@ impl Session {
                 }
             }
         };
-        let message = tokio::time::timeout(Duration::from_secs(15), answer).await.map_err(|_| ToolError::Timeout)??;
+        let message = tokio::time::timeout(Duration::from_secs(patience), answer).await.map_err(|_| ToolError::Timeout)??;
         match message["error"]["message"].as_str() {
             Some(why) => Err(ToolError::Refused(format!("the browser refused {method}: {why}"))),
             None => Ok(message["result"].clone()),
@@ -1014,6 +1096,7 @@ impl Session {
     }
 
     pub(crate) async fn goto(&mut self, url: &str) -> Result<String, ToolError> {
+        self.wire.forgive();
         let result = self.send("Page.navigate", json!({ "url": url })).await?;
         if let Some(why) = result["errorText"].as_str().filter(|why| !why.is_empty()) {
             return Err(ToolError::Refused(format!("the browser could not load {url}: {why}")));
@@ -1537,6 +1620,53 @@ mod tests {
         let wrong = page.act("click buy now").await.unwrap_err().to_string();
         assert!(wrong.contains("The page has: sign in"), "{wrong}");
         assert!(page.act("scroll down").await.is_err());
+        std::fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[tokio::test]
+    async fn a_form_is_sent_once_even_if_the_page_keeps_its_connections_busy() {
+        use std::sync::atomic::{AtomicUsize, Ordering::SeqCst};
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let root = std::env::temp_dir().join(format!("mycel-test-{}", uuid::Uuid::now_v7()));
+        let Some(browser) = Browser::detect(root.clone()).await else {
+            eprintln!("skipped: no Chromium on this machine");
+            return;
+        };
+        // Its own requests give the form a connection that was used before, and the site drops that one without an answer.
+        const PAGE: &str = "<form method=post action=/take><input name=a value=b><button>Send</button></form><script>setInterval(() => { for (let i = 0; i < 3; i++) fetch('/ping').catch(() => 0) }, 15)</script>";
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let address = listener.local_addr().unwrap();
+        let taken = Arc::new(AtomicUsize::new(0));
+        let count = taken.clone();
+        tokio::spawn(async move {
+            while let Ok((mut conn, _)) = listener.accept().await {
+                let count = count.clone();
+                tokio::spawn(async move {
+                    let mut seen = vec![0; 8192];
+                    while let Ok(n @ 1..) = conn.read(&mut seen).await {
+                        if seen[..n].starts_with(b"POST") {
+                            count.fetch_add(1, SeqCst);
+                            return;
+                        }
+                        let body = if seen[..n].starts_with(b"GET / ") { PAGE } else { "" };
+                        let _ = conn.write_all(format!("HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nContent-Length: {}\r\n\r\n{body}", body.len()).as_bytes()).await;
+                    }
+                });
+            }
+        });
+        let page = Session::open(&browser.binary, &root.join("profile"), Reach::Only(address)).await.unwrap();
+        // What a browser in a container that is gone leaves behind.
+        drop(page);
+        let lock = root.join("profile/SingletonLock");
+        let _ = std::fs::remove_file(&lock);
+        std::os::unix::fs::symlink("gone-1", &lock).unwrap();
+        let mut page = Session::open(&browser.binary, &root.join("profile"), Reach::Only(address)).await.unwrap();
+        for sent in 1..=5 {
+            assert!(page.goto(&format!("http://{address}/")).await.is_ok());
+            let _ = page.act("click send").await;
+            tokio::time::sleep(Duration::from_millis(500)).await;
+            assert_eq!(taken.load(SeqCst), sent);
+        }
         std::fs::remove_dir_all(&root).unwrap();
     }
 

@@ -1,0 +1,189 @@
+{
+  "solver": "accessibility-auditor",
+  "version": "1.0.0",
+  "mycel": "0.1.0",
+  "about": "the examples of 17 rules of the W3C's ACT Rules Community Group, each a short page that is known to break the rule or not. The first run decided 247 of 269 right. The rules were then corrected with these examples in view, so later figures say less about pages never seen.",
+  "python": "3.10.12",
+  "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+  "quick": false,
+  "model_tokens": 0,
+  "summary": {
+    "decided_right": "259 of 269",
+    "missed": 1,
+    "false_alarms": 1,
+    "left_to_a_person": 8,
+    "reports_that_pass_every_check": "269 of 269"
+  },
+  "cases": [
+    {
+      "case": "aria-hidden-no-focusable-content-6cfa84",
+      "rule": "hidden but can take focus",
+      "examples": 15,
+      "right": 14,
+      "missed": 0,
+      "false_alarms": 1,
+      "left_to_a_person": 0,
+      "checks_passed": 15
+    },
+    {
+      "case": "button-non-empty-accessible-name-97a4e1",
+      "rule": "button without name",
+      "examples": 17,
+      "right": 17,
+      "missed": 0,
+      "false_alarms": 0,
+      "left_to_a_person": 0,
+      "checks_passed": 17
+    },
+    {
+      "case": "element-lang-valid-de46e4",
+      "rule": "language of part unknown",
+      "examples": 19,
+      "right": 19,
+      "missed": 0,
+      "false_alarms": 0,
+      "left_to_a_person": 0,
+      "checks_passed": 19
+    },
+    {
+      "case": "explicit-SVG-image-non-empty-accessible-name-7d6734",
+      "rule": "image without alternative",
+      "examples": 10,
+      "right": 10,
+      "missed": 0,
+      "false_alarms": 0,
+      "left_to_a_person": 0,
+      "checks_passed": 10
+    },
+    {
+      "case": "form-field-non-empty-accessible-name-e086e5",
+      "rule": "field without label",
+      "examples": 21,
+      "right": 21,
+      "missed": 0,
+      "false_alarms": 0,
+      "left_to_a_person": 0,
+      "checks_passed": 21
+    },
+    {
+      "case": "heading-non-empty-accessible-name-ffd0e9",
+      "rule": "empty heading",
+      "examples": 15,
+      "right": 15,
+      "missed": 0,
+      "false_alarms": 0,
+      "left_to_a_person": 0,
+      "checks_passed": 15
+    },
+    {
+      "case": "html-page-lang-b5c3f8",
+      "rule": "page without language",
+      "examples": 5,
+      "right": 5,
+      "missed": 0,
+      "false_alarms": 0,
+      "left_to_a_person": 0,
+      "checks_passed": 5
+    },
+    {
+      "case": "html-page-lang-valid-bf051a",
+      "rule": "language of page unknown",
+      "examples": 6,
+      "right": 6,
+      "missed": 0,
+      "false_alarms": 0,
+      "left_to_a_person": 0,
+      "checks_passed": 6
+    },
+    {
+      "case": "html-page-non-empty-title-2779a5",
+      "rule": "page without title",
+      "examples": 11,
+      "right": 11,
+      "missed": 0,
+      "false_alarms": 0,
+      "left_to_a_person": 0,
+      "checks_passed": 11
+    },
+    {
+      "case": "iframe-non-empty-accessible-name-cae760",
+      "rule": "frame without title",
+      "examples": 11,
+      "right": 11,
+      "missed": 0,
+      "false_alarms": 0,
+      "left_to_a_person": 0,
+      "checks_passed": 11
+    },
+    {
+      "case": "image-button-non-empty-accessible-name-59796f",
+      "rule": "image button without name",
+      "examples": 12,
+      "right": 12,
+      "missed": 0,
+      "false_alarms": 0,
+      "left_to_a_person": 0,
+      "checks_passed": 12
+    },
+    {
+      "case": "image-non-empty-accessible-name-23a2a8",
+      "rule": "image without alternative",
+      "examples": 17,
+      "right": 17,
+      "missed": 0,
+      "false_alarms": 0,
+      "left_to_a_person": 0,
+      "checks_passed": 17
+    },
+    {
+      "case": "link-non-empty-accessible-name-c487ae",
+      "rule": "link without name",
+      "examples": 28,
+      "right": 28,
+      "missed": 0,
+      "false_alarms": 0,
+      "left_to_a_person": 0,
+      "checks_passed": 28
+    },
+    {
+      "case": "meta-refresh-no-delay-bc659a",
+      "rule": "page reloads by itself",
+      "examples": 15,
+      "right": 15,
+      "missed": 0,
+      "false_alarms": 0,
+      "left_to_a_person": 0,
+      "checks_passed": 15
+    },
+    {
+      "case": "meta-viewport-b4f0c3",
+      "rule": "zoom is blocked",
+      "examples": 16,
+      "right": 16,
+      "missed": 0,
+      "false_alarms": 0,
+      "left_to_a_person": 0,
+      "checks_passed": 16
+    },
+    {
+      "case": "table-headers-attribute-refer-to-data-cells-a25f45",
+      "rule": "headers name no cell of the table",
+      "examples": 18,
+      "right": 18,
+      "missed": 0,
+      "false_alarms": 0,
+      "left_to_a_person": 0,
+      "checks_passed": 18
+    },
+    {
+      "case": "text-contrast-afw4f7",
+      "rule": "contrast too low",
+      "examples": 33,
+      "right": 24,
+      "missed": 1,
+      "false_alarms": 0,
+      "left_to_a_person": 8,
+      "checks_passed": 33
+    }
+  ]
+}

@@ -5,6 +5,7 @@ import { Button, DemoNote, Empty, ErrorState, Loading, Status } from '../compone
 import { cancelObjective, createAutomation, createNote, createObjective, decideApproval, pauseObjective, deleteAutomation, deleteNote, getSecurity, getSystem, listAutomations, listNotes, listPackages, listPendingApprovals, listWorkspaces, toggleAutomation, type PendingApproval } from '../lib/api';
 import { useLocalState, useRemote } from '../lib/hooks';
 import { agentsOf, ago, every, releaseDemo, span, useOrg, useRuns, useWork, type Row } from './data';
+import { Watches } from './Watches';
 import { TOOL_NAMES, approvalAsk, approvalTitle } from './swarm';
 import { ARTIFACTS, PROJECTS, REQUESTS, SUGGESTED, WORK, type DemoRequest, type WorkState } from './demo';
 import { OfferRule } from './Rules';
@@ -791,6 +792,7 @@ export function Automations() {
             )}
           </Remote>
         </div>
+        <Watches />
       </Page>
     );
 

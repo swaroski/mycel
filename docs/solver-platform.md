@@ -10,7 +10,7 @@ way they are. [solver-progress.md](solver-progress.md) says what is done.
 | needed | before | now |
 |---|---|---|
 | a definition of a problem, a solution and a check | objectives were text, and results were text | `Problem`, `Candidate`, `Check`, `Finding` and `Result` in `python/src/mycel/core.py` |
-| solvers | none | twenty-one, as folders with a manifest, and flows that join them |
+| solvers | none | fifty-four, as folders with a manifest, and flows that join them |
 | optimization engines | none | one linear model that runs on HiGHS, CP-SAT, SCIP or Z3 (`compute.py`), CP-SAT directly for projects and timetables, annealing in plain Python for large timetables, and PyVRP for routes |
 | verification without a language model | a model reviewed another model's work | a separate `check` step that reads only the input files and the solution |
 | reproducible runs | event history of an objective | saved runs with input hashes, versions and seed, plus `verify` and `replay` |
@@ -58,16 +58,30 @@ machine solves there, in the same sandbox, under the grant its runner checks.
 | `GET /api/solves/{id}` | one, with its steps so far and its full result |
 | `DELETE /api/solves/{id}` | removes it and its files |
 | `POST /api/solves/draft` | names the solver and the limits for a problem in plain words; a model reads them if there is one, and otherwise the words are matched |
-| `POST /api/solves/sketch` | has the model write the first draft of a new solver, without saving or running it |
+| `POST /api/discover` | has the model make and test a new solver for `text`; returns an id to follow like a solve. It may end as `needs_input` with questions: send the same `text` with `answers` then. Nothing is saved |
 | `POST /api/solves/{id}/cancel` | stops it |
 | `POST /api/solves/{id}/verify` | checks the saved answer again |
 | `POST /api/solves/{id}/replay` | solves it again and compares |
 | `POST /api/solves/{id}/sensitivity` | solves it again with each limit a tenth tighter and looser |
+| `GET /api/solves/{id}/facts` | lists the limits and columns that can be changed in a what-if run |
+| `POST /api/solves/{id}/whatif` | solves it again for each scenario, sent as `{"dearer": ["staff.hourly_cost * 1.1"]}`, and says whether the plan would still hold |
+| `POST /api/watches` | keeps the plan of `solve` under watch as `name`; returns an address and a token, which is shown once |
+| `GET /api/watches` | the watched plans, and what the latest news did to each |
+| `POST /api/watches/{id}/accept` | puts `plan`, the newest one, in force |
+| `DELETE /api/watches/{id}` | stops watching |
+| `POST /hooks/watch/{id}` | takes in new facts, with the watch's token as `Authorization: Bearer`; answers 429 while it still looks at the last ones |
 | `GET /api/lessons` | how each solver did in the solves kept here, and what to change |
 | `POST /api/agents/review` | gives the calls of the latest 200 objectives to `agent-review`; returns the id of the solve |
 | `GET /api/solves/{id}/request` | the problem and files it was started with |
 | `GET /api/solves/{id}/bundle` | everything saved, as a .tar.gz |
 | `GET /api/solves/{id}/report` | the answer as one HTML page |
+| `GET /api/solves/{id}/notebook` | the run as a Jupyter notebook that holds its own files |
+| `GET /api/watches/{id}/history` | what each piece of news did to a watched plan, with the numbers after it |
+| `POST /api/challenges` | makes a challenge of a finished solve: `solve`, `title`, `goal` (one of its numbers) and `better` (`lower` or `higher`). With `anonymous` it replaces names |
+| `GET /api/challenges/{id}/public` | the problem with its files, to hand out |
+| `GET /api/challenges` | every challenge with its board. `DELETE /api/challenges/{id}` removes one |
+| `POST /api/challenges/{id}/enter` | runs a `solver` on the hidden problems |
+| `POST /api/challenges/{id}/evolve` | has the language model invent a method, followed like a solve |
 | `GET /api/solvers/{name}/example` | a solver's example problem and files |
 | `PUT /api/flows/{name}` | saves a solver made of other solvers, or changes it |
 | `DELETE /api/flows/{name}` | removes it |
@@ -102,9 +116,8 @@ came within 0.6% on the same three, and gives the same plan on each run.
 Unknown constraints stop the run. Leaving one out would return an answer to
 a different problem.
 
-A plan that fails its backtest is returned as `unverified`. The Christmas
-quarter in the inventory benchmark does this. No setting was chosen by
-how it did on that quarter.
+A plan that fails its backtest is returned as `unverified`, for example when people
+suddenly buy four times as much as anything before suggested.
 
 `mycel solve auto` joins two solvers by itself when the one that suits the question lacks
 a table that another can make from the files given. The table has to have every column
@@ -144,6 +157,30 @@ brief is not trusted the way one in the objective is.
 
 No plugin framework. A solver is a folder, and `MYCEL_SOLVERS` points to more
 of them.
+
+A new solver is written in three separate calls to the model. The first turns the question into
+tables, limits and a goal, and lists what only the person can say. The second writes the solver.
+The third writes the checker from the problem, the example and one solution, and is told nothing
+about how the solver works. `mycel prove` then tests both in the sandbox, and what fails goes back
+to the author of that part. The author of the solver cannot change the checker. It can object, and
+then the checker's author looks again. After seven rounds of tests it ends as a draft that failed.
+
+News for a watched plan replaces a table, adds rows, or changes a column as in a what-if run. The
+plan in force is judged by the solver's own checks against the new files, and the problem is solved
+again. A solver with a table called `current` starts from the plan in force. News that cannot be
+read is reported, and the next event does not build on it. A plan is put in force only through the
+operator's own interface, and only when it is still the newest one.
+
+In a challenge, a solver that can check an answer from elsewhere is the judge. Entries see copies
+of the hidden problems while they run, and the board shows which check failed without quoting any
+number of theirs. The judge's own results are kept out of the API. An entry runs in the same
+sandbox as every solver, so one that set out to look for the challenge's files could find them.
+Read an entry's code before you trust its place.
+
+A model that enters writes one function, `answer(tables, limits, parameters, seconds)`. The rest
+of its solver is fixed, and its checker calls the judge. It sees the judge's code, the public
+problem and how it did on practice problems, which are drawn apart from the hidden ones. Its best
+version meets the hidden problems once.
 
 ## Open questions
 

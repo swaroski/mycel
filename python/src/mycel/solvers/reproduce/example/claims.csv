@@ -1,0 +1,20 @@
+claim,statistic,reported,column,with,equals,by,groups,given
+Table 1 age of all,mean,42.31,age,,,,,
+Table 1 age spread,sd,12.55,age,,,,,
+Table 1 women in training,percent,50.0,sex,,woman,arm,training,
+Table 1 score before training,mean,20.00,before,,,arm,training,
+Table 2 score after training,mean,16.69,after,,,arm,training,
+Table 2 spread after training,sd,5.16,after,,,arm,training,
+Table 2 score after waiting,mean,21.33,after,,,arm,waiting list,
+Text difference after,difference,4.38,after,,,arm,training; waiting list,
+Text test after,t,3.24,after,,,arm,training; waiting list,
+Text p after,p of t,0.002,after,,,arm,training; waiting list,
+Text change in training,t,5.53,before,after,,arm,training,
+Text age and gain,r,0.66,before,after,,,,
+Text improved,chi2,4.61,improved,,,arm,,
+Text p improved,p of chi2,0.032,improved,,,arm,,
+Text sleep hours,mean,7.12,sleep,,,,,
+Earlier study mean,mean,5.19,,,,,,n=28; items=1
+Earlier study spread,sd,2.05,,,,,,n=25; mean=2.6; items=1
+Earlier study p,p,0.03,,,,,,t=1.98; df=38
+Earlier study groups,p,<0.01,,,,,,"f=6.10; df1=2; df2=57"

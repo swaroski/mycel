@@ -1,0 +1,5 @@
+solver: design-optimizer
+objective: Size a welded I beam for a wall crane, light and stiff at once (an invented example)
+datasets:
+  parameters: parameters.csv
+  formulas: formulas.csv

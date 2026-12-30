@@ -1,0 +1,48 @@
+name: gpu-planner
+version: 1.0.0
+mycel: ">=0.1.0"
+summary: Plans which GPU server runs which job and when, so that every deadline is met for the least rent.
+area: Software and AI
+entry: solver:GpuPlanner
+problem_types: [scheduling, resource_allocation, cost_optimization]
+keywords: [gpu, gpus, training, fine-tuning, inference, batch, cluster, server, rent, cloud, job, jobs, deadline, schedule, vram, memory, hours, machine learning]
+objective: Run every job before its deadline for the least money
+datasets:
+  jobs:
+    description: One row per job. `gpus` is how many it needs on one server, `memory` the gigabytes it needs on each of them, and `hours` how long it runs on a server of speed 1. `deadline` and `earliest` are hours from the start of the plan.
+    columns: [job, gpus, memory, hours, deadline]
+    optional_columns: [earliest]
+  servers:
+    description: One row per type of server, with its number of GPUs, the memory of each in gigabytes, and the `price` for each hour that it is on. For servers you own, give what an hour of power costs. `count` is how many there are, and empty means as many as needed. `speed` is 2 for one that takes half as long.
+    columns: [server, gpus, memory, price]
+    optional_columns: [count, speed]
+constraints:
+  budget: The most that all servers may cost, `<=`.
+outputs:
+  jobs:
+    description: Where and when each job runs, in hours from the start.
+    columns: [job, server, number, start, end, deadline]
+  servers:
+    description: Every server that is used, with its hours and its cost.
+    columns: [server, number, hours, cost, used]
+compute: [highs]
+optional_compute: [cpsat, scip]
+skills: [tables.read, constraints.at_most, optimization.linear_model]
+strategies:
+  most urgent first: Takes the job with the nearest deadline, and starts it at once on the server where it costs least.
+  least rent: An integer program over all jobs, types of server and starting times, and a search that takes jobs out and puts them back better. It keeps the cheaper plan and says how far it can be from the best.
+verification:
+  - Every job runs once, on a server with enough GPUs and memory, and ends before its deadline
+  - The GPUs in use on every server counted again for every hour
+  - The bill added up again from the hours in which each server is on
+  - Every move of one job to another server or time tried, to see that none is cheaper
+metrics: [cost, server_hours, gpu_use, tightest, least_possible, proven_optimal]
+resources: { memory_mb: 2048, seconds: 120 }
+permissions: { network: false, write_files: false }
+agent_brief: Turn dates into hours from the start of the plan. Take prices from the provider's page or the contract on the day you ask, and never from memory. Take hours from a measured run of the same job, and add a margin, because a job that runs longer than planned can push others past their deadlines. Put jobs that need several servers at once in as one job per server only if they may run at different times.
+limitations:
+  - The example is invented, with invented prices.
+  - A job runs on one server without a break. Jobs that can stop and go on elsewhere could be cheaper.
+  - Hours are taken as certain, and servers as available when the plan wants them. Spot servers that can be taken away are not modeled.
+  - Every started slot is paid in full. Start-up time, storage, network, minimum terms and volume discounts are not counted.
+  - Up to 500 jobs, and up to 60,000 combinations of job, type of server and starting time.

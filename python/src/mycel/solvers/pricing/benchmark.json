@@ -1,0 +1,81 @@
+{
+  "solver": "pricing-optimizer",
+  "version": "1.0.0",
+  "mycel": "0.1.0",
+  "about": "invented markets of 200 items over 104 weeks in which the true effect of the price is known. In the last kind the shop raises prices when demand is high, which breaks the method's main assumption. Gains are judged by the true demand, against today's prices and against the best price within the same limits.",
+  "python": "3.10.12",
+  "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+  "quick": false,
+  "model_tokens": 0,
+  "summary": {
+    "calm, true gain of the best possible": "+7.2% of +7.3%",
+    "demand drifts, true gain of the best possible": "+5.8% of +6.1%",
+    "few sales, true gain of the best possible": "+4.1% of +7.3%",
+    "price moved once, true gain of the best possible": "+0.0% of +2.9%",
+    "no effect at all, true gain of the best possible": "+0.5% of +18.4%",
+    "price follows demand, true gain of the best possible": "+7.4% of +7.9%",
+    "all_checks_passed": true
+  },
+  "cases": [
+    {
+      "case": "calm",
+      "status": "solved",
+      "effect_claimed": "200 of 200",
+      "interval_holds_the_truth": 0.935,
+      "said_profit": "+7.4%",
+      "true_profit": "+7.2%",
+      "best_possible": "+7.3%",
+      "seconds": 4.1
+    },
+    {
+      "case": "demand drifts",
+      "status": "solved",
+      "effect_claimed": "200 of 200",
+      "interval_holds_the_truth": 0.92,
+      "said_profit": "+6.5%",
+      "true_profit": "+5.8%",
+      "best_possible": "+6.1%",
+      "seconds": 4.2
+    },
+    {
+      "case": "few sales",
+      "status": "solved",
+      "effect_claimed": "154 of 200",
+      "interval_holds_the_truth": 0.955,
+      "said_profit": "+5.3%",
+      "true_profit": "+4.1%",
+      "best_possible": "+7.3%",
+      "seconds": 3.0
+    },
+    {
+      "case": "price moved once",
+      "status": "solved",
+      "effect_claimed": "0 of 200",
+      "interval_holds_the_truth": null,
+      "said_profit": "+0.0%",
+      "true_profit": "+0.0%",
+      "best_possible": "+2.9%",
+      "seconds": 1.8
+    },
+    {
+      "case": "no effect at all",
+      "status": "solved",
+      "effect_claimed": "6 of 200",
+      "interval_holds_the_truth": 0.95,
+      "said_profit": "+0.4%",
+      "true_profit": "+0.5%",
+      "best_possible": "+18.4%",
+      "seconds": 3.0
+    },
+    {
+      "case": "price follows demand",
+      "status": "solved",
+      "effect_claimed": "200 of 200",
+      "interval_holds_the_truth": 0.74,
+      "said_profit": "+7.9%",
+      "true_profit": "+7.4%",
+      "best_possible": "+7.9%",
+      "seconds": 5.1
+    }
+  ]
+}

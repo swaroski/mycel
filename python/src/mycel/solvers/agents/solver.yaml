@@ -2,6 +2,7 @@ name: agent-review
 version: 1.0.0
 mycel: ">=0.1.0"
 summary: Reads the tool calls of AI agents and shows where runs went wrong. It finds agents that go round in circles, wrong tools, missing arguments and errors nobody dealt with, and which of these go together with failed runs.
+area: Software and AI
 entry: solver:AgentReview
 problem_types: [agent_diagnosis, tool_use_analysis, log_analysis]
 keywords: [agent, agents, ai, llm, tool, tools, tool call, calls, trace, loop, stuck, failing, failure, wrong tool, tokens, debug]

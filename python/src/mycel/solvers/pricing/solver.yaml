@@ -1,0 +1,48 @@
+name: pricing-optimizer
+version: 1.0.0
+mycel: ">=0.1.0"
+summary: Learns from past prices and sales how buyers react to the price of each item, then picks the prices within your limits that earn the most, and leaves an item alone when its history shows no clear effect.
+area: Money
+entry: solver:PricingOptimizer
+problem_types: [price_optimization, price_elasticity, revenue_management]
+keywords: [price, pricing, elasticity, margin, profit, discount, markup, markdown, charge, earn, raise, revenue]
+objective: Set prices for the most profit within the limits
+datasets:
+  history:
+    description: One row per item and period, such as a week, with its price and the units sold. Every row should cover the same length of time. Leave out periods with a promotion or without stock.
+    columns: [date, item, price, units]
+  items:
+    description: What each item costs to buy or make. `stock` is all there is to sell until the prices change again. `min_price` and `max_price` bound its price.
+    columns: [item, cost]
+    optional_columns: [stock, min_price, max_price]
+constraints:
+  margin: The least share of the price that has to be left after the cost, for every item, `>=`.
+  change: The most a price may move from today's, as a share, `<=`.
+  changes: How many prices may change, `<=`.
+outputs:
+  prices:
+    description: The price of every item with the units and profit expected from it. `gain_low` and `gain_high` are the change in profit at the two ends of what the history allows.
+    columns: [item, price_now, price, units, profit, profit_now, gain_low, gain_high]
+  effects:
+    description: What the history says about each item's price. `effect` is known, unclear, hardly varied or too short.
+    columns: [item, effect, elasticity, low, high, periods_to_test]
+skills: [tables.read]
+strategies:
+  today's prices: Changes a price only where a limit demands it.
+  most profit: Learns the effect of the price where the history shows one, and tries every price between the lowest and the highest one seen.
+verification:
+  - The effect of the price and its interval computed again by other code
+  - Every price held against the margin, the largest change, its own bounds and the prices customers have seen
+  - Units and profit worked out again from the files
+  - Every allowed price tried again, to see that none earns more
+  - The effects learned from the first three quarters of the history and tested on the last one
+metrics: [profit, profit_now, worst_case_gain, prices_changed, effects_known]
+resources: { memory_mb: 1024, seconds: 120, processors: 1 }
+permissions: { network: false, write_files: false }
+agent_brief: Pass weekly or daily prices and units, with promotions and weeks without stock taken out. Never fill in an elasticity yourself. When an item's effect is unclear, say so and pass on how long a test would take. Report the range of each gain beside it.
+limitations:
+  - It sees which prices went with which sales. If prices were raised when demand was high anyway, the effect looks smaller than it is, or upside down.
+  - Promotions, competitors' prices and buyers who switch between your own items are not modeled.
+  - One elasticity holds over all prices seen for an item, and no price outside of them is recommended unless a limit forces it.
+  - Later effects are ignored, such as customers who stock up while the price is low or do not come back.
+  - An item needs 20 periods with at least 3 price moves. The example is invented.

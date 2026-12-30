@@ -1,0 +1,7 @@
+factor,levels,kind
+temperature,160;180;200,number
+time,20;40,number
+pressure,2;4,number
+resin,A;B;C,category
+hardener,8;12,number
+mold,polished;coated,category

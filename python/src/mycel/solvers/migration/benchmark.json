@@ -1,0 +1,183 @@
+{
+  "solver": "migration-planner",
+  "version": "1.0.0",
+  "mycel": "0.1.0",
+  "about": "invented landscapes of 10 to 80 systems, each linked with others near it. It compares the cost of the bridges with moving whatever is ready as soon as possible, and says how often the optimizer proved the plan to be the best. Lower is better.",
+  "python": "3.10.12",
+  "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+  "quick": false,
+  "model_tokens": 0,
+  "summary": {
+    "plans_that_pass_every_check": "15 of 15",
+    "proven_best": "5 of 15",
+    "bridge_cost_saved": 0.6345,
+    "weeks_longer_on_average": 5.9
+  },
+  "cases": [
+    {
+      "case": "10 systems, set 1",
+      "status": "solved",
+      "links": 12,
+      "bridge_cost": 22.0,
+      "as_soon_as_possible": 132.0,
+      "weeks": 13,
+      "weeks_as_soon_as_possible": 11,
+      "proven": true,
+      "seconds": 7.8
+    },
+    {
+      "case": "10 systems, set 2",
+      "status": "solved",
+      "links": 13,
+      "bridge_cost": 22.0,
+      "as_soon_as_possible": 102.0,
+      "weeks": 13,
+      "weeks_as_soon_as_possible": 11,
+      "proven": true,
+      "seconds": 9.1
+    },
+    {
+      "case": "10 systems, set 3",
+      "status": "solved",
+      "links": 13,
+      "bridge_cost": 12.0,
+      "as_soon_as_possible": 94.0,
+      "weeks": 11,
+      "weeks_as_soon_as_possible": 9,
+      "proven": true,
+      "seconds": 4.2
+    },
+    {
+      "case": "15 systems, set 1",
+      "status": "solved",
+      "links": 21,
+      "bridge_cost": 30.0,
+      "as_soon_as_possible": 94.0,
+      "weeks": 21,
+      "weeks_as_soon_as_possible": 11,
+      "proven": true,
+      "seconds": 26.8
+    },
+    {
+      "case": "15 systems, set 2",
+      "status": "solved",
+      "links": 19,
+      "bridge_cost": 16.0,
+      "as_soon_as_possible": 62.0,
+      "weeks": 21,
+      "weeks_as_soon_as_possible": 11,
+      "proven": false,
+      "seconds": 26.9
+    },
+    {
+      "case": "15 systems, set 3",
+      "status": "solved",
+      "links": 20,
+      "bridge_cost": 26.0,
+      "as_soon_as_possible": 98.0,
+      "weeks": 15,
+      "weeks_as_soon_as_possible": 11,
+      "proven": true,
+      "seconds": 18.8
+    },
+    {
+      "case": "25 systems, set 1",
+      "status": "solved",
+      "links": 35,
+      "bridge_cost": 62.0,
+      "as_soon_as_possible": 168.0,
+      "weeks": 25,
+      "weeks_as_soon_as_possible": 17,
+      "proven": false,
+      "seconds": 28.1
+    },
+    {
+      "case": "25 systems, set 2",
+      "status": "solved",
+      "links": 37,
+      "bridge_cost": 62.0,
+      "as_soon_as_possible": 138.0,
+      "weeks": 27,
+      "weeks_as_soon_as_possible": 17,
+      "proven": false,
+      "seconds": 27.8
+    },
+    {
+      "case": "25 systems, set 3",
+      "status": "solved",
+      "links": 37,
+      "bridge_cost": 72.0,
+      "as_soon_as_possible": 160.0,
+      "weeks": 25,
+      "weeks_as_soon_as_possible": 15,
+      "proven": false,
+      "seconds": 26.4
+    },
+    {
+      "case": "50 systems, set 1",
+      "status": "solved",
+      "links": 75,
+      "bridge_cost": 70.0,
+      "as_soon_as_possible": 260.0,
+      "weeks": 22,
+      "weeks_as_soon_as_possible": 13,
+      "proven": false,
+      "seconds": 29.6
+    },
+    {
+      "case": "50 systems, set 2",
+      "status": "solved",
+      "links": 72,
+      "bridge_cost": 86.0,
+      "as_soon_as_possible": 182.0,
+      "weeks": 13,
+      "weeks_as_soon_as_possible": 13,
+      "proven": false,
+      "seconds": 30.3
+    },
+    {
+      "case": "50 systems, set 3",
+      "status": "solved",
+      "links": 78,
+      "bridge_cost": 79.0,
+      "as_soon_as_possible": 352.0,
+      "weeks": 22,
+      "weeks_as_soon_as_possible": 13,
+      "proven": false,
+      "seconds": 30.5
+    },
+    {
+      "case": "80 systems, set 1",
+      "status": "solved",
+      "links": 128,
+      "bridge_cost": 105.0,
+      "as_soon_as_possible": 224.0,
+      "weeks": 15,
+      "weeks_as_soon_as_possible": 13,
+      "proven": false,
+      "seconds": 37.8
+    },
+    {
+      "case": "80 systems, set 2",
+      "status": "solved",
+      "links": 126,
+      "bridge_cost": 158.0,
+      "as_soon_as_possible": 298.0,
+      "weeks": 25,
+      "weeks_as_soon_as_possible": 15,
+      "proven": false,
+      "seconds": 48.3
+    },
+    {
+      "case": "80 systems, set 3",
+      "status": "solved",
+      "links": 127,
+      "bridge_cost": 148.0,
+      "as_soon_as_possible": 290.0,
+      "weeks": 15,
+      "weeks_as_soon_as_possible": 15,
+      "proven": false,
+      "seconds": 36.4
+    }
+  ]
+}

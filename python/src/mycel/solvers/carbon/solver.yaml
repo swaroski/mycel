@@ -1,0 +1,51 @@
+name: carbon-optimizer
+version: 1.0.0
+mycel: ">=0.1.0"
+summary: Chooses which measures to take in which year to reach an emissions target at the least cost, and shows what each tonne costs.
+area: Environment
+entry: solver:CarbonOptimizer
+problem_types: [emission_reduction, investment_planning, project_selection]
+keywords: [carbon, co2, emissions, climate, net zero, decarbonization, abatement, reduction, greenhouse, tonne, footprint, target, heat pump, insulation, marginal abatement cost]
+objective: Reach an emissions target at the least cost
+datasets:
+  measures:
+    description: One row per measure with what it costs to buy, the `tonnes` of CO2 it saves each year and how many `years` it lasts. `yearly` is what it costs to run each year, below 0 when it saves money. `after` names the measures that must come first, with a semicolon between them. Of those with the same `group` only one can be taken. `from` is the first year in which it can start.
+    columns: [measure, cost, tonnes, years]
+    optional_columns: [yearly, after, group, from]
+  plan:
+    required: false
+    description: The years to plan, one row each, in order. `budget` is the most that may be bought for in that year, and `target` the tonnes that must be saved in that year. Left out, everything is decided for one year.
+    columns: [year]
+    optional_columns: [budget, target]
+constraints:
+  tonnes: The tonnes to save each year from the last year of the plan on, `>=`.
+  budget: The most that may be bought for in all years together, `<=`.
+outputs:
+  measures:
+    description: Every measure, the cheapest per tonne first, with the year in which it starts.
+    columns: [measure, start, tonnes, cost, yearly_cost, cost_per_tonne]
+  curve:
+    description: What lower and higher targets would cost.
+    columns: [share_of_target, possible, last_year_tonnes, total_cost, upfront]
+compute: [highs]
+optional_compute: [scip, z3]
+skills: [tables.read, finance.yearly_cost, optimization.linear_model]
+strategies:
+  cheapest tonne first: Goes down the list from the cheapest tonne and buys each year what the budget allows, until the target is met.
+  least cost: Tries all combinations of measures and years by integer programming.
+verification:
+  - Targets, budgets, groups, first years and the order of measures checked again in every year
+  - The cost of every measure, tonne and year worked out again from the files
+  - Every measure added, dropped, moved to another year or swapped, to see that none of it is cheaper
+  - The same question put to a second optimizer, where one is installed
+metrics: [total_cost, last_year_cost, last_year_tonnes, cost_per_tonne, upfront, proven_optimal]
+resources: { memory_mb: 1024, seconds: 180 }
+permissions: { network: false, write_files: false }
+agent_brief: The tonnes a measure saves must come from the user or from a source that you name, with the emission factor behind it. Ask whether two measures save the same tonnes, such as insulation and a new boiler, and then give them a common `group` or lower figures. Never invent a saving.
+limitations:
+  - The tonnes of all measures are added up. Two that save the same energy save less together than the file says.
+  - The cost of a measure is spread evenly over its life. One that wears out during the plan is taken to be renewed at the same yearly cost, and the renewal is not held against the budget.
+  - A measure works fully from the year in which it starts. Unspent budget does not carry over.
+  - Energy prices and emission factors stay the same over the years.
+  - Up to 5,000 combinations of measure and year.
+  - The example is invented.

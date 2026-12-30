@@ -2,6 +2,7 @@ name: data-quality
 version: 1.0.0
 mycel: ">=0.1.0"
 summary: Finds spoiled cells, gaps, duplicates and drift in a table, and proposes a repair for each with its reason. Every repair can be undone.
+area: Data and research
 entry: solver:DataQuality
 problem_types: [data_quality, data_cleaning, anomaly_detection]
 keywords: [data, quality, wrong, repair, clean, cleaning, duplicates, missing, typo, typos, corrupted, anomaly, outlier, drift, schema, csv, table]

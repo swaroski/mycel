@@ -1,0 +1,71 @@
+{
+  "solver": "database-optimizer",
+  "version": "1.0.0",
+  "mycel": "0.1.0",
+  "about": "all 336,776 flights that left New York in 2013 with their planes, airports and weather (nycflights13, public domain), and 14 invented queries. SQLite runs them on the real rows without indexes, with one index for each filter, and with the indexes chosen here for the same megabytes. Lower is better.",
+  "python": "3.10.12",
+  "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+  "quick": false,
+  "model_tokens": 0,
+  "summary": {
+    "choices_that_pass_every_check": "4 of 4",
+    "fewer_steps_than_an_index_for_each_filter": "4 of 4",
+    "largest_gap_between_model_and_sqlite": 0.1581,
+    "times_faster_than_none": 6.9,
+    "times_faster_than_an_index_for_each_filter": 1.2
+  },
+  "cases": [
+    {
+      "case": "12 MB",
+      "status": "solved",
+      "new_indexes": 3,
+      "megabytes": 12.0,
+      "work_saved_by_the_model": 0.4698,
+      "steps_saved": 0.4782,
+      "steps_saved_simple": 0.4546,
+      "seconds_none": 469.2,
+      "seconds_simple": 251.1,
+      "seconds_chosen": 238.0,
+      "seconds": 39.1
+    },
+    {
+      "case": "25 MB",
+      "status": "solved",
+      "new_indexes": 8,
+      "megabytes": 24.9,
+      "work_saved_by_the_model": 0.7611,
+      "steps_saved": 0.9192,
+      "steps_saved_simple": 0.7639,
+      "seconds_none": 492.4,
+      "seconds_simple": 85.7,
+      "seconds_chosen": 50.4,
+      "seconds": 33.6
+    },
+    {
+      "case": "50 MB",
+      "status": "solved",
+      "new_indexes": 11,
+      "megabytes": 48.9,
+      "work_saved_by_the_model": 0.9186,
+      "steps_saved": 0.9895,
+      "steps_saved_simple": 0.9827,
+      "seconds_none": 557.4,
+      "seconds_simple": 12.9,
+      "seconds_chosen": 9.5,
+      "seconds": 31.0
+    },
+    {
+      "case": "100 MB",
+      "status": "solved",
+      "new_indexes": 13,
+      "megabytes": 99.2,
+      "work_saved_by_the_model": 0.9653,
+      "steps_saved": 0.9965,
+      "steps_saved_simple": 0.9827,
+      "seconds_none": 536.3,
+      "seconds_simple": 9.7,
+      "seconds_chosen": 2.0,
+      "seconds": 30.4
+    }
+  ]
+}

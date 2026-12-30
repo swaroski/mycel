@@ -6,6 +6,7 @@ from typing import Any
 from pydantic import Field
 
 from mycel import compute
+from mycel.answer import names, same
 from mycel.core import Candidate, Check, Finding, Infeasible, NeedsInput, Problem, Solver, Strict, TooLarge
 from mycel.skills import constraints, tables
 from mycel.skills.geography import distance
@@ -128,6 +129,17 @@ class SitePlanner(Solver):
         if bound is not None:
             metrics["gap"] = round(max(0.0, total - bound) / total, 6) if total else 0.0
         return Candidate(name=name, solution=solution, metrics=metrics, score=total)
+
+    answer = ({"site": tables.text}, {})
+
+    def outside(self, data: Data, rows: list[tables.Row]) -> tuple[Candidate, list[Check]]:
+        at = {same(r["site"]): j for j, r in enumerate(data.sites)}
+        strange = [f"{r['site']} is not in sites" for r in rows if same(r["site"]) not in at]
+        # Sites that run already stay open, whether the answer lists them or not.
+        chosen = {at[same(r["site"])] for r in rows if same(r["site"]) in at} | {j for j, open_ in enumerate(data.town.fixed) if open_}
+        if not chosen:
+            raise NeedsInput([f"None of the sites in the answer is in your files. {s}." for s in strange[:3]])
+        return self._candidate(data, "the answer", sorted(chosen)), [names(list(dict.fromkeys(strange)))]
 
     def baseline(self, data: Data) -> Candidate:
         """Opening near the largest places first, while the limits allow it."""

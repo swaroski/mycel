@@ -67,6 +67,13 @@ class Roster:
     coverage: float = 1.0
     budget_cents: int | None = None
     benchmark: bool = False
+    # The roster in force, for a new one that changes little of it.
+    current: dict[tuple[str, int], str] | None = None
+
+    def changes(self, chosen: dict[tuple[str, int], str]) -> int:
+        """On how many days somebody works otherwise than in the roster in force."""
+        now = self.current or {}
+        return sum(now.get(at) != chosen.get(at) for at in now.keys() | chosen.keys())
 
     def cents(self, person: Person, kind: str) -> int:
         return round(person.cents_per_hour * self.kinds[kind].minutes / 60)
@@ -154,6 +161,10 @@ def read(problem: Problem) -> Roster:
         coverage=limits["coverage"].value if "coverage" in limits else 1.0,
         budget_cents=round(limits["labor_cost"].value * 100) if "labor_cost" in limits else None,
     )
+    if "current" in problem.datasets:
+        rows = tables.read(problem.datasets["current"], {"name": tables.text, "date": tables.date, "shift": tables.text}, {"skill": tables.text})
+        # A shift nobody needs any more keeps its name, and counts as one that changes.
+        roster.current = {(r["name"], (r["date"] - start).days): f"{r['shift']}/{(r['skill'] or '').lower()}" for r in rows if r["name"] in names and 0 <= (r["date"] - start).days < days}
     return _sized(roster)
 
 
@@ -199,10 +210,11 @@ class Weights:
     spread: int
 
 
-def solve(roster: Roster, weights: Weights, engine: str, seconds: float, seed: int = 0, without: str = "", count_short: bool = False) -> tuple[Outcome, dict[tuple[str, int], str], int]:
+def solve(roster: Roster, weights: Weights, engine: str, seconds: float, seed: int = 0, without: str = "", count_short: bool = False, most_changes: int | None = None, count_changes: bool = False) -> tuple[Outcome, dict[tuple[str, int], str], int]:
     """The best roster as (person, day) -> kind, and how many places it leaves
     empty. `without` leaves one of RULES out. `count_short` lets places stay
-    empty and minimizes only how many do."""
+    empty and minimizes only how many do. `count_changes` minimizes only what
+    differs from the roster in force, and `most_changes` limits that."""
     m, on = LinearModel(), lambda rule: without != rule
     x: dict[tuple[str, int, str], int] = {}
     price = Weights(0, 0, 0) if count_short else weights
@@ -221,6 +233,14 @@ def solve(roster: Roster, weights: Weights, engine: str, seconds: float, seed: i
             for key, kind in roster.kinds.items():
                 if free and (roster.benchmark or (d, key) in roster.cover) and (not kind.skill or kind.skill in p.skills):
                     x[p.name, d, key] = m.var(cost=price.cost * roster.cents(p, key) + price.requests * penalty.get((p.name, d, key), 0))
+
+    now = roster.current or {}
+    differs = {v: -1 if now.get((n, d)) == k else 1 for (n, d, k), v in x.items() if now.get((n, d)) == k or (n, d) not in now}
+    if count_changes:
+        m.cost = [differs.get(v, 0) for v in range(len(m.cost))]
+        constant = len(now)
+    if most_changes is not None:
+        m.add(differs, high=most_changes - len(now))
 
     top, bottom = (m.var(high=roster.days, cost=price.spread), m.var(high=roster.days, cost=-price.spread)) if price.spread else (None, None)
     for p in roster.people:

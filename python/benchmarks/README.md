@@ -1,7 +1,7 @@
 # Benchmark results
 
 Measured from 2026-12-28 to 2026-12-30 with Python 3.10 on a 12-core WSL2 machine with 9 GB of
-memory. The JSON files beside this page hold the same rows. Run
+memory. The JSON files beside this page, or `benchmark.json` in a solver's folder, hold the same rows. Run
 `mycel benchmark <solver>` to repeat them. No language model was used.
 
 ## workforce-scheduler
@@ -189,16 +189,20 @@ before it, sets its levels, and is then scored on that quarter. The target is
 
 | case | status | service level | cost | textbook service level | textbook cost | method | reproduced | seconds |
 |---|---|---|---|---|---|---|---|---|
-| 2011-03-11 | solved | 0.9912 | 10,219 | 0.9955 | 11,103 | optimized per product | yes | 8.4 |
-| 2011-06-10 | solved | 0.9789 | 9,823 | 0.9771 | 10,602 | optimized per product | yes | 8 |
-| 2011-09-09 | solved | 0.9683 | 6,985 | 0.9817 | 7,677 | optimized per product | yes | 7.8 |
-| 2011-12-09 | unverified | 0.8254 | 8,032 | 0.8384 | 7,970 | optimized per product | yes | 5.6 |
+| 2011-03-11 | solved | 0.9912 | 10,219 | 0.9955 | 11,103 | optimized per product | yes | 6 |
+| 2011-06-10 | solved | 0.9789 | 9,823 | 0.9771 | 10,602 | optimized per product | yes | 6.5 |
+| 2011-09-09 | solved | 0.9767 | 7,303 | 0.9817 | 7,677 | optimized per product | yes | 6.4 |
+| 2011-12-09 | solved | 0.947 | 9,059 | 0.8384 | 7,970 | optimized per product | yes | 5.4 |
 
-Both methods meet the target in three quarters and miss it before Christmas
-2011, when demand rose further than the history suggested. The solver marked
-its own miss `unverified`. In that quarter the textbook method served slightly
-more at a slightly lower cost. Over all four the solver cost 6% less, and it
-served fewer units than the textbook method in three of them.
+Before Christmas 2011 demand rose further than the history suggested. The solver
+served 94.7% there, just below the target, and signed its answer off. The textbook
+method served 83.8%, at a lower cost. In the other three quarters both met the
+target. Over all four the solver cost 2.5% less.
+
+Version 1.1.0 of the solver served 82.5% in that last quarter, because it gave every
+product the same season. Its forecast now also uses each product's own weeks of a
+year before. We found the mistake on this quarter, so this quarter no longer tests it
+blindly.
 
 ## site-planner
 
@@ -492,6 +496,241 @@ an induction where there is something to go through.
 81 of 82 true statements are proved, and no false one. The one left open says that a
 tree of a certain height has room for only so many nodes. Collections of harder
 problems, such as miniF2F, need Mathlib and were not tried.
+
+## digital-twin
+
+The first five are sets that NIST publishes with certified constants. The rest are 36
+invented machines with noisy readings.
+
+| case | result |
+|---|---|
+| constants of 5 certified sets | all found, at most 0.0003 of a standard error off |
+| true constant inside the 95% range | 35 of 36 |
+| machines that changed in the last quarter | noticed 12 of 12 |
+| machines that did not change | no alarm in 12 of 12 |
+| miss of the forecast | 0.11 of the miss of "nothing changes" |
+
+The equations were the right ones in every case. With equations that leave something out,
+the ranges are too narrow.
+
+## effect-finder
+
+A trial of job training in the 1970s drew lots, so its answer is known: $1,794 more in
+yearly earnings. Rajeev Dehejia and Sadek Wahba swapped its control group for people from
+two surveys, and the question is how close a method gets without the lots.
+
+| compared with | plain difference | effect-finder | its range |
+|---|---|---|---|
+| the trial's own controls | 1,794 | 1,784 | 431 to 3,138 |
+| the PSID survey | -15,205 | 2,256 | 778 to 3,733 |
+| the CPS survey | -8,498 | 1,402 | -10 to 2,813 |
+
+On both surveys the test on earlier earnings warns that the groups may differ in something
+else. In 100 invented cases with every cause recorded the range holds the truth 96 times.
+With one cause left out it holds 7 times, which no method can see from the data.
+For a change against a change it holds 90 times.
+
+## demand-forecaster
+
+The 1,428 monthly series of the M3 competition, forecast 18 months ahead.
+
+| method | sMAPE | MASE |
+|---|---|---|
+| demand-forecaster | 13.88 | 0.893 |
+| the same month a year before | 17.24 | 1.146 |
+| the half-trend method for every series | 13.96 | 0.869 |
+
+Choosing a method per series is hardly better than using one good method for all, and
+worse on MASE. Ranges meant to hold 80% of the time held 76%, so they are a little narrow.
+
+## pricing-optimizer
+
+Invented shops, where the true effect of a price is known. The gain is the one buyers would
+have brought.
+
+| market | gain | best possible gain |
+|---|---|---|
+| calm | 7.2% | 7.3% |
+| demand drifts | 5.8% | 6.1% |
+| few sales | 4.1% | 7.3% |
+| the price moved once | 0.0% | 2.9% |
+| price has no effect | 0.5% | 18.4% |
+| past prices followed demand | 7.4% | 7.9% |
+
+It leaves a price alone when the history shows no effect, which costs gains and avoids
+false ones. In the last market its 95% ranges held the truth 74% of the time.
+
+## procurement-optimizer
+
+Invented quotes. The cheapest offer for every item costs 3.7% more than the plan at 20 items,
+and about 0.2% more at 60 to 300 items, where it also puts up to 47% with one supplier.
+From about 150 items the search stops on time, with a gap of at most 0.5%, and a second
+run may give a slightly different plan.
+
+## failure-predictor
+
+For 70 diesel fans it finds the same curve as the SAS manual. For the valve seats of 41
+engines it foretold 13.1 failures in the later period, and 19 happened, 12 of them in the
+quarter of the engines it had ranked first.
+
+| 100 invented types of part | cost against waiting for failures | best possible |
+|---|---|---|
+| never wears | +0.7% | 0.0% |
+| wears a little | -7.6% | -11.0% |
+| wears | -38.2% | -38.6% |
+| wears a lot | -54.2% | -54.7% |
+
+It claimed wear for 4 of the 100 types that have none. Its 90% ranges held the true shape
+for 83 to 94 of 100 types.
+
+## process-miner
+
+A public log of 23,906 repairs with 178,078 events. A map with few connections should
+follow as many cases as possible from start to end.
+
+| connections | cases followed | by the most used connections |
+|---|---|---|
+| 10 | 10.5% | 0.0% |
+| 20 | 34.6% | 24.2% |
+| 30 | 55.8% | 51.2% |
+| 40 | 71.6% | 71.6% |
+
+The map of 10 was not proven to be the best in its 68 seconds. The other three were.
+
+## business-simulator
+
+Eight invented businesses simple enough to work out the chance of running dry exactly.
+The simulation is 0.33 percentage points off on average and 0.76 at worst. It was not tried
+on the books of a real business.
+
+## llm-optimizer
+
+400 invented sets of graded answers. The solver gave a plan for 366. One of those was
+truly below the quality floor. Taking the cheapest model whose average is above the floor
+goes wrong in 127 of the 400. The caution costs money: with 50 graded answers per task
+the plan costs 4.2 times the least possible, and with 1,000 it costs 1.7 times.
+
+## gpu-planner
+
+12 invented sets of 10 to 120 jobs. All 12 plans keep every deadline and cost 13.6% less than
+placing the most urgent job first. None was proven cheapest. They are 6.7% above a lower
+bound on average and 13.1% at worst.
+
+## database-optimizer
+
+336,776 real flights from New York (nycflights13, CC0) in SQLite, with 14 queries written for this test.
+A step is one instruction of SQLite.
+
+| space for indexes | steps saved | by an index for each filter |
+|---|---|---|
+| 12 MB | 47.8% | 45.5% |
+| 25 MB | 91.9% | 76.4% |
+| 50 MB | 99.0% | 98.3% |
+| 100 MB | 99.7% | 98.3% |
+
+Over the four budgets the queries ran 6.9 times faster than without indexes, and 1.2 times faster than
+with an index for each filter. The cost model was off by up to 16 percentage points.
+PostgreSQL and MySQL were not measured.
+
+## migration-planner
+
+15 invented sets of 10 to 80 systems. All 15 plans keep every rule. They spend 63% less on
+running old and new side by side than moving everything as soon as possible, and end 5.9
+weeks later. 5 of the 15 were proven to be the best, none of them with more than 15 systems.
+
+## architecture-simulator
+
+Invented architectures, with the prediction held against a simulation of single requests.
+
+| requests | average off by | 95% point off by |
+|---|---|---|
+| spread of 1 | 0.5% | 1.5% |
+| other spreads | 1.1% | 7.1% |
+| services nearly full | 5.3% | 4.2% |
+
+The worst single case is 22% off. For 25 small architectures it named the fewest replicas
+in 22, and trying every mix found none cheaper. It declined the other 3 and said why.
+It was not compared with a real system.
+
+## agent-debugger
+
+1,500 invented runs with one mistake planted in each. The solver names the mistake first
+in 1,329 and among its first three in 1,468. The first error in the log is the mistake in
+386 runs, and the last error in 99. With 2 good runs to compare with it names the mistake first
+in 77%, with 8 in 95%. Logs of real agents were not tried.
+
+## experiment-designer
+
+28 two-level designs in the tables of the NIST handbook. The solver's designs mix up as few
+effects as the published ones in all 28. It also finds the balanced designs of 9, 12 and
+18 runs. The largest case, 37 effects in 4 blocks, takes 26 seconds.
+
+## material-selector
+
+A published choice of a material for a mast, by Farag. The solver makes the same choice, and
+14 of its 15 indices are within 0.3 of the book. The other one is 5.9 off, where the
+printed table contradicts itself. This is the only published case we found.
+
+## design-optimizer
+
+Seven engineering problems with a published best design. The solver reaches it in all 7, at
+most 0.0016% above, in 3 seconds or less. On a test function with 12 parameters and many
+valleys it stopped at 0.995 where 0 is possible, and said that a better one may exist.
+
+## thermal-optimizer
+
+Six cases with an exact formula: a wall, three rods, and two bodies that cool. The largest
+error is 0.016%. No measured device was compared.
+
+## physics-simulator
+
+Four cases with an exact formula and four hard ones from the Bari test set. At the end the
+largest error is 0.00000007 of the largest value. The slowest takes 23 seconds.
+
+## research-reproducer
+
+60 claims from Student's paper of 1908, NIST, examples of the R package scrutiny and
+printed tables. 59 verdicts are right. It finds that Student divided by n for his standard
+deviations. The miss is a NIST value given to ten digits, more than the arithmetic holds.
+
+## renewable-planner
+
+A year of hourly use at two homes and two factories (Open Power System Data), at today's
+prices and with cheap batteries. All 8 plans are proven to be the cheapest. Trying 961
+sizes one by one ends 0.25% higher on average. The answers took 48 to 136 seconds, and the weather of the
+year is known to the plan.
+
+## waste-reduction
+
+Weekly sales of 345 products (UCI, 13 weeks kept back). In all 6 cases the orders keep the limit on running short,
+with 27% less waste than ordering for the busiest week. The average plus a tenth wastes
+less still, and runs short of 10% to 25% of what is wanted. When use falls, the solver orders too
+much.
+
+## flood-simulator
+
+36 values worked out in textbooks and manuals, for runoff, the shape of the wave and its
+way down a channel. The furthest is 0.6% off. In 40 invented networks the water adds up. No
+measured flood was compared.
+
+## accessibility-auditor
+
+269 short pages that the W3C's ACT Rules group publishes with the right verdict for 17 rules.
+The solver decides 259 right, misses 1, raises 1 false alarm and leaves 8 to a person. The
+first run had 247 right. The rules were then corrected with these pages in view, so 259 says less
+about pages it has never seen.
+
+## public-transit
+
+Mandl's network of 15 stops, with 10 line plans published for it. All 10 answers are proven to be the
+best or within 1% of it. Passengers spend 3.2% less time on average than when buses go one by one to the
+fullest line. The number of buses and their size are ours, so the times cannot be compared with those in the papers.
+
+## Solvers without a benchmark
+
+`water-optimizer`, `carbon-optimizer`, `urban-heat-analyzer`, `food-rescue`, `disaster-logistics`,
+`housing-planner`, `education-planner` and `poverty-intervention` have only been tested. On small
+cases, the tests compare the answer with every possible one, or with one worked out in another way.
 
 ## document-audit
 

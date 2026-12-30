@@ -1,0 +1,9 @@
+solver: carbon-optimizer
+objective: Cut the emissions of a furniture factory by 420 tonnes a year until 2030. The factory and all figures are invented
+datasets:
+  measures: measures.csv
+  plan: plan.csv
+constraints:
+  - budget <= 700000
+parameters:
+  interest_percent: 4

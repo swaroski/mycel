@@ -1,0 +1,8 @@
+solver: urban-heat-analyzer
+objective: Spend 6 million on cooling ten districts of a city before the next hot summer. The city and all figures are invented
+datasets:
+  districts: districts.csv
+  measures: measures.csv
+constraints:
+  - budget <= 6000000
+  - hottest <= 5

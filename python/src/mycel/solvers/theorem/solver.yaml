@@ -2,6 +2,7 @@ name: theorem-prover
 version: 1.0.0
 mycel: ">=0.1.0"
 summary: Proves statements written in Lean 4 with Lean's own automatic methods, or checks a proof that an agent or a person wrote, and accepts nothing that rests on a gap or a changed statement.
+area: Data and research
 entry: solver:TheoremProver
 problem_types: [theorem_proving, proof_checking, formal_verification]
 keywords: [lean, lean4, theorem, theorems, lemma, proof, proofs, prove, proven, formal, formally, mathematics, statement]

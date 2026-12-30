@@ -1,0 +1,16 @@
+source,period,available,cost,most
+Reservoir,May,85000,0.02,90000
+Reservoir,June,40000,0.02,90000
+Reservoir,July,15000,0.02,90000
+Reservoir,August,10000,0.02,90000
+Reservoir,September,20000,0.02,90000
+River,May,70000,0.05,60000
+River,June,55000,0.05,60000
+River,July,25000,0.05,60000
+River,August,15000,0.05,60000
+River,September,25000,0.05,60000
+Well,May,35000,0.16,35000
+Well,June,35000,0.16,35000
+Well,July,35000,0.16,35000
+Well,August,35000,0.16,35000
+Well,September,35000,0.16,35000

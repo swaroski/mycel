@@ -3,6 +3,7 @@ import { Download } from 'lucide-react';
 import { Fragment, useState } from 'react';
 import { Button } from '../components/ui';
 import { csv, metricText, title } from './solve';
+import { Line, type Point } from './WhatIf';
 
 type Row = Record<string, unknown>;
 const heading = 'serif text-[18px]';
@@ -28,9 +29,50 @@ function Section({ name, about, rows, children }: { name: string; about?: string
   );
 }
 
+const WHEN = ['time', 'date', 'day', 'week', 'hour', 'month', 'quarter', 'year', 'period', 'step'];
+const RANGE = ['low', 'high'];
+
+/** Names and moments first, then numbers, then their range. The server sends columns by the alphabet. */
+function inOrder(rows: Row[], declared: string[]): string[] {
+  const heads = [...new Set(rows.flatMap((r) => Object.keys(r)))].filter((h) => rows.some((r) => r[h] !== '' && r[h] !== null && typeof r[h] !== 'object'));
+  const rank = (h: string) => {
+    if (declared.includes(h)) return declared.indexOf(h) / 1000;
+    const v = rows.find((r) => r[h] !== null && r[h] !== '')?.[h];
+    return WHEN.includes(h) ? 1 : typeof v === 'string' ? 2 : RANGE.includes(h) ? 4 : typeof v === 'number' ? 3 : 5;
+  };
+  return heads.sort((a, b) => rank(a) - rank(b));
+}
+
+/** A line for a table that runs over time, with one row for each moment, or for each moment and thing. */
+function Course({ rows }: { rows: Row[] }) {
+  const heads = Object.keys(rows[0]);
+  const when = WHEN.find((h) => heads.includes(h));
+  const [thing, setThing] = useState('');
+  if (!when) return null;
+  const at = (r: Row) => (typeof r[when] === 'number' ? (r[when] as number) : /^\d{4}-\d\d/.test(String(r[when])) ? Date.parse(String(r[when])) : NaN);
+  const numbers = heads.filter((h) => h !== when && !RANGE.includes(h) && rows.every((r) => typeof r[h] === 'number' || r[h] === null) && rows.some((r) => typeof r[h] === 'number'));
+  const things = heads.filter((h) => h !== when && new Set(rows.map((r) => r[h])).size * new Set(rows.map(at)).size === rows.length && rows.every((r) => typeof r[h] === 'string'));
+  const moments = new Set(rows.map(at)).size;
+  const by = moments === rows.length ? '' : things[0];
+  if (by === undefined || moments < 5 || !numbers.length || rows.some((r) => Number.isNaN(at(r)))) return null;
+  const names = by ? [...new Set(rows.map((r) => String(r[by])))] : [];
+  const picked = names.includes(thing) ? thing : names[0];
+  const main = heads.includes('low') && heads.includes('high') ? numbers.find((n) => ['value', 'forecast', 'expected'].includes(n)) ?? numbers[0] : '';
+  const points: Point[] = rows.filter((r) => !by || String(r[by]) === picked).map((r) => ({
+    label: String(r[when]), x: at(r), values: Object.fromEntries(numbers.filter((n) => typeof r[n] === 'number').map((n) => [n, r[n] as number])),
+    ...(main && typeof r.low === 'number' && typeof r.high === 'number' ? { bands: { [main]: [r.low, r.high] as [number, number] } } : {}),
+  })).sort((a, b) => a.x - b.x);
+  return (
+    <div className="mt-3">
+      {names.length > 1 && <label className="mb-2 flex items-center gap-2 text-[13px]">{title(by)}: <select value={picked} onChange={(e) => setThing(e.target.value)} className="h-8 max-w-60 rounded-[6px] border-[1.5px] border-ink bg-surface px-2">{names.map((n) => <option key={n}>{n}</option>)}</select></label>}
+      <Line measures={main ? [main, ...numbers.filter((n) => n !== main)] : numbers} name={title(when)} about="Over time" points={points} />
+    </div>
+  );
+}
+
 function Table({ rows, columns }: { rows: Row[]; columns?: string[] }) {
   const [all, setAll] = useState(false);
-  const heads = columns ?? [...new Set(rows.flatMap((r) => Object.keys(r)))].filter((h) => rows.some((r) => r[h] !== '' && r[h] !== null && typeof r[h] !== 'object'));
+  const heads = columns ?? inOrder(rows, []);
   const shown = all ? rows : rows.slice(0, 12);
   return (
     <div className="relative overflow-x-auto">
@@ -806,7 +848,7 @@ function FlowSteps({ solution }: { solution: Row }) {
   );
 }
 
-export function SolutionView({ solver, solution }: { solver: string; solution: Row }) {
+export function SolutionView({ solver, solution, outputs = {} }: { solver: string; solution: Row; outputs?: Record<string, { description: string; columns: string[] }> }) {
   if (solver === 'workforce-scheduler' && rowsOf(solution.assignments).length) return <><Roster solution={solution} /><Hours solution={solution} /></>;
   if (solver === 'theorem-prover' && Array.isArray(solution.theorems)) return <Theorems solution={solution} />;
   if (solver === 'inventory-optimizer' && rowsOf(solution.policies).length) return <Stock solution={solution} />;
@@ -830,10 +872,13 @@ export function SolutionView({ solver, solution }: { solver: string; solution: R
   if (solver === 'literature-finder' && Array.isArray(solution.studies)) return <Papers solution={solution} />;
   if (rowsOf(solution.steps).length && rowsOf(solution.steps).every((s) => s.solver && s.solution)) return <FlowSteps solution={solution} />;
   const plain = Object.entries(solution).filter(([, v]) => v === null || typeof v !== 'object');
+  const told = Object.keys(outputs);
+  const place = (k: string) => (told.includes(k) ? told.indexOf(k) : told.length);
+  const tables = Object.entries(solution).filter(([, v]) => rowsOf(v).length > 0).sort(([a], [b]) => place(a) - place(b));
   return (
     <>
       {plain.length > 0 && <Section name="Answer"><dl className="mt-2 space-y-1">{plain.map(([k, v]) => <div key={k} className="grid grid-cols-[12rem_1fr] gap-2"><dt className="text-muted">{title(k)}</dt><dd className="num font-semibold">{metricText(k, v)}</dd></div>)}</dl></Section>}
-      {Object.entries(solution).filter(([, v]) => rowsOf(v).length > 0).map(([k, v]) => <Section key={k} name={title(k)} rows={rowsOf(v)}><Table rows={rowsOf(v)} /></Section>)}
+      {tables.map(([k, v]) => <Section key={k} name={title(k)} about={outputs[k]?.description.replaceAll('`', '')} rows={rowsOf(v)}><Course rows={rowsOf(v)} /><Table rows={rowsOf(v)} columns={inOrder(rowsOf(v), outputs[k]?.columns ?? [])} /></Section>)}
     </>
   );
 }

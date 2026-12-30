@@ -1,0 +1,49 @@
+name: renewable-planner
+version: 1.0.0
+mycel: ">=0.1.0"
+summary: Finds how much solar, wind and battery a site should buy for the least cost over their lifetime, from its demand and the weather of every hour.
+area: Environment
+entry: solver:RenewablePlanner
+problem_types: [energy_planning, microgrid_sizing, investment_planning]
+keywords: [solar, wind, battery, renewable, photovoltaic, pv, panels, turbine, storage, off-grid, microgrid, self-consumption, grid, kw, kwh, electricity, size, invest]
+objective: Meet a site's demand with solar, wind, battery and grid at the least yearly cost
+datasets:
+  hours:
+    description: One row per hour, one after the other, a whole year if you have it. `demand` is in kWh. Each generator in equipment has a column of its own name with the kWh that one kW of it makes in that hour. `price` is what a kWh from the grid costs in that hour.
+    columns: [time, demand]
+    optional_columns: [price]
+  equipment:
+    description: "What could be bought: one row per generator, with its `cost` per kW and the `years` it lasts, and one called battery, with its cost per kWh. `upkeep` is per kW or kWh and year. `most` is the largest size that fits."
+    columns: [item, cost, years]
+    optional_columns: [upkeep, most]
+constraints:
+  budget: The most that buying everything may cost, `<=`.
+  renewable_share: The least share of the demand that must not come from the grid, `>=`. 100% is a site without a grid.
+outputs:
+  sizes:
+    description: What to buy, with its cost and what it makes in a year.
+    columns: [item, size, unit, upfront, yearly_cost, yearly_kwh]
+  curve:
+    description: What more independence from the grid would cost.
+    columns: [wanted_share, possible, renewable_share, yearly_cost, upfront]
+compute: [highs]
+skills: [tables.read, finance.yearly_cost]
+strategies:
+  round sizes of the cheapest source: Tries a few sizes of the generator with the cheapest kWh, each with a few batteries.
+  least cost: All sizes and the use of the battery in every hour together, by linear programming.
+verification:
+  - Production, demand, grid and battery balanced again in every hour
+  - Every size, cost and share worked out again from the files
+  - A lower bound on the cost of any plan, worked out from what a kWh is worth in each hour
+  - The same equipment run again hour by hour with a simple rule that does not know the future
+metrics: [yearly_cost, upfront_cost, renewable_share, grid_kwh, unused_kwh, gap]
+resources: { memory_mb: 2048, seconds: 240 }
+permissions: { network: false, write_files: false }
+agent_brief: Production per kW for a place comes from PVGIS or Renewables.ninja, or from measurements, never from a guess. Ask for real offers for the cost of the equipment. Give a whole year of hours where possible, in standard time without clock changes. Prices, interest and subsidies change the answer, so repeat which were used.
+limitations:
+  - One year stands for all years. A darker or calmer year, growing demand and aging panels or batteries are not modeled.
+  - The plan uses the battery as if the weather were known. The result also shows what the same equipment does with a simple rule.
+  - Sizes can be any number. Round them to what is sold. Inverters, cables and the size of the grid connection belong in the cost per kW.
+  - Taxes, subsidies and charges for peak power are not modeled.
+  - At most a year of hours. A full year takes one to two minutes.
+  - The example is invented.

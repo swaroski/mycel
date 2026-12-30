@@ -1,0 +1,50 @@
+name: material-selector
+version: 1.0.0
+mycel: ">=0.1.0"
+summary: Chooses a material from a table of properties, by limits it must keep and goals with weights, and says how far the weights can move before another material wins.
+area: Science and engineering
+entry: solver:MaterialSelector
+problem_types: [material_selection, multi_criteria_decision, pareto_front]
+keywords: [material, materials, alloy, steel, aluminium, aluminum, plastic, polymer, composite, density, stiffness, strength, modulus, toughness, ashby, performance index, light, stiff, property table, pareto, weights]
+objective: Choose the material that serves the goals best within the limits
+datasets:
+  materials:
+    description: One row per material, with a numeric column for each property. Column names are free, as `density` or `modulus`. An empty cell means that the value is not known.
+    columns: [material]
+  goals:
+    description: "What the material should be good at. `index` is a property, or properties multiplied, divided and raised to powers, such as `modulus^(1/2) / density` for a light stiff beam. `weight` says how much the goal counts. `aim` is high or low, and high when left out."
+    columns: [goal, index, weight]
+    optional_columns: [aim]
+  limits:
+    required: false
+    description: What a material must keep. `index` is a property or a product of properties, with the `least` and the `most` that will do. Leave one of the two empty if it does not apply.
+    columns: [index]
+    optional_columns: [least, most]
+outputs:
+  ranked:
+    description: Every material that keeps the limits, the best first, with its value for each goal in a column of that name. `front` says that no other is at least as good at every goal, and `wins` is the share of all possible weightings under which it comes first.
+    columns: [material, score, front, wins]
+  weights:
+    description: How far the weight of each goal can move, with the others in proportion, before another material wins.
+    columns: [goal, weight, from, to]
+compute: [scipy]
+skills: [tables.read]
+strategies:
+  best at the main goal: Takes the best material for the goal with the largest weight.
+  weighted goals: Scales every goal so that the best material has 1, and adds the scaled values by their weights.
+verification:
+  - Every index worked out again from the table by another reader of formulas
+  - Every limit tested again for every material
+  - The front found again by comparing all pairs
+  - The room for each weight tested just inside and just outside its ends, and the smallest change found again as a linear program
+  - The share of weightings won drawn again with other random weights
+metrics: [passed, on_front, lead, smallest_change]
+resources: { memory_mb: 1024, seconds: 60, processors: 1 }
+permissions: { network: false, write_files: false }
+agent_brief: Ask what the part does, what must not vary, and which dimension is free, then choose the index that fits, for example `modulus^(1/2) / density` for a light stiff beam, `modulus / density` for a tie and `modulus^(1/3) / density` for a panel. Take property values from a data sheet or a handbook and never from memory. Put anything that is a must into `limits` and not into a goal.
+limitations:
+  - It knows only what is in the table. Joining, making, supply, corrosion in a certain place and aging count only if they have a column.
+  - Each property is one number. Real values vary by batch and treatment, so a lead of a few percent decides nothing.
+  - An index suits one way of loading and one free dimension. The solver does not check that the index fits the part.
+  - The scaled values depend on the materials that keep the limits, so a new material in the table can change the order of the others.
+  - Up to 3,000 materials and 12 goals. The example is invented.

@@ -2,6 +2,7 @@ name: timetable-planner
 version: 1.0.0
 mycel: ">=0.1.0"
 summary: Builds a school's weekly timetable. No class, teacher or room is in two places at once, everyone is there when they can be, and free periods in between are kept few.
+area: Operations
 entry: solver:TimetablePlanner
 problem_types: [school_timetabling, course_timetabling, timetable]
 keywords: [school, timetable, timetabling, class, classes, teacher, teachers, lesson, lessons, subject, room, course, university, period]
@@ -35,6 +36,10 @@ outputs:
   lessons:
     description: Every lesson of the week.
     columns: [day, period, class, subject, teacher, room]
+answer:
+  description: "Every lesson of the week, with one row per lesson."
+  columns: [day, period, class, subject, room]
+  optional_columns: [teacher]
 compute: [cpsat]
 optional_compute: [highs, scip, z3]
 skills: [tables.read]

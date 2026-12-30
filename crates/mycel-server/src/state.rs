@@ -170,6 +170,8 @@ pub struct WsEvent {
 }
 
 pub struct AppState {
+    /// This state, for a tool that starts work of its own. Set once the state is built.
+    pub(crate) itself: Arc<std::sync::OnceLock<std::sync::Weak<AppState>>>,
     pub db: Db,
     pub registry: Mutex<Registry>,
     pub policy: PolicySet,
@@ -248,6 +250,7 @@ impl AppState {
                 tools.push(Arc::new(BrowserSecret(browser)));
             }
         }
+        let itself = Arc::new(std::sync::OnceLock::new());
         let solves = match db.file() {
             Some(file) => PathBuf::from(format!("{file}-solves")),
             None => std::env::temp_dir().join(format!("mycel-solves-{}", uuid::Uuid::now_v7())),
@@ -260,6 +263,7 @@ impl AppState {
         .map(Arc::new);
         if let Some(solvers) = &solvers {
             tools.push(Arc::new(crate::solvers::Solve { solvers: solvers.clone(), shell: shell.clone() }));
+            tools.push(Arc::new(crate::watch::Tell { state: itself.clone() }));
         }
         let desk = crate::changes::Desk::open(desk, secrets, &db).await?;
         let mail = mail.map(|config| Mailbox::new(db.clone(), config)).transpose()?.map(|m| m.with_desk(desk.is_some()));
@@ -296,6 +300,7 @@ impl AppState {
             }),
         };
         Ok(Self {
+            itself,
             registry: Mutex::new(Registry::new()),
             // `MYCEL_POLICY` names a policy file to use instead of the built-in one.
             policy: match std::env::var("MYCEL_POLICY") {
@@ -547,6 +552,7 @@ subjects:
 rules:
   - { action: tool.shell_exec, resource: "sandbox://*", effect: allow }
   - { action: solver.run, resource: "solver://*", effect: allow }
+  - { action: watch.tell, resource: "watch://*", effect: allow }
   - { action: web.fetch, resource: "https://*", effect: allow }
   - { action: web.download, resource: "https://*", effect: allow }
   - { action: browser.read, resource: "https://*", effect: allow }

@@ -2,6 +2,7 @@ name: vehicle-router
 version: 1.0.0
 mycel: ">=0.1.0"
 summary: Plans which vehicle visits which stop and in what order, within capacities, delivery windows and shifts, and compares the cheapest plan with the one that uses the fewest vehicles.
+area: Transport and places
 entry: solver:VehicleRouter
 problem_types: [vehicle_routing, delivery_planning, route_optimization]
 keywords: [route, routing, delivery, deliveries, vehicle, van, truck, driver, stop, logistics, fleet, dispatch]
@@ -36,6 +37,10 @@ outputs:
   routes:
     description: Every vehicle with its load, distance and cost.
     columns: [vehicle, load, capacity, leaves, back, distance_km, cost]
+answer:
+  description: "Every stop with its vehicle. Without `order`, the stops are taken in the order of the rows, and without `service_begins` the best times for that order are worked out."
+  columns: [vehicle, stop]
+  optional_columns: [order, service_begins]
 compute: [pyvrp]
 skills: [tables.read, geography.distance]
 strategies:

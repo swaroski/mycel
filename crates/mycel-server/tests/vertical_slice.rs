@@ -614,8 +614,8 @@ async fn another_agent_can_run_and_follow_an_objective_over_mcp() {
 
     let init = rpc("initialize", serde_json::json!({ "protocolVersion": "2025-03-26" })).await;
     assert_eq!(init["result"]["protocolVersion"], "2025-03-26");
-    // Three more where the solvers are installed.
-    assert_eq!(rpc("tools/list", Value::Null).await["result"]["tools"].as_array().unwrap().len(), if state.solvers.is_some() { 7 } else { 4 });
+    // Five more where the solvers are installed.
+    assert_eq!(rpc("tools/list", Value::Null).await["result"]["tools"].as_array().unwrap().len(), if state.solvers.is_some() { 9 } else { 4 });
     assert_eq!(rpc("nope", Value::Null).await["error"]["code"], -32601);
     let note = serde_json::json!({ "jsonrpc": "2.0", "method": "notifications/initialized" });
     assert_eq!(mcp::handle(State(state.clone()), Default::default(), Json(note)).await.status(), 202);

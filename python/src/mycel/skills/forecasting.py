@@ -34,16 +34,25 @@ def _season(total: np.ndarray, horizon: int) -> np.ndarray:
     return np.array([total[max(0, n - YEAR + h - 1) : n - YEAR + h + 2].mean() for h in range(horizon)]) / before
 
 
-@skill("forecasting.outlook", "1.0.0")
+@skill("forecasting.outlook", "1.1.0")
 def outlook(past: np.ndarray, horizon: int) -> Outlook:
     """Forecasts many related weekly series: each one's mean over the last 26
-    weeks, times a season shared by all of them. Also returns how wrong the
+    weeks, times a season shared by all of them. With a year and a half of data it
+    takes the middle of that and the series' own weeks of a year ago. Also returns how wrong the
     same rule was at earlier dates, pooled over all series."""
     import numpy as np
 
     def at(upto: int) -> np.ndarray:
         level = past[:, max(0, upto - RECENT) : upto].mean(1)
-        return level[:, None] * _season(past[:, :upto].sum(0), horizon)
+        shared = level[:, None] * _season(past[:, :upto].sum(0), horizon)
+        return shared if upto < YEAR + RECENT else (shared + own(upto)) / 2
+
+    def own(upto: int) -> np.ndarray:
+        """Each series' own weeks of a year ago, moved by how much all of them
+        grew since. It knows a Christmas product, and the shared season does not."""
+        then, now = past[:, upto - YEAR - RECENT : upto - YEAR].sum(), past[:, upto - RECENT : upto].sum()
+        weeks = np.stack([past[:, max(0, upto - YEAR + h - 1) : upto - YEAR + h + 2].mean(1) for h in range(horizon)], axis=1)
+        return weeks * (now / then if then > 0 else 1.0)
 
     n, found = past.shape[1], []
     for back in range(6):

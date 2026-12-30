@@ -2,6 +2,7 @@ name: spending-review
 version: 1.0.0
 mycel: ">=0.1.0"
 summary: Goes through public projects and contracts and lists what deserves a question, such as cost over plan, delay, purchases split under the tender limit, repeated payments and single bids, each with its rows.
+area: Money
 entry: solver:SpendingReview
 problem_types: [public_spending, procurement_review, budget_analysis]
 keywords: [public, budget, spending, procurement, contract, tender, supplier, city, government, infrastructure, project, delay, overrun, audit, civic]

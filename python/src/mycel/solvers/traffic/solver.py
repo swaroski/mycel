@@ -147,9 +147,10 @@ class TrafficPlanner(Solver):
                             break
                         mine = tuple(sorted((*mine, step)))
                     chosen = max(chosen, mine, key=lambda c: saved(c) if c else 0.0)
+        cut = time.perf_counter() > until
         end = model.balance(self._net(data, chosen), max(1.0, seconds * 0.15), FINE, tried[chosen]) if chosen else today
         best = self._candidate(data, "drivers settled on their ways", end.flow, end.gap, chosen)
-        best.time_limited = max(end.gap, today.gap) > ROUGH
+        best.time_limited = cut or max(end.gap, today.gap) > ROUGH
         if chosen:
             best.solution["today"] = {"flow": [float(f"{f:.12g}") for f in today.flow], "vehicle_hours": now, "gap": today.gap}
             best.metrics["hours_saved"] = round(now - best.solution["totals"]["vehicle_hours"], 3)

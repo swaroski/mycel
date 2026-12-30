@@ -1,0 +1,11 @@
+solver: architecture-simulator
+objective: Find out how many replicas an invented ticket shop needs on the day of a big concert
+datasets:
+  services: services.csv
+  calls: calls.csv
+  traffic: traffic.csv
+constraints:
+  - p95 <= 400
+  - busy <= 0.85
+parameters:
+  at_least: 2

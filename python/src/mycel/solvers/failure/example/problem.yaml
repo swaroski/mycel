@@ -1,0 +1,8 @@
+solver: failure-predictor
+objective: Decide when to replace the wearing parts of 50 machines in an invented packing plant, before they break
+datasets:
+  history: history.csv
+  machines: machines.csv
+parameters:
+  today: 2026-06-30
+  ahead: 90

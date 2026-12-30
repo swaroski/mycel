@@ -1,0 +1,11 @@
+measure,cost,element,column,change
+Deepen Meadow basin,900000,Meadow basin,volume,50000
+Smaller outlet at Meadow basin,120000,Meadow basin,release,-6
+Widen Town reach,1400000,Town reach,capacity,20
+Raise banks of Mill ditch,650000,Mill ditch,capacity,7
+Raise banks of Lower brook,1100000,Lower brook,capacity,12
+Ponds in the business park,380000,Business park,curve_number,-14
+Ponds in the business park,,Business park,lag_hours,0.6
+Green roofs in the estate,520000,New estate,curve_number,-9
+Field strips in the east,210000,East fields,curve_number,-6
+Larger estate drain,240000,Estate drain,capacity,5

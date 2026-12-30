@@ -1,0 +1,143 @@
+{
+  "solver": "digital-twin",
+  "version": "1.0.0",
+  "mycel": "0.1.0",
+  "about": "five measured data sets of the American standards institute NIST, whose best constants and their errors are certified to ten digits, each written as a model of change. Then invented machines with known constants, half of which change during the last quarter.",
+  "python": "3.10.12",
+  "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+  "quick": false,
+  "model_tokens": 0,
+  "summary": {
+    "certified_sets_solved": "5 of 5",
+    "furthest_from_a_certified_value_in_its_errors": 0.00032,
+    "true_constant_in_the_95_range": "35 of 36",
+    "changed_machines_noticed": "12 of 12",
+    "false_alarms": "0 of 12",
+    "miss_against_saying_nothing_changes": 0.109
+  },
+  "cases": [
+    {
+      "case": "Misra1a",
+      "status": "solved",
+      "off": 1e-05,
+      "range_ratio": [
+        1.0,
+        1.0
+      ],
+      "constants": {
+        "b1": 238.94214864973335,
+        "b2": 0.000550156383294339
+      }
+    },
+    {
+      "case": "Misra1b",
+      "status": "solved",
+      "off": 0.0,
+      "range_ratio": [
+        1.0,
+        1.0
+      ],
+      "constants": {
+        "b1": 337.9974572087652,
+        "b2": 0.00039039091834435147
+      }
+    },
+    {
+      "case": "Rat43",
+      "status": "solved",
+      "off": 2e-05,
+      "range_ratio": [
+        0.928,
+        0.757,
+        0.768,
+        0.759
+      ],
+      "constants": {
+        "b1": 699.6417798992418,
+        "b2": 5.277100511125258,
+        "b3": 0.7596282581223913,
+        "b4": 1.2792413510123886
+      }
+    },
+    {
+      "case": "MGH17",
+      "status": "solved",
+      "off": 3e-05,
+      "range_ratio": [
+        0.965,
+        0.959,
+        0.959,
+        0.959,
+        0.959
+      ],
+      "constants": {
+        "b1": 0.37541005207587114,
+        "b2": 1.9358469090558172,
+        "b3": -1.464687132933724,
+        "b4": 0.012867536571213409,
+        "b5": 0.022122729944045384
+      }
+    },
+    {
+      "case": "Lanczos3",
+      "status": "solved",
+      "off": 0.00032,
+      "range_ratio": [
+        0.955,
+        0.955,
+        0.957,
+        0.955,
+        0.956,
+        0.957
+      ],
+      "constants": {
+        "b1": 0.08681641576464447,
+        "b2": 0.9549810221177145,
+        "b3": 0.8440077764977147,
+        "b4": 2.951595963638762,
+        "b5": 1.5825685874900937,
+        "b6": 4.986367644756831
+      }
+    },
+    {
+      "case": "machines 0",
+      "status": "solved",
+      "held": 9,
+      "asked": 9,
+      "changed_noticed": 3,
+      "false_alarms": 0,
+      "inside_range": 0.95238,
+      "error_against_no_change": 0.18332
+    },
+    {
+      "case": "machines 1",
+      "status": "solved",
+      "held": 9,
+      "asked": 9,
+      "changed_noticed": 3,
+      "false_alarms": 0,
+      "inside_range": 0.97619,
+      "error_against_no_change": 0.05676
+    },
+    {
+      "case": "machines 2",
+      "status": "solved",
+      "held": 8,
+      "asked": 9,
+      "changed_noticed": 3,
+      "false_alarms": 0,
+      "inside_range": 0.96825,
+      "error_against_no_change": 0.10582
+    },
+    {
+      "case": "machines 3",
+      "status": "solved",
+      "held": 9,
+      "asked": 9,
+      "changed_noticed": 3,
+      "false_alarms": 0,
+      "inside_range": 0.96032,
+      "error_against_no_change": 0.08948
+    }
+  ]
+}

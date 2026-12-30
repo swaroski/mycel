@@ -1,0 +1,52 @@
+name: database-optimizer
+version: 1.0.0
+mycel: ">=0.1.0"
+summary: Chooses which database indexes to create so that your queries read least, within a limit on their size and with the cost of keeping them up to date counted in.
+area: Software and AI
+entry: solver:DatabaseOptimizer
+problem_types: [index_selection, performance_tuning, resource_allocation]
+keywords: [database, sql, index, indexes, query, queries, slow, table, postgres, mysql, sqlite, performance, tuning, scan, join, storage]
+objective: Make the queries of a database cheaper with few indexes
+datasets:
+  queries:
+    description: One row per query with its SQL and how often it runs, for example in a day. Write changing values as `?`. `keeps` is the share of rows that a condition with <, >, BETWEEN or LIKE keeps, when you know it.
+    columns: [query, sql, runs]
+    optional_columns: [keeps]
+  columns:
+    description: One row per column of each table, with the number of rows in the table and of distinct values in the column. `bytes` is its average width, 8 if left out. `key` is yes for the columns of the primary key.
+    columns: [table, column, rows, distinct]
+    optional_columns: [bytes, key]
+  indexes:
+    required: false
+    description: The indexes that exist besides the primary keys, with their columns in order, separated by semicolons.
+    columns: [index, table, columns]
+constraints:
+  size: The most that new indexes may take, in megabytes, `<=`.
+  indexes: The most new indexes, `<=`.
+outputs:
+  indexes:
+    description: The indexes to create, with the statement for each.
+    columns: [table, columns, megabytes, statement]
+  queries:
+    description: What each query costs before and after.
+    columns: [query, runs, before, after, uses]
+compute: [highs]
+skills: [tables.read, constraints.at_most, optimization.linear_model]
+strategies:
+  an index for each filter: One index on the most selective column that each query compares with a value, the most frequent queries first.
+  least work: An integer program over all useful indexes, ways to join and ways to read each table, exact for the cost model.
+verification:
+  - The cost of every query with and without the new indexes worked out again by a second reading of the SQL
+  - Every index left out in turn, and every other index of one or two columns added in turn, to see that nothing is cheaper
+  - A database made in SQLite with invented rows of the same shape, in which every query runs before and after, with the steps counted
+metrics: [work_saved, megabytes, new_indexes, before, after, proven_optimal]
+resources: { memory_mb: 2048, seconds: 180, processors: 1 }
+permissions: { network: false, write_files: false }
+agent_brief: Take the queries and their counts from the database's own statistics, such as pg_stat_statements, and the distinct values from pg_stats or a count. Include the inserts, updates and deletes, because they decide whether an index is worth its upkeep. Write values as `?`. The result is a list to try. Say so, and have the user compare EXPLAIN on a copy of the real data before and after.
+limitations:
+  - The example is invented.
+  - It understands SELECT with joins, AND, GROUP BY, ORDER BY and LIMIT, and INSERT, UPDATE and DELETE on one table. Subqueries and unions have to be split. Conditions with OR or functions are read as filters that no index helps.
+  - Values count as evenly spread and columns as independent of each other. A value that is far more frequent than the others behaves differently.
+  - The cost model is a simpler form of PostgreSQL's, with its default costs for pages and rows. The planner of your database may choose otherwise.
+  - Only ordinary B-tree indexes are proposed. Partial, expression, hash and full-text indexes are not.
+  - Up to 200 queries, 5 tables in a query and 1,500 possible indexes.

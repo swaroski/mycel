@@ -88,6 +88,11 @@ Set `folder: true` on a dataset that takes a folder of files. Put an example in
 Name the tables in the solution that another solver could use under `outputs`,
 with a description and their columns. A flow can then take them.
 
+To let your solver check an answer from elsewhere, describe its table under `answer` in
+`solver.yaml`. In the solver, set `answer` to the same columns with a function that reads
+each, and write `outside`, which turns the rows into a candidate. `solvers/siting` is the
+shortest example.
+
 ## Solvers and engines it needs
 
 Name the engines you import under `compute`. The Solve page then says what is missing
@@ -121,6 +126,9 @@ give up under `preferences`, and say what decides between them. `strategies` lis
 it tries, by the names your candidates have, with the baseline first. `mycel inspect` and
 the Solve page show both.
 
+`area` in the manifest is the heading under which `mycel list` and the Solve page show your
+solver, such as `Money` or `Environment`. Without one it is listed under `Other`.
+
 ## Limits and a benchmark
 
 `resources` in the manifest is the most your solver gets on a server: `memory_mb`,
@@ -141,6 +149,9 @@ from mycel.skills import load
 
 rank = load("retrieval.rank")
 ```
+
+`formulas.read(text, names)` turns a formula from a user's file into something you can
+calculate with, and refuses anything that is not arithmetic. Never use `eval` for that.
 
 To offer skills of your own, put them in `skills.py` in the solver's folder and name
 them after it:
@@ -195,6 +206,23 @@ tools: [tides_today]
 
 Installing it calls nothing. It appears under Connections, where a person connects it.
 `tools` names the ones to keep. The server reads new packages when it starts.
+
+## Starting from the plan in force
+
+Give a solver an optional table called `current` when a new plan should change little of the old
+one. Its columns are those of `answer`. A watched plan is then handed to it when news arrives.
+`workforce-scheduler` first finds the fewest changes that make a valid roster, and then the best
+roster with that many.
+
+## Testing it
+
+```bash
+mycel prove path/to/your-solver
+```
+
+This solves the example twice, compares it with the simple way, changes the files and the limits,
+and spoils up to 60 answers. It fails when a changed file makes the solver crash, when a looser
+limit makes the answer worse, or when the checker notices fewer than four in five spoiled answers.
 
 ## Before you share one
 

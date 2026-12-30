@@ -72,8 +72,25 @@ fn tools(partner: bool, solvers: bool) -> Value {
                 "datasets": { "type": "object", "description": "The solver's dataset role to one of the file names." },
                 "constraints": { "type": "array", "items": { "type": "string" }, "description": "Such as service_level >= 95%" },
                 "parameters": { "type": "object" },
-                "seed": { "type": "integer", "default": 0 }
+                "seed": { "type": "integer", "default": 0 },
+                "answer": { "type": "string", "description": "An answer you or somebody else already has, as a CSV or Markdown table with the columns under `answer` in the solver's entry. The solver then checks it instead of giving its own." }
             }, "required": ["solver", "files", "datasets"] }
+        }));
+        tools.push(json!({
+            "name": "mycel_list_watches",
+            "description": "The plans that are kept under watch: whether each still works, and the solve with the newest plan.",
+            "inputSchema": { "type": "object", "properties": {} }
+        }));
+        tools.push(json!({
+            "name": "mycel_tell_watch",
+            "description": "Pass new facts to a watched plan. Mycel checks whether the plan still works and prepares a new one, which a person has to accept. Returns the id of a solve. Send only the parts you need.",
+            "inputSchema": { "type": "object", "properties": {
+                "id": { "type": "string" },
+                "tables": { "type": "object", "description": "A table's name to its whole new content as CSV.", "additionalProperties": { "type": "string" } },
+                "add": { "type": "object", "description": "A table's name to a list of rows to add, each an object with its columns." },
+                "changes": { "type": "array", "items": { "type": "string" }, "description": "Such as staff.hourly_cost * 1.1 where name = Ann" },
+                "constraints": { "type": "array", "items": { "type": "string" }, "description": "All limits anew, such as budget <= 900" }
+            }, "required": ["id"] }
         }));
         tools.push(json!({
             "name": "mycel_solve_result",
@@ -151,13 +168,19 @@ async fn call(state: &Arc<AppState>, name: &str, args: &Value, partner: Option<&
         "mycel_list_solvers" if partner.is_none() => Ok(json!(state.solvers.as_ref().map(|s| s.list()).unwrap_or_default())),
         "mycel_solve" if partner.is_none() => {
             let mut problem = json!({ "objective": args["objective"].as_str().unwrap_or_default(), "datasets": args["datasets"] });
-            for key in ["constraints", "parameters", "seed"] {
+            for key in ["constraints", "parameters", "seed", "answer"] {
                 if !args[key].is_null() {
                     problem[key] = args[key].clone();
                 }
             }
             let files = args["files"].as_object().into_iter().flatten().map(|(name, text)| (name.clone(), text.as_str().unwrap_or_default().as_bytes().to_vec())).collect();
             let id = solvers::start(state, solvers::Request { solver: args["solver"].as_str().unwrap_or_default().into(), problem, files }).await?;
+            Ok(json!({ "id": id, "status": "running" }))
+        }
+        "mycel_list_watches" if partner.is_none() => crate::watch::list(state).await.map(Value::from).map_err(|e| e.to_string()),
+        "mycel_tell_watch" if partner.is_none() => {
+            let news: serde_json::Map<String, Value> = ["tables", "add", "changes", "constraints"].iter().filter(|k| !args[**k].is_null()).map(|k| (k.to_string(), args[*k].clone())).collect();
+            let id = crate::watch::event(state, args["id"].as_str().unwrap_or_default(), news.into()).await?;
             Ok(json!({ "id": id, "status": "running" }))
         }
         "mycel_solve_result" if partner.is_none() => {

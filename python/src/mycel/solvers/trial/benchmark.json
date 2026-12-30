@@ -1,0 +1,351 @@
+{
+  "solver": "experiment-designer",
+  "version": "1.0.0",
+  "mycel": "0.1.0",
+  "about": "28 two-level designs from the handbook of NIST (after Box, Hunter and Hunter), compared by the number of effects of low order that coincide, and orthogonal designs for factors with three levels.",
+  "python": "3.10.12",
+  "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+  "quick": false,
+  "model_tokens": 0,
+  "summary": {
+    "same_as_published": 28,
+    "better_than_published": 0,
+    "worse_than_published": 0,
+    "balanced_designs_found": "3 of 3",
+    "solved": "31 of 31"
+  },
+  "cases": [
+    {
+      "case": "2to3m1",
+      "status": "solved",
+      "runs": 4,
+      "design": "fraction",
+      "efficiency": 1.0,
+      "coincide": "[1, 0, 0]",
+      "published": "[1, 0, 0]",
+      "verdict": "same",
+      "seconds": 0.5
+    },
+    {
+      "case": "2to4m1",
+      "status": "solved",
+      "runs": 8,
+      "design": "fraction",
+      "efficiency": 1.0,
+      "coincide": "[0, 1, 0]",
+      "published": "[0, 1, 0]",
+      "verdict": "same",
+      "seconds": 0.6
+    },
+    {
+      "case": "2to5m1",
+      "status": "solved",
+      "runs": 16,
+      "design": "fraction",
+      "efficiency": 1.0,
+      "coincide": "[0, 0, 1]",
+      "published": "[0, 0, 1]",
+      "verdict": "same",
+      "seconds": 0.3
+    },
+    {
+      "case": "2to5m2",
+      "status": "solved",
+      "runs": 8,
+      "design": "fraction",
+      "efficiency": 1.0,
+      "coincide": "[2, 1, 0]",
+      "published": "[2, 1, 0]",
+      "verdict": "same",
+      "seconds": 0.3
+    },
+    {
+      "case": "2to6m1",
+      "status": "solved",
+      "runs": 32,
+      "design": "fraction",
+      "efficiency": 1.0,
+      "coincide": "[0, 0, 0]",
+      "published": "[0, 0, 0]",
+      "verdict": "same",
+      "seconds": 0.3
+    },
+    {
+      "case": "2to6m2",
+      "status": "solved",
+      "runs": 16,
+      "design": "fraction",
+      "efficiency": 1.0,
+      "coincide": "[0, 3, 0]",
+      "published": "[0, 3, 0]",
+      "verdict": "same",
+      "seconds": 0.3
+    },
+    {
+      "case": "2to6m3",
+      "status": "solved",
+      "runs": 8,
+      "design": "fraction",
+      "efficiency": 1.0,
+      "coincide": "[4, 3, 0]",
+      "published": "[4, 3, 0]",
+      "verdict": "same",
+      "seconds": 0.3
+    },
+    {
+      "case": "2to7m1",
+      "status": "solved",
+      "runs": 64,
+      "design": "fraction",
+      "efficiency": 1.0,
+      "coincide": "[0, 0, 0]",
+      "published": "[0, 0, 0]",
+      "verdict": "same",
+      "seconds": 0.3
+    },
+    {
+      "case": "2to7m2",
+      "status": "solved",
+      "runs": 32,
+      "design": "fraction",
+      "efficiency": 1.0,
+      "coincide": "[0, 1, 2]",
+      "published": "[0, 1, 2]",
+      "verdict": "same",
+      "seconds": 0.3
+    },
+    {
+      "case": "2to7m3",
+      "status": "solved",
+      "runs": 16,
+      "design": "fraction",
+      "efficiency": 1.0,
+      "coincide": "[0, 7, 0]",
+      "published": "[0, 7, 0]",
+      "verdict": "same",
+      "seconds": 0.3
+    },
+    {
+      "case": "2to7m4",
+      "status": "solved",
+      "runs": 8,
+      "design": "fraction",
+      "efficiency": 1.0,
+      "coincide": "[7, 7, 0]",
+      "published": "[7, 7, 0]",
+      "verdict": "same",
+      "seconds": 0.3
+    },
+    {
+      "case": "2to8m1",
+      "status": "solved",
+      "runs": 128,
+      "design": "fraction",
+      "efficiency": 1.0,
+      "coincide": "[0, 0, 0]",
+      "published": "[0, 0, 0]",
+      "verdict": "same",
+      "seconds": 0.4
+    },
+    {
+      "case": "2to8m2",
+      "status": "solved",
+      "runs": 64,
+      "design": "fraction",
+      "efficiency": 1.0,
+      "coincide": "[0, 0, 2]",
+      "published": "[0, 0, 2]",
+      "verdict": "same",
+      "seconds": 0.4
+    },
+    {
+      "case": "2to8m3",
+      "status": "solved",
+      "runs": 32,
+      "design": "fraction",
+      "efficiency": 1.0,
+      "coincide": "[0, 3, 4]",
+      "published": "[0, 3, 4]",
+      "verdict": "same",
+      "seconds": 0.4
+    },
+    {
+      "case": "2to8m4",
+      "status": "solved",
+      "runs": 16,
+      "design": "fraction",
+      "efficiency": 1.0,
+      "coincide": "[0, 14, 0]",
+      "published": "[0, 14, 0]",
+      "verdict": "same",
+      "seconds": 0.3
+    },
+    {
+      "case": "2to9m2",
+      "status": "solved",
+      "runs": 128,
+      "design": "fraction",
+      "efficiency": 1.0,
+      "coincide": "[0, 0, 0]",
+      "published": "[0, 0, 0]",
+      "verdict": "same",
+      "seconds": 0.4
+    },
+    {
+      "case": "2to9m3",
+      "status": "solved",
+      "runs": 64,
+      "design": "fraction",
+      "efficiency": 1.0,
+      "coincide": "[0, 1, 4]",
+      "published": "[0, 1, 4]",
+      "verdict": "same",
+      "seconds": 0.5
+    },
+    {
+      "case": "2to9m4",
+      "status": "solved",
+      "runs": 32,
+      "design": "fraction",
+      "efficiency": 1.0,
+      "coincide": "[0, 6, 8]",
+      "published": "[0, 6, 8]",
+      "verdict": "same",
+      "seconds": 0.5
+    },
+    {
+      "case": "2to9m5",
+      "status": "solved",
+      "runs": 16,
+      "design": "fraction",
+      "efficiency": 1.0,
+      "coincide": "[4, 14, 8]",
+      "published": "[4, 14, 8]",
+      "verdict": "same",
+      "seconds": 0.5
+    },
+    {
+      "case": "2to10m3",
+      "status": "solved",
+      "runs": 128,
+      "design": "fraction",
+      "efficiency": 1.0,
+      "coincide": "[0, 0, 3]",
+      "published": "[0, 0, 3]",
+      "verdict": "same",
+      "seconds": 0.6
+    },
+    {
+      "case": "2to10m4",
+      "status": "solved",
+      "runs": 64,
+      "design": "fraction",
+      "efficiency": 1.0,
+      "coincide": "[0, 2, 8]",
+      "published": "[0, 2, 8]",
+      "verdict": "same",
+      "seconds": 0.6
+    },
+    {
+      "case": "2to10m5",
+      "status": "solved",
+      "runs": 32,
+      "design": "fraction",
+      "efficiency": 1.0,
+      "coincide": "[0, 10, 16]",
+      "published": "[0, 10, 16]",
+      "verdict": "same",
+      "seconds": 0.5
+    },
+    {
+      "case": "2to10m6",
+      "status": "solved",
+      "runs": 16,
+      "design": "fraction",
+      "efficiency": 1.0,
+      "coincide": "[8, 18, 16]",
+      "published": "[8, 18, 16]",
+      "verdict": "same",
+      "seconds": 0.5
+    },
+    {
+      "case": "2to11m4",
+      "status": "solved",
+      "runs": 128,
+      "design": "fraction",
+      "efficiency": 1.0,
+      "coincide": "[0, 0, 6]",
+      "published": "[0, 0, 6]",
+      "verdict": "same",
+      "seconds": 0.7
+    },
+    {
+      "case": "2to11m5",
+      "status": "solved",
+      "runs": 64,
+      "design": "fraction",
+      "efficiency": 1.0,
+      "coincide": "[0, 4, 14]",
+      "published": "[0, 4, 14]",
+      "verdict": "same",
+      "seconds": 0.5
+    },
+    {
+      "case": "2to11m6",
+      "status": "solved",
+      "runs": 32,
+      "design": "fraction",
+      "efficiency": 1.0,
+      "coincide": "[0, 25, 0]",
+      "published": "[0, 25, 0]",
+      "verdict": "same",
+      "seconds": 0.5
+    },
+    {
+      "case": "2to11m7",
+      "status": "solved",
+      "runs": 16,
+      "design": "fraction",
+      "efficiency": 1.0,
+      "coincide": "[12, 26, 28]",
+      "published": "[12, 26, 28]",
+      "verdict": "same",
+      "seconds": 0.5
+    },
+    {
+      "case": "2to15m11",
+      "status": "solved",
+      "runs": 16,
+      "design": "fraction",
+      "efficiency": 1.0,
+      "coincide": "[35, 105, 168]",
+      "published": "[35, 105, 168]",
+      "verdict": "same",
+      "seconds": 1.1
+    },
+    {
+      "case": "four factors with three levels in 9 runs",
+      "status": "solved",
+      "runs": 9,
+      "design": "D-optimal",
+      "efficiency": 1.0,
+      "seconds": 0.3
+    },
+    {
+      "case": "one with two and seven with three levels in 18 runs",
+      "status": "solved",
+      "runs": 18,
+      "design": "D-optimal",
+      "efficiency": 1.0,
+      "seconds": 0.5
+    },
+    {
+      "case": "eleven factors with two levels in 12 runs",
+      "status": "solved",
+      "runs": 12,
+      "design": "Plackett-Burman",
+      "efficiency": 1.0,
+      "seconds": 0.4
+    }
+  ]
+}

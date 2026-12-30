@@ -90,9 +90,15 @@ def test_the_backtest_does_not_depend_on_the_weeks_it_is_tested_on(solved, tmp_p
     assert other.solution["policies"] != solved.solution["policies"]
 
 
-def test_a_missed_target_is_never_signed_off():
-    # The Christmas quarter of 2011: neither this method nor the textbook one foresaw it.
-    result = SOLVER.solve(problem(parameters={}))
+def test_a_missed_target_is_never_signed_off(tmp_path):
+    # In the last quarter people suddenly buy four times as much, which nothing before it shows.
+    with open(FOLDER / "sales.csv", newline="") as f:
+        rows = [{**r, "quantity": float(r["quantity"]) * (4 if r["date"] > "2011-06-10" else 1)} for r in csv.DictReader(f)]
+    with open(tmp_path / "sales.csv", "w", newline="") as f:
+        out = csv.DictWriter(f, rows[0].keys())
+        out.writeheader()
+        out.writerows(rows)
+    result = SOLVER.solve(problem(datasets={"sales": str(tmp_path / "sales.csv"), "inventory": str(FOLDER / "inventory.csv")}))
     assert result.status == "unverified" and result.metrics["backtest_service_level"] < 0.95
     assert not any(f.status == "verified" for f in result.findings)
 

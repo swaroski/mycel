@@ -12,6 +12,7 @@ from typing import Any
 
 from pydantic import Field as Setting
 
+from mycel.answer import names
 from mycel.core import Candidate, Check, Finding, NeedsInput, Problem, Solver, Strict
 from mycel.skills import documents, tables
 
@@ -96,8 +97,43 @@ def evidence(file: str, line: int, column: str, value: str) -> dict[str, Any]:
     return {"file": file, "line": line, "field": column, "value": value}
 
 
+# What an audit can report, for reading one from elsewhere. Kinds that share a
+# number describe one problem in different words.
+KINDS = {
+    "duplicate_payment": 1, "possible_duplicate_payment": 1, "overpaid_invoice": 1, "duplicate_invoice": 2, "possible_duplicate_invoice": 2, "total_error": 3, "entered_wrong": 3,
+    "line_error": 3, "partly_paid_invoice": 4, "possible_short_payment": 4, "payment_without_invoice": 5, "ambiguous_payment": 5, "payee_mismatch": 6, "reference_mismatch": 7,
+    "currency_mismatch": 8, "price_above_contract": 9, "outside_contract": 10, "billed_not_received": 11, "document_not_entered": 12, "unreadable_document": 13, "unpaid_invoice": 14,
+}
+
+
+def _kind(raw: str) -> str:
+    kind = re.sub(r"[\s-]+", "_", raw.strip().lower())
+    if kind not in KINDS:
+        raise ValueError(f"{raw!r} is not one of {', '.join(sorted(KINDS))}")
+    return kind
+
+
 class DocumentAudit(Solver):
     Params = Params
+    answer = ({"type": _kind, "subject": tables.text}, {})
+
+    def outside(self, data: Data, rows: list[tables.Row]) -> tuple[Candidate, list[Check]]:
+        """An audit is a list of findings, so it is held against a complete one."""
+        ours = self.propose(data, 0, [], 0)[0]
+        known = {squash(x) for x in [*(b.id for b in data.bills), *(p["payment_id"] for p in data.payments), *data.unread, *(d.file for d in data.papers), *(f["subject"] for f in ours.solution["findings"])]}
+        strange = [f"{r['subject']} is not in your files" for r in rows if squash(r["subject"]) not in known]
+        # Of a pair, such as two payments of one invoice, either may be named.
+        true = [({squash(f["subject"]), squash(f.get("other") or f["subject"])}, f) for f in ours.solution["findings"]]
+        said = {(KINDS[r["type"]], squash(r["subject"])) for r in rows}
+        missed = [f["text"] for subjects, f in true if f["confidence"] == "certain" and not any((KINDS[f["type"]], s) in said for s in subjects)]
+        extra = [f"{r['subject']} as {r['type'].replace('_', ' ')}" for r in rows if squash(r["subject"]) in known and not any(KINDS[f["type"]] == KINDS[r["type"]] and squash(r["subject"]) in subjects for subjects, f in true)]
+        sure = sum(f["confidence"] == "certain" for _, f in true)
+        few = lambda texts: "; ".join(texts[:5]) + (f" and {len(texts) - 5} more" if len(texts) > 5 else "")  # noqa: E731
+        return Candidate(name="the answer", solution=ours.solution), [
+            names(list(dict.fromkeys(strange))),
+            Check(name="nothing_missed", kind="constraint", passed=not missed, detail=f"{len(missed)} of {sure} are missing: {few(missed)}" if missed else f"all {sure} findings that are certain are in the answer"),
+            Check(name="nothing_extra", kind="constraint", required=False, passed=not extra, detail=f"Mycel did not find {few(extra)}. Look at these yourself" if extra else "Mycel found everything it reports too"),
+        ]
 
     def prepare(self, problem: Problem, params: Params) -> Data:
         files = problem.datasets

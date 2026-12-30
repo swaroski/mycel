@@ -38,7 +38,7 @@ def run(case: str) -> dict:
     import numpy as np
     from scipy.sparse.csgraph import floyd_warshall
 
-    began, (n, roads, most, *rest) = time.perf_counter(), fetched(case)
+    began, (n, _, most, *rest) = time.perf_counter(), fetched(case)
     direct = np.full((n, n), np.inf)
     # A road that is listed twice counts with its last length, as the library says.
     for a, b, length in zip(rest[0::3], rest[1::3], rest[2::3]):

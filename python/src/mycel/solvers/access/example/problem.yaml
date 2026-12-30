@@ -1,0 +1,6 @@
+solver: accessibility-auditor
+objective: Find what keeps people with disabilities from using the website of an invented town library
+datasets:
+  pages: pages
+parameters:
+  level: AA

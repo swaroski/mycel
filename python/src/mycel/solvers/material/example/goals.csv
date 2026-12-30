@@ -1,0 +1,4 @@
+goal,index,weight,aim
+light at given stiffness,modulus^(1/2) / density,5,high
+light at given strength,strength^(2/3) / density,1,high
+cheap at given stiffness,density * price / modulus^(1/2),4,low
