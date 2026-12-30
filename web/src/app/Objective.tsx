@@ -2,12 +2,12 @@ import { ArrowUp, Check, CircleAlert, Pause, Play, RotateCw, Square } from 'luci
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Button, DemoNote, Empty, ErrorState, Loading, Status } from '../components/ui';
-import { decideApproval, getWorkspace, type WsEvent } from '../lib/api';
+import { cancelObjective, continueObjective, decideApproval, getWorkspace, pauseObjective, steerObjective, type WsEvent } from '../lib/api';
 import { useRemote } from '../lib/hooks';
 import { demoScenario, useRun } from './data';
 import { WORK } from './demo';
 import SwarmView from './SwarmGraph';
-import { approvalAsk, buildSwarm, describe } from './swarm';
+import { approvalAsk, buildSwarm, describe, ended } from './swarm';
 
 const TABS = ['Overview', 'Activity', 'Agents', 'Artifacts', 'Evidence'] as const;
 type Tab = (typeof TABS)[number];
@@ -80,10 +80,12 @@ export default function Objective() {
 
   const live = !run.demo && ws.state === 'ready' ? ws.data : null;
   const objective = live?.objective ?? row?.objective ?? '';
-  const done = events.some((e) => e.kind === 'objective.completed');
-  const failed = events.some((e) => e.kind === 'objective.failed') || live?.status === 'failed';
+  const done = ended(events) === 'completed';
+  const failed = ended(events) === 'failed' || (!ended(events) && live?.status === 'failed');
   const ask = events.filter((e) => e.kind === 'approval.requested').find((r) => !events.some((e) => e.kind === 'approval.decided' && (e.payload as P).approval_id === (r.payload as P).approval_id));
-  const status = stopped ? 'Terminated' : failed ? 'Failed' : done ? 'Completed' : ask ? 'Awaiting your decision' : paused ? 'Paused' : row?.state === 'Scheduled' ? `Scheduled · ${row.due}` : 'In progress';
+  // On the local server a pause is an event like any other; the latest one says where it stands.
+  const held = !done && !failed && events.findLast((e) => e.kind === 'operator.paused' || e.kind === 'operator.resumed')?.kind === 'operator.paused';
+  const status = stopped ? 'Terminated' : failed ? 'Failed' : done ? 'Completed' : ask ? 'Awaiting your decision' : paused || held ? 'Paused' : row?.state === 'Scheduled' ? `Scheduled · ${row.due}` : 'In progress';
   const result = live?.result ?? (done && sc ? sc.report.title : null);
   const delivered = events.find((e) => e.kind === 'result.delivered')?.payload as P | undefined;
   const findings = swarm.nodes.flatMap((n) => n.findings.map((f) => ({ by: n.label, text: f })));
@@ -118,7 +120,7 @@ export default function Objective() {
           <div className="min-w-0 grow basis-[24rem]">
             <h2 className="serif text-[21px] leading-tight text-balance sm:text-[24px]">{objective}</h2>
             <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[12.5px] text-muted">
-              <Status status={status} tone={stopped || failed ? 'failed' : done ? 'done' : ask || paused ? 'waiting' : 'active'} />
+              <Status status={status} tone={stopped || failed ? 'failed' : done ? 'done' : ask || paused || held ? 'waiting' : 'active'} />
               {agents.length > 0 && <span>{agents.length} agents</span>}
               {budget > 0 && <span className="num">${spent.toFixed(2)} of ${budget.toFixed(2)}</span>}
               {run.demo ? <DemoNote>Demonstration run</DemoNote> : <span>Live from the local server</span>}
@@ -135,7 +137,19 @@ export default function Objective() {
                 </Button>
               </>
             ) : (
-              <span className="max-w-[16rem] text-right text-[11.5px] text-muted">Pause and terminate need endpoints this server does not expose yet.</span>
+              <>
+              {failed && live?.can_continue && (
+                <Button size="sm" disabled={busy} onClick={() => { setBusy(true); setDecideError(null); continueObjective(id!).then(() => ws.state === 'ready' && ws.refresh(), (e: unknown) => setDecideError(e instanceof Error ? e.message : String(e))).finally(() => setBusy(false)); }}>
+                  <RotateCw size={12} /> Continue
+                </Button>
+              )}
+              <Button variant="quiet" size="sm" disabled={done || failed || busy} onClick={() => id && pauseObjective(id, !held).then(() => setDecideError(null), (e: unknown) => setDecideError(e instanceof Error ? e.message : String(e)))}>
+                {held ? <Play size={12} /> : <Pause size={12} />} {held ? 'Resume' : 'Pause'}
+              </Button>
+              <Button variant="danger" size="sm" disabled={done || failed || busy} onClick={() => window.confirm('Stop this objective? Its agents stop at their next step and it ends as failed.') && id && cancelObjective(id).then(() => setDecideError(null), (e: unknown) => setDecideError(e instanceof Error ? e.message : String(e)))}>
+                <Square size={11} /> Stop
+              </Button>
+              </>
             )}
           </div>
         </div>
@@ -292,26 +306,25 @@ export default function Objective() {
         {notes.slice(-2).map((n, i) => (
           <p key={i} className={'mb-2 rounded-[6px] px-2.5 py-1.5 text-[12.5px] ' + (n.ok ? 'bg-lilac-wash' : 'bg-ember-wash text-ember')}><b>"{n.text}"</b> {n.note}</p>
         ))}
-        {run.demo ? (
           <form
             className="flex items-end gap-2"
             onSubmit={(e) => {
               e.preventDefault();
               const text = steer.trim();
               if (!text) return;
-              setNotes((n) => [...n, { text, ...checkSteer(text, spent, budget || row?.budget || 0) }]);
+              if (run.demo) setNotes((n) => [...n, { text, ...checkSteer(text, spent, budget || row?.budget || 0) }]);
+              else if (id) steerObjective(id, text).then(() => setDecideError(null), (err: unknown) => setDecideError(err instanceof Error ? err.message : String(err)));
               setSteer('');
             }}
           >
             <label className="grow">
               <span className="sr-only">Steer this work</span>
-              <input value={steer} onChange={(e) => setSteer(e.target.value)} maxLength={500} disabled={done || stopped} placeholder={done ? 'This objective is finished.' : 'Steer this work, for example: ' + STEER_HINTS[notes.length % 3]} className="h-10 w-full rounded-[6px] border-[1.5px] border-ink bg-paper px-3 outline-none placeholder:text-muted focus:bg-surface disabled:opacity-50" />
+              <input value={steer} onChange={(e) => setSteer(e.target.value)} maxLength={500} disabled={done || stopped || (!run.demo && failed)} placeholder={done ? 'This objective is finished.' : 'Steer this work, for example: ' + STEER_HINTS[notes.length % 3]} className="h-10 w-full rounded-[6px] border-[1.5px] border-ink bg-paper px-3 outline-none placeholder:text-muted focus:bg-surface disabled:opacity-50" />
             </label>
-            <Button type="submit" disabled={!steer.trim() || done || stopped} aria-label="Send instruction" className="h-10 w-10 !px-0"><ArrowUp size={16} /></Button>
+            <Button type="submit" disabled={!steer.trim() || done || stopped || (!run.demo && failed)} aria-label="Send instruction" className="h-10 w-10 !px-0"><ArrowUp size={16} /></Button>
           </form>
-        ) : (
-          <p className="text-[12.5px] text-muted">Steering a running objective needs an endpoint this server does not expose yet. Open the demonstration workspace to try it.</p>
-        )}
+
+        {!run.demo && <p className="mt-1.5 text-[11.5px] text-muted">Agents see an instruction at their next step. It gives them no new permissions: every call is still checked.</p>}
         {run.demo && <p className="mt-1.5 text-[11.5px] text-muted">Instructions are checked against this objective's permissions and budget. In the demonstration the check runs in your browser; on a server it is enforced by the policy engine.</p>}
       </footer>
     </div>

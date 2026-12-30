@@ -1,0 +1,211 @@
+from,to,trips
+Hillcrest,Northgate,95
+Hillcrest,Millfield,57
+Hillcrest,Ashby,78
+Hillcrest,Weston,27
+Hillcrest,Station,295
+Hillcrest,Market,102
+Hillcrest,Old Town,74
+Hillcrest,Harbor,95
+Hillcrest,Westbank,54
+Hillcrest,Southgate,71
+Hillcrest,Riverside,85
+Hillcrest,University,102
+Hillcrest,Hospital,306
+Hillcrest,Airport,54
+Northgate,Hillcrest,61
+Northgate,Millfield,51
+Northgate,Ashby,81
+Northgate,Weston,57
+Northgate,Station,81
+Northgate,Market,102
+Northgate,Old Town,88
+Northgate,Harbor,37
+Northgate,Westbank,68
+Northgate,Southgate,37
+Northgate,Riverside,57
+Northgate,University,204
+Northgate,Hospital,102
+Northgate,Airport,27
+Millfield,Hillcrest,98
+Millfield,Northgate,27
+Millfield,Ashby,47
+Millfield,Weston,47
+Millfield,Station,91
+Millfield,Market,234
+Millfield,Old Town,68
+Millfield,Harbor,102
+Millfield,Westbank,68
+Millfield,Southgate,71
+Millfield,Riverside,34
+Millfield,University,265
+Millfield,Hospital,285
+Millfield,Airport,47
+Ashby,Hillcrest,98
+Ashby,Northgate,54
+Ashby,Millfield,61
+Ashby,Weston,34
+Ashby,Station,173
+Ashby,Market,183
+Ashby,Old Town,27
+Ashby,Harbor,71
+Ashby,Westbank,37
+Ashby,Southgate,40
+Ashby,Riverside,51
+Ashby,University,306
+Ashby,Hospital,112
+Ashby,Airport,27
+Weston,Hillcrest,30
+Weston,Northgate,74
+Weston,Millfield,78
+Weston,Ashby,44
+Weston,Station,295
+Weston,Market,255
+Weston,Old Town,47
+Weston,Harbor,74
+Weston,Westbank,81
+Weston,Southgate,47
+Weston,Riverside,40
+Weston,University,214
+Weston,Hospital,285
+Weston,Airport,68
+Station,Hillcrest,37
+Station,Northgate,68
+Station,Millfield,71
+Station,Ashby,47
+Station,Weston,27
+Station,Market,163
+Station,Old Town,88
+Station,Harbor,57
+Station,Westbank,27
+Station,Southgate,47
+Station,Riverside,44
+Station,University,204
+Station,Hospital,275
+Station,Airport,95
+Market,Hillcrest,88
+Market,Northgate,37
+Market,Millfield,30
+Market,Ashby,40
+Market,Weston,47
+Market,Station,224
+Market,Old Town,54
+Market,Harbor,27
+Market,Westbank,91
+Market,Southgate,61
+Market,Riverside,57
+Market,University,204
+Market,Hospital,102
+Market,Airport,34
+Old Town,Hillcrest,34
+Old Town,Northgate,47
+Old Town,Millfield,88
+Old Town,Ashby,95
+Old Town,Weston,51
+Old Town,Station,81
+Old Town,Market,275
+Old Town,Harbor,64
+Old Town,Westbank,64
+Old Town,Southgate,91
+Old Town,Riverside,74
+Old Town,University,122
+Old Town,Hospital,265
+Old Town,Airport,78
+Harbor,Hillcrest,88
+Harbor,Northgate,40
+Harbor,Millfield,68
+Harbor,Ashby,44
+Harbor,Weston,95
+Harbor,Station,122
+Harbor,Market,173
+Harbor,Old Town,51
+Harbor,Westbank,91
+Harbor,Southgate,51
+Harbor,Riverside,47
+Harbor,University,132
+Harbor,Hospital,285
+Harbor,Airport,85
+Westbank,Hillcrest,47
+Westbank,Northgate,98
+Westbank,Millfield,68
+Westbank,Ashby,78
+Westbank,Weston,91
+Westbank,Station,102
+Westbank,Market,214
+Westbank,Old Town,30
+Westbank,Harbor,37
+Westbank,Southgate,37
+Westbank,Riverside,30
+Westbank,University,244
+Westbank,Hospital,163
+Westbank,Airport,51
+Southgate,Hillcrest,102
+Southgate,Northgate,68
+Southgate,Millfield,54
+Southgate,Ashby,71
+Southgate,Weston,91
+Southgate,Station,234
+Southgate,Market,173
+Southgate,Old Town,81
+Southgate,Harbor,44
+Southgate,Westbank,34
+Southgate,Riverside,40
+Southgate,University,153
+Southgate,Hospital,234
+Southgate,Airport,85
+Riverside,Hillcrest,95
+Riverside,Northgate,91
+Riverside,Millfield,91
+Riverside,Ashby,34
+Riverside,Weston,54
+Riverside,Station,142
+Riverside,Market,142
+Riverside,Old Town,27
+Riverside,Harbor,34
+Riverside,Westbank,54
+Riverside,Southgate,71
+Riverside,University,224
+Riverside,Hospital,153
+Riverside,Airport,30
+University,Hillcrest,30
+University,Northgate,44
+University,Millfield,57
+University,Ashby,64
+University,Weston,81
+University,Station,265
+University,Market,122
+University,Old Town,34
+University,Harbor,64
+University,Westbank,40
+University,Southgate,74
+University,Riverside,61
+University,Hospital,295
+University,Airport,102
+Hospital,Hillcrest,81
+Hospital,Northgate,88
+Hospital,Millfield,40
+Hospital,Ashby,88
+Hospital,Weston,30
+Hospital,Station,81
+Hospital,Market,234
+Hospital,Old Town,64
+Hospital,Harbor,102
+Hospital,Westbank,57
+Hospital,Southgate,30
+Hospital,Riverside,27
+Hospital,University,275
+Hospital,Airport,95
+Airport,Hillcrest,34
+Airport,Northgate,78
+Airport,Millfield,34
+Airport,Ashby,57
+Airport,Weston,61
+Airport,Station,122
+Airport,Market,102
+Airport,Old Town,34
+Airport,Harbor,74
+Airport,Westbank,85
+Airport,Southgate,64
+Airport,Riverside,30
+Airport,University,306
+Airport,Hospital,122

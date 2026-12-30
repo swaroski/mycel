@@ -1,0 +1,9 @@
+solver: site-planner
+objective: Choose where to open new clinics in a county of 60 villages
+datasets:
+  places: villages.csv
+  sites: sites.csv
+constraints:
+  - budget <= 1500000
+parameters:
+  near: 10

@@ -1,0 +1,6 @@
+# Penguins measured at Palmer Station, Antarctica, by Kristen Gorman and the
+# Palmer Station LTER, from the palmerpenguins package (CC0).
+solver: hypothesis-finder
+objective: Discover relationships between the measurements of penguins that hold up on birds they were not found in
+datasets:
+  observations: penguins.csv

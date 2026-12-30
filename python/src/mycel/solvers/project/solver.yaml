@@ -1,0 +1,56 @@
+name: project-planner
+version: 1.1.0
+mycel: ">=0.1.0"
+summary: Schedules the tasks of a project within crews, equipment, a deadline and a budget, chooses between suppliers' quotes, and simulates how late it could finish.
+entry: solver:ProjectPlanner
+problem_types: [project_scheduling, construction_planning, critical_path]
+keywords: [project, construction, task, tasks, gantt, milestone, contractor, quote, quotation, critical, path, deadline, renovation]
+objective: Finish the project as early or as cheaply as possible
+datasets:
+  tasks:
+    required: false
+    description: One row per task, with its length in working days. `depends_on` lists the tasks that must finish first and `needs` what it occupies while it runs, both separated by semicolons, such as `crew:2; crane:1`.
+    columns: [task]
+    optional_columns: [days, depends_on, needs, cost, min_days, max_days, not_before]
+  resources:
+    required: false
+    description: How much of each crew or machine there is on any day.
+    columns: [resource, capacity]
+    optional_columns: [cost_per_day]
+  quotes:
+    required: false
+    description: Suppliers' offers for tasks. Exactly one is chosen for each task that has any, and its days and amount replace those in tasks.
+    columns: [task, supplier, amount, days]
+  rcp:
+    required: false
+    description: A public benchmark instance in the Patterson format, used instead of the files above.
+constraints:
+  deadline_days: The last working day the project may finish on, counted from 1, `<=`.
+  budget: The most it may cost, `<=`.
+preferences:
+  finish: "As early as possible. `priority` says whether this or the cost counts more."
+  cost: As low as possible, with what each day costs on top.
+outputs:
+  tasks:
+    description: Every task with its days and supplier.
+    columns: [task, first_day, last_day, days, starts, ends, supplier, amount, can_slip_days]
+compute: [cpsat]
+optional_compute: [highs, scip, z3]
+skills: [tables.read, constraints.at_most]
+strategies:
+  longest chain first, with the cheapest offers: The rule planners use by hand.
+  fastest: The earliest finish, with constraint programming over tasks, resources and offers.
+  cheapest: The lowest cost, in the same way.
+verification:
+  - Every dependency, capacity, start date, deadline and cost recomputed from the input files by code that shares nothing with the optimizer
+  - The finish compared with the longest chain of dependent tasks, which no plan can beat
+  - The finish and the cost simulated many times with task lengths between their shortest and longest, when those are given
+metrics: [finish_days, cost, critical_path_days, proven_optimal, finish_days_p80, chance_of_deadline, cost_p80, chance_of_budget]
+resources: { memory_mb: 2048, seconds: 150 }
+permissions: { network: false, write_files: false }
+agent_brief: Write tasks as a CSV file with whole working days, and resources when crews or machines are shared, then solve. Report the simulated finish beside the planned one. If it is infeasible, pass on the earliest finish or lowest cost it names. Never drop a task or shorten one yourself.
+limitations:
+  - A task runs without a break once it starts, and occupies the same amount of each resource all the way through.
+  - Lengths are whole working days. Part-time crews, overtime and cash flow are not modeled.
+  - The simulation treats tasks as independent of each other. Bad weather that hits all of them at once makes real delays worse.
+  - At most 500 tasks. Large projects with scarce crews may stop on the time limit before the best plan is proven.

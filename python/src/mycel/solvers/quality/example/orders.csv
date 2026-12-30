@@ -1,0 +1,243 @@
+order,date,store,city,region,postcode,sku,product,category,quantity,price,channel
+5001,2025-06-17,S04,Exeter,South West,EX1 1GF,LMP-07,Desk lamp,Lighting,3,41.25,web
+5002,2025-05-16,S04,Exeter,South West,EX1 1GF,KET-20,Kettle,Kitchen,2,34.50,phone
+5003,2025-04-18,S06,Cambridge,East,CB2 3PP,FAN-12,Desk fan,Climate,1,29.90,web
+5004,2025-04-11,S04,Exeter,South West,EX1 1GF,LMP-07,Desk lamp,Lighting,2,41.25,web
+5005,2025-04-17,S05,Norwich,East,NR2 1TF,TOA-11,Toaster,Kitchen,3,27.00,phone
+5006,2025-04-27,S01,Leds,North,LS1 4AP,KET-20,Kettle,Kitchen,2,34.50,web
+5007,2025-04-22,S04,Exeter,South West,EX1 1GF,BLB-60,Light bulb,Lighting,4,3.80,web
+5008,2025-06-18,S05,Norwich,East,NR2 1TF,LMP-07,Desk lamp,Lighting,1,41.25,web
+5009,2025-06-27,S05,Norwich,East,NR2 1TF,TOA-11,Toaster,Kitchen,1,27.00,phone
+5010,2025-06-20,S05,Norwich,East,NR2 1TF,BLB-60,Light bulb,Lighting,6,3.80,phone
+5011,2025-06-01,S05,Norwich,East,NR2 1TF,BLB-60,Light bulb,Lighting,1,3.80,web
+5012,2025-05-12,S06,Cambridge,East,CB2 3PP,LMP-07,Desk lamp,Lighting,4,41.25,shop
+5013,2025-04-11,S01,Leeds,North,LS1 4AP,LMP-07,Desk lamp,Lighting,3,£41.25,shop
+5014,2025-06-06,S05,Norwich,East,NR2 1TF,FAN-12,Desk fan,Climate,1,29.90,phone
+5015,2025-06-01,S04,Exeter,South West,EX1 1GF,KET-20,Kettle,Kitchen,2,34.50,phone
+5016,2025-04-25,S01,Leeds,North,LS1 4AP,BLB-60,Light bulb,Lighting,N/A,3.80,web
+5017,2025-06-09,S02,York,North,YO1 7HH,KET-20,Kettle,Kitchen,1,34.50,phone
+5018,2025-05-20,S03,Bristol,South West,BS1 5TR,BLB-60,Light bulb,Lighting,1,3.80,phone
+5019,2025-05-10,S03,Bristol,South West,BS1 5TR,TOA-11,Toaster,Kitchen,6,27.00,phone
+5020,2025-04-06,S06,Cambridge,East,CB2 3PP,BLB-60,Light bulb,Lighting,6,3.80,shop
+5021,2025-06-08,S02,York,Nroth,YO1 7HH,TOA-11,Toaster,Kitchen,1,27.00,shop
+5022,2025-04-26,S03,Bristol,South West,BS1 5TR,TOA-11,Toaster,Kitchen,1,27.00,web
+5023,2025-04-12,S02,York,North,YO1 7HH,FAN-12,Desk fan,Climate,1,29.90,web
+5024,2025-05-21,S03,Bristol,South West,BS1 5TR,HTR-05,Fan heater,Climate,1,52.00,web
+5025,2025-05-16,S05,Norwich,East,NR2 1TF,FAN-12,Desk fan,Climate,3,29.90,shop
+5026,2025-06-06,S06,Cambridge,East,CB2 3PP,BLB-60,Light bulb,Lighting,6,3.80,shop
+5027,2025-05-11,S05,Norwich,East,NR2 1TF,KET-20,Kettel,Kitchen,6,34.50,web
+5028,2025-06-09,S06,Cambridge,East,CB2 3PP,LMP-07,Desk lamp,Lighting,1,41.25,web
+5029,2025-04-18,S06,Cambridge,East,CB2 3PP,KET-20,Kettle,Kitchen,2,34.50,phone
+5030,2025-04-14,S02,York,North,YO1 7HH,TOA-11,Toaster,Kitchen,6,27.00,web
+5031,2025-06-24,S05,Norwich,East,NR2 1TF,FAN-12,Desk fan,Climate,2,29.90,web
+5032,2025-06-03,S04,Exeter,South West,EX1 1GF,BLB-60,Light bulb,Lighting,4,3.80,web
+5033,2025-05-12,S05,Norwich,East,NR2 1TF,FAN-12,Desk fan,Climate,4,29.90,web
+5034,2025-06-05,S01,Leeds,North,LS1 4AP,HTR-05,Fan heater,Climate,1,52.00,web
+5035,2025-06-07,S01,Leeds,North,LS1 4AP,BLB-60,Light bulb,Lighting,4,3.80,web
+5036,2025-04-10,S06,Cambridge,East,CB2 3PP,LMP-07,Desk lamp,Lighting,2,£41.25,phone
+5037,2025-04-07,S05,Norwich,East,NR2 1TF,FAN-12,Desk fan,Climate,4,29.90,web
+5038,2025-05-11,S01,Leeds,North,LS1 4AP,BLB-60,Light bulb,Lighting,1,3.80,shop
+5039,2025-04-24,S02,York,North,YO1 7HH,HTR-05,Fan heater,Climate,2,52.00,shop
+5040,2025-06-22,S06,Cambridge,East,CB2 3PP,TOA-11,Toaster,Kitchn,4,27.00,shop
+5041,2025-04-16,S02,York,North,YO1 7HH,KET-20,Kettle,Kitchen,6,34.50,phone
+5042,2025-06-20,S02,York,North,YO1 7HH,KET-20,Kettle,Kitchen,3,34.50,phone
+5043,2025-04-08,S02,York,North,YO1 7HH,LMP-07,Desk lamp,Lighting,1,41.25,shop
+5044,2025-04-23,S03,Birstol,South West,BS1 5TR,LMP-07,Desk lamp,Lighting,4,41.25,shop
+5045,2025-04-17,S02,York,North,YO1 7HH,FAN-12,Desk fan,Climate,3,29.90,web
+5046,2025-05-20,S05,Norwich,East,NR2 1TF,BLB-60,Light bulb,Lighting,2,3.80,phone
+5047,2025-04-14,S04,Exeter,South West,EX1 1GF,KET-20,Kettle,Kitchen,4,34.50,phone
+5048,2025-04-18,S06,Cambridge,East,CB2 3PP,KET-20,Kettle,Kitchen,2,34.50,shop
+5049,2025-05-25,S06,Cambridge,East,CB2 3PP,KET-20,Kettle,Kitchen,6,34.50,shop
+5050,2025-04-05,S06,Cambridge,East,CB2 3PP,LMP-07,Desk lamp,Lighting,6,41.25,web
+5051,2025-05-16,S05,Norwich,East,NR2 1TF,TOA-11,Toaster,Kitchen,1,27.00,phone
+5052,2025-05-21,S03,Bristol,South West,BS1 5TR,LMP-07,Desk lamp,Lighting,2,41.25,phone
+5053,2025-04-05,S05,Norwich,East,NR2 1TF,LMP-07,Desk lamp,Lighting,2,41.25,web
+5054,2025-05-14,S06,Cambridge,East,CB2 3PP,FAN-12,Desk fan,Climate,4,29.90,shop
+5055,2025-05-16,S03,Bristol,South West,BS1 5TR,BLB-60,Light bulb,Lighting,4,3.80,phone
+5056,2025-04-27,S02,York,North,YO1 7HH,TOA-11,Toaster,Kitchen,2,27.00,web
+5057,2025-04-28,S03,Bristol,South West,BS1 5TR,FAN-12,Desk fan,Climate,3,29.90,shop
+5058,2025-04-24,S02,York,North,YO1 7HH,LMP-07,Desk lamp,Lighting,1,41.25,shop
+5059,2025-04-07,S01,Leeds,North,LS1 4AP,KET-20,Kettle,Kitchen,1,34.50,web
+5060,2025-04-06,S06,Cambridge,East,CB2 3PP,LMP-07,Desk lamp,Lighting,2,41.25,web
+5061,2025-05-22,S05,Norwich,East,NR2 1TF,KET-20,Kettle,Kitchen,6,34.50,web
+5062,2025-06-01,S04,Exeter,,EX1 1GF,KET-20,Kettle,Kitchen,1,34.50,phone
+5063,2025-06-10,S05,Norwich,East,NR2 1TF,BLB-60,Light bulb,Lighting,6,3.80,shop
+5064,2025-05-17,S06,,East,CB2 3PP,BLB-60,Light bulb,Lighting,1,3.80,shop
+5065,2025-05-25,S01,Leeds,North,LS1 4AP,TOA-11,Toaster,Kitchen,3,27.00,web
+5066,2025-06-13,S06,Cambridge,East,CB2 3PP,BLB-60,Light bulb,Lighting,3,3.80,web
+5067,2025-04-08,S02,York,North,YO1 7HH,LMP-07,Desk lamp,Lighting,1,41.25,phone
+5068,2025-04-08,S01,Leeds,North,LS1 4AP,KET-20,Kettle,Kitchen,1,34.50,web
+5069,2025-06-20,S06,Cambridge,East,CB2 3PP,HTR-05,Fan heater,Climate,1,52.00,web
+5070,2025-06-07,S05,Norwich,East,NR2 1TF,BLB-60,Light bulb,Lighting,6,3.80,shop
+5071,2025-06-27,S04,Exeter,South West,EX1 1GF,HTR-05,Fan heater,Climate,3,52.00,web
+5072,2025-06-20,S04,Exeter,South West,EX1 1GF,KET-20,Kettle,Kitchen,3,34.50,web
+5073,2025-04-10,S06,Cambridge,East,CB2 3PP,LMP-07,Desk lamp,Lighting,1,41.25,phone
+5074,2025-06-09,S05,Norwich,East,NR2 1TF,TOA-11,Toaster,Kitchen,1,27.00,web
+5075,2025-05-14,S02,York,North,YO1 7HH,KET-20,Kettle,Kitchen,3,34.50,phone
+5076,2025-06-13,S03,Bristol,South West,BS1 5TR,LMP-07,Desk lamp,Lighting,6,41.25,shop
+5077,2025-06-18,S02,York,North,YO1 7HH,FAN-12,Desk fan,,3,29.90,web
+5078,2025-05-09,S02,York,North,YO1 7HH,LMP-07,Desk lamp,Lighting,1,41.25,phone
+5079,2025-05-11,S06,Cambridge,East,CB2 3PP,LMP-07,Desk lamp,Lighting,4,41.25,web
+5080,2025-06-21,S01,Leeds,North,LS1 4AP,HTR-05,Fan heater,Climate,6,52.00,web
+5081,2025-04-20,S03,Bristol,South West,BS1 5TR,FAN-12,Desk fan,Climate,2,29.90,phone
+5082,2025-05-12,S03,Bristol,South West,BS1 5TR,LMP-07,Desk lamp,Lighting,3,41.25,phone
+5083,2025-06-13,S01,Leeds,North,LS1 4AP,TOA-11,N/A,Kitchen,2,27.00,shop
+5084,2025-06-12,S05,Norwich,East,NR2 1TF,LMP-07,Desk lamp,Lighting,1,41.25,shop
+5085,2025-06-21,S03,Bristol,South West,BS1 5TR,LMP-07,Desk lamp,Lighting,4,41.25,web
+5086,2025-06-18,S05,Norwich,East,NR2 1TF,LMP-07,Desk lamp,Lighting,1,41.25,web
+5087,2025-05-03,S03,Bristol,South West,BS1 5TR,TOA-11,Toaster,Kitchen,2,27.00,web
+5088,2025-05-03,S04,Exeter,South West,EX1 1GF,TOA-11,Toaster,Kitchen,2,27.00,web
+5089,2025-06-04,S02,York,North,YO1 7HH,LMP-07,Desk lamp,Lighting,2,41.25,web
+5090,2025-05-15,S04,Exeter,South West,EX1 1GF,HTR-05,Fan heater,Climate,1,52.00,phone
+5091,2025-05-13,S04,Exeter,South West,EX1 1GF,BLB-60,Light bulb,Lighting,3,£3.80,shop
+5092,2025-04-19,S06,Cambridge,East,CB2 3PP,TOA-11,Toaster,Kitchen,6,27.00,shop
+5093,2025-05-05,S03,Bristol,South West,BS1 5TR,BLB-60,Light bulb,Lighting,1,3.80,web
+5094,2025-05-22,S06,Cambridge,East,CB2 3PP,LMP-07,Desk lamp,Lighting,2,41.25,phone
+5095,2025-06-14,S02,York,North,YO1 7HH,HTR-05,Fan heater,Climate,3,52.00,web
+5096,2025-05-27,S03,Bristol,South West,BS1 5TR,BLB-60,Light bulb,Lighting,1,3.80,web
+5097,2025-04-17,S01,Leeds,North,LS1 4AP,BLB-60,Light bulb,Lighting,2,3.80,web
+5098,2025-04-25,S02,York,North,YO1 7HH,TOA-11,Toaster,Kitchen,4,27.00,phone
+5099,2025-04-07,S03,Bristol,South West,BS1 5TR,FAN-12,Desk fan,Climate,1,29.90,web
+5100,2025-05-17,S04,Exeter,South West,EX1 1GF,FAN-12,Desk fan,Climate,N/A,29.90,web
+5101,2025-06-04,S02,York,North,YO1 7HH,TOA-11,Toaster,Kitchen,2,27.00,shop
+5102,2025-06-15,S01,Leeds,North,LS1 4AP,FAN-12,Desk fan,Climate,1,29.90,phone
+5103,2025-04-27,S05,Norwich,East,NR2 1TF,FAN-12,Desk fan,Climate,1,29.90,phone
+5104,2025-05-13,S03,Bristol,South West,BS1 5TR,KET-20,Kettle,Kitchen,3,34.50,phone
+5105,2025-06-17,S01,Leeds,North,LS1 4AP,KET-20,Kettle,Kitchen,600,34.50,phone
+5106,2025-06-12,S05,Norwich,East,NR2 1TF,KET-20,Kettle,Kitchen,4,34.50,web
+5107,2025-04-17,S01,Leeds,North,LS1 4AP,LMP-07,Desk lamp,Lighting,2,41.25,shop
+5108,2025-05-09,S02,York,North,YO1 7HH,LMP-07,Desk lamp,Lighting,4,41.25,web
+5109,2025-04-28,S06,Cambridge,East,CB2 3PP,HTR-05,Fan heater,Climate,2,52.00,shop
+5110,2025-05-03,S06,Cambridge,East,CB2 3PP,LMP-07,Desk lamp,Lighting,1,41.25,web
+5111,2025-04-20,S01,Leeds,East,LS1 4AP,TOA-11,Toaster,Kitchen,1,27.00,web
+5112,2025-04-06,S05,Norwich,East,NR2 1TF,FAN-12,Desk fan,Climate,3,29.90,web
+5113,2025-06-05,S04,Exeter,South West,EX1 1GF,KET-20,Kettle,Kitchen,2,34.50,phone
+5114,2025-06-11,S05,Norwich,East,NR2 1TF,BLB-60,Light bulb,Lighting,1,3.80,shop
+5115,2025-05-25,S01,Leeds,North,LS1 4AP,LMP-07,Desk lamp,Lighting,4,41.25,web
+5116,2025-06-12,S02,York,North,YO1 7HH,KET-20,Kettle,Kitchen,3,34.50,shop
+5117,2025-05-12,S01,Leeds,North,LS1 4AP,FAN-12,Desk fan,Climate,4,29.90,shop
+5118,2025-06-10,S03,Bristol,South West,BS1 5TR,KET-20,Kettle,Kitchen,1,34.50,shop
+5119,2025-05-05,S05,Norwich,East,NR2 1TF,FAN-12,Desk fan,Climate,1,29.90,shop
+5120,2025-06-26,S02,York,North,YO1 7HH,FAN-12,Desk fan,Climate,2,29.90,web
+5121,2025-06-06,S01,Leeds,North,LS1 4AP,KET-20,Kettle,Kitchen,4,34.50,shop
+5122,2025-05-08,S03,Bristol,South West,BS1 5TR,KET-20,Kettle,Kitchen,3,34.50,shop
+5123,2025-06-11,S03,Bristol,South West,BS1 5TR,KET-20,Kettle,Kitchen,6,34.50,web
+5124,2025-04-27,S02,York,North,YO1 7HH,FAN-12,Desk fan,Climate,1,29.90,phone
+5125,2025-06-07,S99,Exeter,South West,EX1 1GF,TOA-11,Toaster,Kitchen,6,27.00,phone
+5126,2025-04-28,S06,Cambridge,East,CB2 3PP,LMP-07,Desk lamp,Lighting,1,41.25,web
+5127,2025-06-15,S05,Norwich,East,NR2 1TF,BLB-60,Light bulb,Lighting,1,3.80,web
+5128,2025-05-07,S02,York,North,YO1 7HH,HTR-05,Fan heater,Climate,1,52.00,shop
+5129,2025-05-16,S05,Norwich,East,NR2 1TF,KET-20,Kettle,Kitchen,6,34.50,web
+5130,2025-05-07,S04,Exeter,South West,EX1 1GF,HTR-05,Fan heater,Climate,1,52.00,web
+5131,2025-04-03,S06,Cambridge,East,CB2 3PP,FAN-12,Desk fan,Climate,1,29.90,shop
+5132,2025-06-06,S06,Cambridge,East,CB2 3PP,FAN-12,Desk fan,Climate,1,29.90,web
+5133,2025-05-24,S04,Exeter,South West,EX1 1GF,HTR-05,Fan heater,Climate,1,52.00,web
+5134,2025-06-23,S01,Leeds,North,LS1 4AP,BLB-60,Light bulb,Lighting,2,£3.80,web
+5135,2025-05-17,S04,Exeter,South West,EX1 1GF,TOA-11,Toaster,Kitchen,2,27.00,shop
+5136,2025-05-06,S03,Bristol,South West,BS1 5TR,KET-20,Kettle,Kitchen,2,34.50,web
+5137,2025-04-15,S04,Exeter,South West,EX1 1GF,FAN-12,Desk fan,Climate,1,29.90,web
+5138,2025-06-06,S06,Cambridge,East,CB2 3PP,BLB-60,Light bulb,Lighting,1,3.80,web
+5139,2025-06-18,S01,Leeds,North,LS1 4AP,KET-20,Kettle,Kitchen,1,34.50,phone
+5140,2025-04-03,S03,Bristol,South West,BS1 5TR,FAN-12,Desk fan,Climate,6,29.90,web
+5141,2025-05-03,S05,Norwich,East,NR2 1TF,TOA-11,Toaster,Kitchen,1,27.00,phone
+5142,2025-04-05,S01,Leeds,North,LS1 4AP,LMP-07,Desk lamp,Lighting,1,41.25,web
+5143,2025-05-09,S01,Leeds,North,LS1 4AP,LMP-07,Desk lamp,Lighting,2,41.25,shop
+5144,2025-06-06,S01,Leeds,North,LS1 4AP,HTR-05,Fan heater,Climate,6,52.00, web
+5145,2025-05-12,S06,Cambridge,East,CB2 3PP,BLB-60,Light bulb,Lighting,2,3.80,shop
+5146,2025-05-09,S01,Leeds,North,LS1 4AP,KET-20,Kettle,Kitchen,2,34.50,shop
+5147,2025-05-11,S03,Bristol,South West,BS1 5TR,BLB-60,Light bulb,Lighting,1,3.80,web
+5148,2025-04-06,S01,Leeds,North,LS1 4AP,BLB-60,Light bulb,Lighting,2,3.80,phone
+5149,2025-06-28,S04,Exeter,South West,EX1 1GF,HTR-05,Fan heater,Climate,4,52.00,phone
+5150,2025-04-06,S06,Cambridge,East,CB2 3PP,KET-20,Kettle,Kitchen,6,34.50,web
+5151,2025-05-10,S06,Cambridge,East,,HTR-05,Fan heater,Climate,2,52.00,web
+5152,2025-04-11,S01,Leeds,North,,KET-20,Kettle,Kitchen,6,34.50,phone
+5153,2025-06-06,S05,Norwich,East,,LMP-07,Desk lamp,Lighting,1,41.25,web
+5154,2025-04-20,S04,Exeter,South West,,TOA-11,Toaster,Kitchen,3,27.00,phone
+5155,2025-05-09,S01,Leeds,North,,LMP-07,Desk lamp,Lighting,3,41.25,web
+5156,2025-05-01,S03,Bristol,South West,,LMP-07,Desk lamp,Lighting,1,41.25,shop
+5157,2025-05-07,S04,Exeter,South West,,TOA-11,Toaster,Kitchen,1,27.00,phone
+5158,2025-06-20,S02,York,North,,TOA-11,Toaster,Kitchen,1,27.00,web
+5159,2025-04-26,S03,Bristol,South West,,KET-20,Kettle,Kitchen,1,34.50,web
+5160,2025-04-12,S03,Bristol,South West,,FAN-12,Desk fan,Climate,2,29.90,web
+5161,2025-04-03,S04,Exeter,South West,,FAN-12,Desk fan,Climate,1,29.90,shop
+5162,2025-04-21,S04,Exeter,South West,,TOA-11,Toaster,Kitchen,1,27.00,phone
+5163,2025-04-06,S03,Bristol,South West,,BLB-60,Light bulb,Lighting,1,3.80,shop
+5164,2025-04-01,S04,Exeter,South West,,KET-20,Kettle,Kitchen,6,-34.50,web
+5165,2025-06-08,S01,Leeds,North,,FAN-12,Desk fan,Climate,3,29.90,web
+5166,2025-06-14,S03,Bristol,South West,,TOA-11,Toaster,Kitchen,4,27.00,web
+5167,2025-04-16,S03,Bristol,South West,,KET-20,Kettle,Kitchen,1,34.50,web
+5168,2025-05-25,S04,Exeter,South West,,HTR-05,Fan heater,Climate,2,52.00,phone
+5169,2025-06-08,S04,Exeter,South West,,BLB-60,Light bulb,Lighting,6,3.80,phone
+5170,2025-04-19,S02,York,North,,HTR-05,Fan heater,Climate,1,52.00,phone
+5171,2025-06-08,S03,Bristol,South West,,TOA-11,Toaster,Kitchen,N/A,27.00,shop
+5172,2025-06-25,S05,Norwich,East,,FAN-12,Desk fan,Climate,1,29.90,web
+5173,2025-06-01,S02,York,North,,TOA-11,Toaster,Kitchen,1,27.00,phone
+5174,2025-05-28,S05,Norwich,East,,HTR-05,Fan heater,Climate,2,52.00,phone
+5175,2025-04-06,S06,Cambridge,East,,BLB-60,Light bulb,Lighting,3,3.80,phone
+5176,2025-04-15,S03,Bristol,South West,,HTR-05,Fan heater,Climate,1,52.00,web
+5177,2025-04-26,S05,Norwich,East,NR2 1TF,KET-20,Kettle,Kitchen,2,34.50,phone
+5178,2025-05-11,S05,Norwich,East,NR2 1TF,LMP-07,Desk lamp,Lighting,6,41.25,phone
+5179,2025-06-20,S06,Cambridge,East,CB2 3PP,KET-20,Kettle,Kitchen,1,34.50,web
+5180,2025-06-17,S06,Cambridge,East,CB2 3PP,HTR-05,Fan heater,Climate,1,52.00,web
+5181,2025-06-02,S02,York,North,YO1 7HH,TOA-11,Toaster,Kitchen,1,27.00,web
+5182,2025-05-20,S04,Exeter,South West,EX1 1GF,BLB-60,Light bulb,Lighting,1,3.80,phone
+5183,2025-04-12,S04,Exeter,South West,EX1 1GF,KET-20,Kettle,Kitchen,1,34.50,web
+5184,2025-05-22,S04,Exeter,South West,EX1 1GF,KET-20,Kettle,Kitchen,2,34.50,phone
+5185,2025-06-13,S05,Norwich,East,NR2 1TF,TOA-11,Toaster,Kitchen,2,27.00,shop
+5186,2025-04-07,S02,York,North,YO1 7HH,KET-20,Kettle,Kitchen,6,34.50,phone
+5187,2025-06-04,S02,York,North,YO1 7HH,TOA-11,Toaster,Kitchen,1,27.00,web
+5188,2025-05-26,S05,Norwich,East,NR2 1TF,TOA-11,Toaster,Kitchen,4,27.00,shop
+5189,2025-05-20,S01,Leeds,North,LS1 4AP,FAN-12,Desk fan,Climate,6,29.90,phone
+5190,2025-04-05,S01,Leeds,North,LS1 4AP,HTR-05,Fan heater,Climate,2,52.00,phone
+5191,2025-06-26,S04,Exeter,South West,EX1 1GF,KET-20,Kettle,Kitchen,3,34.50,shop
+5192,2025-04-23,S01,Leeds,North,LS1 4AP,TOA-11,Toaster,Kitchen,4,27.00,web
+5193,2025-05-28,S01,Leeds,North,LS1 4AP,KET-20,Kettle,Kitchen,1,34.50,shop
+5194,2025-04-02,S03,Bristol,South West,BS1 5TR,TOA-11,Toaster,Kitchen,1,27.00,phone
+5195,2025-05-02,S05,Norwich,East,NR2 1TF,FAN-12,Desk fan,Climate,3,29.90,web
+5196,2025-04-09,S06,Cambridge,East,CB2 3PP,KET-20,Kettle,Kitchen,6,34.50,web
+5197,2025-05-19,S02,York,North,YO1 7HH,BLB-60,Light bulb,Lighting,1,3.80,web
+5198,2025-05-25,S04,Exeter,South West,EX1 1GF,LMP-07,Desk lamp,Lighting,4,41.25,web
+5199,2025-06-22,S05,Norwich,East,NR2 1TF,BLB-60,Light bulb,Lighting,3,3.80,web
+5200,2025-05-05,S02,York,North,YO1 7HH,LMP-07,Desk lamp,Lighting,4,41.25,shop
+5200,2025-05-05,S02,York,North,YO1 7HH,LMP-07,Desk lamp,Lighting,4,41.25,shop
+5201,2025-04-03,S06,Cambridge,East,CB2 3PP,HTR-05,Fan heater,Climate,2,52.00,web
+5202,2025-04-25,S02,York,North,YO1 7HH,HTR-05,Fan heater,Climate,4,52.00,web
+5203,2025-06-19,S03,Bristol,South West,BS1 5TR,KET-20,Kettle,Kitchen,1,34.50,shop
+5204,2025-06-22,S04,Exeter,South West,EX1 1GF,BLB-60,Light bulb,Lighting,1,3.80,web
+5205,2025-04-23,S03,Bristol,South West,BS1 5TR,BLB-60,Light bulb,Lighting,4,3.80,web
+5206,2025-04-28,S06,Cambridge,East,CB2 3PP,HTR-05,Fan heater,Climate,2,52.00,shop
+5207,2025-05-09,S03,Bristol,South West,BS1 5TR,LMP-07,Desk lamp,Lighting,6,41.25,web
+5208,2025-06-07,S03,Bristol,South West,BS1 5TR,TOA-11,Toaster,Kitchen,2,27.00,web
+5209,2025-05-01,S05,Norwich,East,NR2 1TF,FAN-12,Desk fan,Climate,1,29.90,web
+5210,2025-04-12,S04,Exeter,South West,EX1 1GF,BLB-60,Light bulb,Lighting,6,3.80,web
+5210,2025-06-02,S02,York,North,YO1 7HH,TOA-11,Toaster,Kitchen,1,27.00,web
+5211,2025-04-27,S03,Bristol,South West,BS1 5TR,FAN-12,Desk fan,Climate,4,29.90,phone
+5212,2025-06-12,S04,Exeter,South West,EX1 1GF,BLB-60,Light bulb,Lighting,3,3.80,shop
+5213,2025-05-21,S04,Exeter,South West,EX1 1GF,HTR-05,Fan heater,Climate,3,52.00,web
+5214,2025-06-21,S04,Exeter,South West,EX1 1GF,TOA-11,Toaster,Kitchen,2,27.00,phone
+5215,2025-06-17,S01,Leeds,North,LS1 4AP,LMP-07,Desk lamp,Lighting,1,41.25,phone
+5216,2025-05-26,S06,Cambridge,East,CB2 3PP,FAN-12,Desk fan,Climate,1,29.90,web
+5217,2025-06-11,S06,Cambridge,East,CB2 3PP,FAN-12,Desk fan,Climate,1,29.90,phone
+5218,2025-05-23,S02,York,North,YO1 7HH,TOA-11,Toaster,Kitchen,2,27.00,phone
+5219,2025-04-27,S01,Leeds,North,LS1 4AP,KET-20,Kettle,Kitchen,4,34.50,phone
+5220,2025-04-07,S03,Bristol,South West,BS1 5TR,HTR-05,Fan heater,Climate,4,52.00,phone
+5221,2025-05-20,S03,Bristol,South West,BS1 5TR,BLB-60,Light bulb,Lighting,2,3.80,web
+5222,2025-06-11,S05,Norwich,East,NR2 1TF,FAN-12,Desk fan,Climate,1,29.90,web
+5223,2025-05-16,S04,Exeter,South West,EX1 1GF,KET-20,Kettle,Kitchen,1,34.50,web
+5224,2025-05-19,S04,Exeter,South West,EX1 1GF,BLB-60,Light bulb,Lighting,4,3.80,web
+5225,2025-06-18,S02,York,North,YO1 7HH,TOA-11,Toaster,Kitchen,6,27.00,shop
+5226,2025-06-22,S06,Cambridge,East,CB2 3PP,FAN-12,Desk fan,Climate,4,29.90,shop
+5227,2025-06-17,S05,Norwich,East,NR2 1TF,HTR-05,Fan heater,Climate,1,52.00,phone
+5228,2025-06-02,S04,Exeter,South West,EX1 1GF,LMP-07,Desk lamp,Lighting,2,41.25,web
+5229,2025-04-06,S01,Leeds,North,LS1 4AP,LMP-07,Desk lamp,Lighting,2,41.25,web
+5230,2025-06-26,S01,Leeds,North,LS1 4AP,BLB-60,Light bulb,Lighting,2,3.80,shop
+5231,2025-06-01,S06,Cambridge,East,CB2 3PP,HTR-05,Fan heater,Climate,2,52.00,web
+5232,2025-06-07,S04,Exeter,South West,EX1 1GF,LMP-07,Desk lamp,Lighting,1,41.25,shop
+5233,2025-05-02,S06,Cambridge,East,CB2 3PP,FAN-12,Desk fan,Climate,1,29.90,shop
+5234,2025-05-16,S06,Cambridge,East,CB2 3PP,BLB-60,Light bulb,Lighting,1,3.80,phone
+5235,2025-06-09,S04,Exeter,South West,EX1 1GF,FAN-12,Desk fan,Climate,4,29.90,web
+5236,2025-05-26,S01,Leeds,North,LS1 4AP,FAN-12,Desk fan,Climate,3,29.90,phone
+5237,2025-06-05,S05,Norwich,East,NR2 1TF,BLB-60,Light bulb,Lighting,3,3.80,shop
+5238,2025-06-19,S05,Norwich,East,NR2 1TF,HTR-05,Fan heater,Climate,1,52.00,web
+5239,2025-04-02,S03,Bristol,South West,BS1 5TR,FAN-12,Desk fan,Climate,2,29.90,shop
+5240,2025-06-09,S02,York,North,YO1 7HH,KET-20,Kettle,Kitchen,1,34.50,web

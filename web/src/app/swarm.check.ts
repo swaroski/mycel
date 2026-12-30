@@ -1,7 +1,9 @@
 // Self-check for the event reducer. Run: npm run check
 // Fixture mirrors what mycel-server emits for an objective with an injected failure.
 import assert from 'node:assert/strict';
-import { approvalAsk, approvalTitle, buildSwarm, describe } from './swarm.ts';
+import { parseCsv } from './csv.ts';
+import { csv, metricText, title } from './solve.ts';
+import { approvalAsk, approvalTitle, buildSwarm, checks, describe } from './swarm.ts';
 
 const A = 'spiffe://mycel.workspace/agents/';
 const ev = (seq: number, kind: string, payload: unknown) => ({ seq, kind, payload, created_at: '2026-12-21T00:00:00Z' });
@@ -51,6 +53,31 @@ assert.deepEqual(approvalAsk({ action: 'web.fetch', command: 'fetch https://a.ex
 assert.equal(approvalAsk({ action: 'tool.shell_exec', command: 'ls' })?.detail, 'ls');
 assert.equal(approvalAsk({ action: 'mail.send', command: 'mail dana@example.com | Tuesday | Works for me.\\nSee you then.' })?.detail, 'To: dana@example.com\nSubject: Tuesday\n\nWorks for me.\nSee you then.');
 assert.equal(approvalTitle('mail.send'), 'Send an email');
+assert.equal(approvalTitle('skill.promote'), 'Keep a fix');
+assert.equal(approvalAsk({ action: 'skill.promote', command: 'Send commands to executor-backup.', resource: 'skill://reroute' })?.what, 'keep this fix for later objectives');
+assert.equal(describe({ seq: 1, kind: 'operator.paused', payload: {} }, new Map()).tone, 'ask');
+assert.deepEqual(approvalAsk({ action: 'web.download', command: 'download https://a.example/x.zip | x.zip', resource: 'https://a.example/x.zip' }), { what: 'save this file from the web into its directory', detail: 'https://a.example/x.zip' });
+assert.deepEqual(approvalAsk({ action: 'integration.call', command: 'use github.create_issue | {"title": "a | b"}', resource: 'service://github/create_issue' }), { what: 'call github.create_issue, a tool of a service you connected', detail: '{"title": "a | b"}' });
+assert.equal(describe(ev(1, 'model.usage', { tokens: 12345, limit: 500000 }), labels).text, 'Model use for this objective: 12,345 of 500,000 tokens allowed.');
+assert.equal(describe(ev(1, 'knowledge.used', { titles: ['Deploys'] }), labels).text, 'Agents were given 1 saved note: Deploys.');
+assert.equal(describe(ev(1, 'files.attached', { agent: 'spiffe://mycel.workspace/agents/worker-1', files: ['a.csv', 'b.txt'] }), new Map([['spiffe://mycel.workspace/agents/worker-1', 'Worker 1']])).text, 'Worker 1 was handed a.csv, b.txt.');
+assert.equal(approvalTitle('browser.fill_secret'), 'Use a stored secret');
+assert.deepEqual(approvalAsk({ action: 'browser.act', command: 'click Sign in' }), { what: 'do this on the page its browser has open', detail: 'click Sign in' });
+assert.deepEqual(approvalAsk({ action: 'solver.run', command: 'solve document-audit | {"datasets": {}}' }), { what: 'run the document-audit solver on its files', detail: '{"datasets": {}}' });
 assert.equal(approvalTitle('payment.execute'), 'Allow payment.execute');
 assert.equal(approvalAsk({ action: 'Share the draft', resource: '#team' }), null);
+// The evaluations screen counts the coordinator's verdicts per agent.
+{
+  const verdict = (kind: string, worker: string, at: string) => ({ seq: 1, kind, payload: { worker: `spiffe://mycel.workspace/agents/${worker}`, task: 't', result: 'r' }, workspace_id: 'ws-1', created_at: at });
+  const c = checks([verdict('agent.task_verified', 'worker-1', '1'), verdict('agent.task_rejected', 'worker-2', '2'), verdict('agent.task_verified', 'worker-1', '3'), verdict('agent.task_rejected', 'worker-1', '4'), { ...verdict('tool.executed', 'worker-1', '5') }]);
+  assert.deepEqual([c.total, c.passed], [4, 2]);
+  assert.deepEqual(c.agents, [{ agent: 'worker-1', passed: 2, rejected: 1 }, { agent: 'worker-2', passed: 0, rejected: 1 }]);
+  assert.deepEqual(c.rejected.map((v) => v.at), ['4', '2']);
+}
+
+assert.equal(title('order_up_to'), 'Order up to');
+assert.deepEqual([metricText('service_level', 0.9683), metricText('coverage', 1), metricText('labor_cost', 25984), metricText('findings', 1), metricText('x', null)], ['96.8%', '100%', '25,984', '1', '–']);
+assert.equal(csv([{ a: '=1+1', b: 'x, "y"' }, { a: -5, c: '-3.20' }]), "a,b,c\n'=1+1,\"x, \"\"y\"\"\",\n-5,,-3.20\n");
+assert.deepEqual(parseCsv('\uFEFFClient, Number\r\n"Bell, ""Farm""\nCo-op",PA-1\r\n\r\nRosa'), [{ client: 'Bell, "Farm"\nCo-op', number: 'PA-1' }, { client: 'Rosa', number: '' }]);
+assert.deepEqual(parseCsv(''), []);
 console.log('swarm reducer: ok');

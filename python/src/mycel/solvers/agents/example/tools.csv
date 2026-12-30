@@ -1,0 +1,7 @@
+tool,arguments
+search,query
+open_page,url
+read_file,path
+run_tests,
+write_file,path; text
+send_reply,text

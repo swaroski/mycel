@@ -127,9 +127,9 @@ export function Loading({ label = 'Loading' }: { label?: string }) {
 export function ErrorState({ error, retry }: { error: string; retry?: () => void }) {
   return (
     <div role="alert" className="border border-ember/40 bg-ember-wash px-4 py-3 text-[13px]">
-      <p className="font-medium text-ember">The Mycel server did not answer.</p>
+      <p className="font-medium text-ember">That did not work.</p>
       <p className="mt-1 text-ink-2">
-        Start it with <code className="font-mono text-[12px]">cargo run -p mycel-server</code> and try again.
+        The Mycel server may not be running.
         <span className="mt-1 block font-mono text-[11px] break-all text-muted">{error.slice(0, 200)}</span>
       </p>
       {retry && (

@@ -1,0 +1,55 @@
+name: agent-review
+version: 1.0.0
+mycel: ">=0.1.0"
+summary: Reads the tool calls of AI agents and shows where runs went wrong. It finds agents that go round in circles, wrong tools, missing arguments and errors nobody dealt with, and which of these go together with failed runs.
+entry: solver:AgentReview
+problem_types: [agent_diagnosis, tool_use_analysis, log_analysis]
+keywords: [agent, agents, ai, llm, tool, tools, tool call, calls, trace, loop, stuck, failing, failure, wrong tool, tokens, debug]
+objective: Find what goes wrong in the runs of AI agents, and where
+datasets:
+  calls:
+    description: One row per tool call, in the order they were made. `ok` is yes or no. `input` and `output` are the text the tool got and gave.
+    columns: [run, tool, ok]
+    optional_columns: [step, agent, input, output, seconds, tokens]
+  runs:
+    required: false
+    description: How each run ended. `passed` is yes or no.
+    columns: [run, passed]
+    optional_columns: [task]
+  tools:
+    required: false
+    description: The tools the agents had. `arguments` lists the ones that are required, separated by semicolons, for tools whose input is JSON.
+    columns: [tool]
+    optional_columns: [arguments]
+  expected:
+    required: false
+    description: Tools that a run should have used, one per row, for runs where somebody knows.
+    columns: [run, tool]
+constraints: {}
+outputs:
+  problems:
+    description: What went wrong, with the calls that show it.
+    columns: [run, problem, tool, calls, detail]
+  tools:
+    description: How each tool did.
+    columns: [tool, calls, failed, failure_rate, runs]
+  signs:
+    description: How often each problem appears in failed and in passed runs.
+    columns: [sign, failed_with, failed_runs, passed_with, passed_runs, p, p_adjusted]
+compute: []
+skills: [tables.read]
+strategies:
+  only runs that end on an error: What a look at the last line of each run shows.
+  every rule: Looks for loops, wrong tools, repeated failures and calls that others handled better, and compares failed runs with those that passed.
+verification:
+  - Every problem shown looked up again in the calls it names
+  - All calls searched again in a second way, so that no problem is left out
+  - Every count and every chance figure computed again in exact fractions
+metrics: [runs, calls, runs_with_a_problem, failed_calls, wasted_calls, wasted_share, signs_that_stand_out]
+resources: { memory_mb: 2048, seconds: 120, processors: 1 }
+permissions: { network: false, write_files: false }
+agent_brief: Export every call in order, failed ones included, and say how each run ended if you know. A sign that goes together with failed runs is a place to look. It is not proof of the cause.
+limitations:
+  - It sees which tools were called and with what. Whether an answer was right comes from `runs`.
+  - Wrong tools are only found with `expected` or `tools`, because the calls alone do not say which tool was meant.
+  - The same call twice in a row can be right, as when waiting for something. It counts from three times on with nothing new in the output.

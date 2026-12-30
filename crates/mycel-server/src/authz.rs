@@ -16,14 +16,12 @@ use uuid::Uuid;
 
 /// Long enough for a run that waits on a person, short enough that a leaked
 /// grant is soon useless.
-const GRANT_TTL_SECONDS: i64 = 1800;
+pub const GRANT_TTL_SECONDS: i64 = 1800;
 const PROOF_MAX_AGE_SECONDS: i64 = 60;
 
 /// Agents an operator has retired. A grant naming one stops verifying at
-/// once, wherever it sits in a chain.
-// MINIMAL: agents only, held in memory. That is sound while grants die with
-// the process and a retired agent is never woken; add grants and keys, and
-// a table, when grants outlive it.
+/// once, wherever it sits in a chain. The agents table is the lasting
+/// record: the list is filled from it again when the server starts.
 #[derive(Default)]
 struct Revoked(std::sync::RwLock<std::collections::BTreeSet<String>>);
 
@@ -37,7 +35,14 @@ impl RevocationList for Revoked {
     }
 }
 
+tokio::task_local! {
+    /// The grant the current tool call is made under, for a tool that has to
+    /// show it to another machine.
+    pub static WARRANT: Held;
+}
+
 /// What one agent holds: its key and its grant chain, root first.
+#[derive(Clone)]
 pub struct Held {
     key: KeyPair,
     pub claims: GrantClaims,
@@ -61,50 +66,82 @@ impl Held {
     }
 }
 
-/// The organization's grant issuer and verifier.
-// MINIMAL: the signing key lives in memory and is new on every start, which
-// is sound while grants never outlive the process. Move it to a KMS when
-// grants are handed to agents on other machines.
-pub struct Authority {
+/// Checks calls against grants. It holds no signing key, so an agent's own
+/// machine can run one knowing only the organization's public key.
+pub struct Gate {
     org: TrustDomain,
-    issuer: String,
-    key: KeyPair,
     trust: TrustStore,
     replay: MemoryReplayGuard,
     revoked: Revoked,
+    /// Who a grant has to be made out to: the same organization, unless
+    /// this gate checks another organization's grants meant for ours.
+    audience: String,
+    /// How far this machine's clock may differ from the one that signed.
+    leeway: i64,
+}
+
+impl std::fmt::Debug for Gate {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Gate").field("org", &self.org).finish_non_exhaustive()
+    }
+}
+
+/// The organization's grant issuer. It checks calls as a [`Gate`] does.
+// MINIMAL: the signing key is a file beside the database that only the
+// server's user can read. `mycel_grant::Signer` is the seam for a KMS when a
+// key on the server's disk is not enough.
+pub struct Authority {
+    issuer: String,
+    key: KeyPair,
+    gate: Gate,
 }
 
 impl std::fmt::Debug for Authority {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("Authority").field("org", &self.org).finish_non_exhaustive()
+        f.debug_struct("Authority").field("org", &self.gate.org).finish_non_exhaustive()
+    }
+}
+
+impl std::ops::Deref for Authority {
+    type Target = Gate;
+    fn deref(&self) -> &Gate {
+        &self.gate
+    }
+}
+
+/// The key at `path`, made on first use. Grants signed before a restart
+/// still verify after it, and a runner can be told the public half once.
+pub fn signing_key(path: &std::path::Path) -> anyhow::Result<KeyPair> {
+    use std::io::Write;
+    use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
+    match std::fs::OpenOptions::new().write(true).create_new(true).mode(0o600).open(path) {
+        Ok(mut file) => {
+            let key = KeyPair::generate();
+            file.write_all(key.to_json().as_bytes())?;
+            file.sync_all()?;
+            Ok(key)
+        }
+        Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
+            if std::fs::metadata(path)?.permissions().mode() & 0o077 != 0 {
+                anyhow::bail!("{} holds the key that signs grants and other users can read it. Run: chmod 600 {}", path.display(), path.display());
+            }
+            KeyPair::from_json(&std::fs::read_to_string(path)?).map_err(|e| anyhow::anyhow!("{}: {e}", path.display()))
+        }
+        Err(e) => Err(anyhow::anyhow!("{}: {e}", path.display())),
     }
 }
 
 impl Authority {
     /// `capabilities` are the only actions this organization's agents are
     /// trusted for, whatever a grant claims.
-    pub fn new(org: &str, capabilities: &[Capability]) -> anyhow::Result<Self> {
-        let key = KeyPair::generate();
-        let issuer = format!("https://{org}");
-        let trust: TrustStore = serde_json::from_value(serde_json::json!({
-            "trust_domains": { org: { "issuer": issuer, "keys": [key.public_jwk()], "allow": capabilities } }
-        }))?;
-        trust.validate().map_err(anyhow::Error::msg)?;
-        Ok(Self {
-            org: TrustDomain::parse(org)?,
-            issuer,
-            key,
-            trust,
-            replay: MemoryReplayGuard::default(),
-            revoked: Revoked::default(),
-        })
+    pub fn new(org: &str, capabilities: &[Capability], key: KeyPair) -> anyhow::Result<Self> {
+        let gate = Gate::new(org, &serde_json::to_string(&key.public_jwk())?, capabilities, 5)?;
+        Ok(Self { issuer: format!("https://{org}"), key, gate })
     }
 
-    /// Cuts an agent off: from now on no call passes with a grant that
-    /// names it, including calls by agents it delegated to.
-    pub fn revoke(&self, agent: &AgentId) {
-        // A poisoned lock still holds the set, and this must not be skipped.
-        self.revoked.0.write().unwrap_or_else(|e| e.into_inner()).insert(agent.to_string());
+    /// The public half of the signing key, as a runner is given it.
+    pub fn public_key(&self) -> String {
+        serde_json::to_string(&self.key.public_jwk()).unwrap_or_default()
     }
 
     /// A root grant for the agent coordinating one objective. `purpose`
@@ -123,8 +160,8 @@ impl Authority {
             iss: self.issuer.clone(),
             sub: agent,
             act: None,
-            org: self.org.clone(),
-            aud: vec![self.org.to_string()],
+            org: self.gate.org.clone(),
+            aud: vec![self.gate.org.to_string()],
             dcap: cap.clone(),
             cap,
             res,
@@ -139,6 +176,24 @@ impl Authority {
         };
         let token = sign_grant(&claims, &self.key)?;
         Ok(Held { key, claims, chain: vec![token] })
+    }
+
+    /// Replaces a worker's grant, and the root it hangs from, once either
+    /// has less than `margin` seconds left. The new ones name the same
+    /// agents, actions and resources. `true` when anything was replaced.
+    /// A retired agent gains nothing by it: a grant naming one never verifies.
+    pub fn renew(&self, root: &mut Held, held: &mut Held, margin: i64) -> anyhow::Result<bool> {
+        let now = Utc::now().timestamp();
+        if held.claims.exp - now > margin {
+            return Ok(false);
+        }
+        // A child never outlives its parent, so an old root is replaced first.
+        if root.claims.exp - now <= margin.max(GRANT_TTL_SECONDS / 2) {
+            let purpose = root.claims.purpose.clone().unwrap_or_default();
+            *root = self.root(root.claims.sub.clone(), root.claims.cap.clone(), root.claims.res.clone(), &purpose)?;
+        }
+        *held = self.delegate(root, held.claims.sub.clone(), held.claims.cap.clone(), held.claims.res.clone())?;
+        Ok(true)
     }
 
     /// A narrower grant for a child agent, signed with the parent's key.
@@ -170,6 +225,33 @@ impl Authority {
         chain.push(token);
         Ok(Held { key, claims, chain })
     }
+}
+
+impl Gate {
+    /// Trusts grants for `org` that are signed with `public_key` (a JWK),
+    /// and only for `capabilities`.
+    pub fn new(org: &str, public_key: &str, capabilities: &[Capability], leeway: i64) -> anyhow::Result<Self> {
+        let key: serde_json::Value = serde_json::from_str(public_key).map_err(|e| anyhow::anyhow!("not a public key: {e}"))?;
+        let trust: TrustStore = serde_json::from_value(serde_json::json!({
+            "trust_domains": { org: { "issuer": format!("https://{org}"), "keys": [key], "allow": capabilities } }
+        }))?;
+        trust.validate().map_err(anyhow::Error::msg)?;
+        Ok(Self { org: TrustDomain::parse(org)?, trust, replay: MemoryReplayGuard::default(), revoked: Revoked::default(), audience: org.to_string(), leeway })
+    }
+
+    /// Accepts only grants made out to `audience`, another organization
+    /// than the one that signs them.
+    pub fn for_audience(mut self, audience: &str) -> anyhow::Result<Self> {
+        self.audience = TrustDomain::parse(audience)?.to_string();
+        Ok(self)
+    }
+
+    /// Cuts an agent off: from now on no call passes with a grant that
+    /// names it, including calls by agents it delegated to.
+    pub fn revoke(&self, agent: &AgentId) {
+        // A poisoned lock still holds the set, and this must not be skipped.
+        self.revoked.0.write().unwrap_or_else(|e| e.into_inner()).insert(agent.to_string());
+    }
 
     /// Checks one call against the chain it was made with. `Ok` is the
     /// request for the policy engine; `Err` is a denial and its reason.
@@ -185,8 +267,8 @@ impl Authority {
         let verifier = Verifier {
             trust: &self.trust,
             revocations: &self.revoked,
-            audience: self.org.as_str(),
-            clock: Clock { now: now.timestamp(), leeway: 5 },
+            audience: &self.audience,
+            clock: Clock { now: now.timestamp(), leeway: self.leeway },
         };
         let tokens: Vec<&str> = chain.iter().map(String::as_str).collect();
         let verified = verifier.verify_chain(&tokens)?;
@@ -206,7 +288,7 @@ impl Authority {
     }
 
     pub fn audience(&self) -> &str {
-        self.org.as_str()
+        &self.audience
     }
 }
 
@@ -225,8 +307,32 @@ mod tests {
     }
 
     #[test]
+    fn a_grant_about_to_run_out_is_replaced_by_one_that_covers_the_same() {
+        let authority = Authority::new("mycel.workspace", &caps(&["tool.shell_exec"]), KeyPair::generate()).unwrap();
+        let mut root = authority.root(agent("coordinator-1"), caps(&["tool.shell_exec"]), res(&["sandbox://*"]), "ws-1").unwrap();
+        let mut held = authority.delegate(&root, agent("worker-1"), caps(&["tool.shell_exec"]), res(&["sandbox://worker-1/*"])).unwrap();
+        let (first_root, first) = (root.claims.jti.clone(), held.claims.jti.clone());
+        // With time to spare, nothing changes.
+        assert!(!authority.renew(&mut root, &mut held, 300).unwrap());
+        assert_eq!((&root.claims.jti, &held.claims.jti), (&first_root, &first));
+        // Near its end, both are replaced, for the same agent and the same things.
+        assert!(authority.renew(&mut root, &mut held, GRANT_TTL_SECONDS + 1).unwrap());
+        assert!(root.claims.jti != first_root && held.claims.jti != first);
+        assert_eq!((held.claims.sub.clone(), held.claims.res.clone(), root.claims.purpose.as_deref()), (agent("worker-1"), res(&["sandbox://worker-1/*"]), Some("ws-1")));
+        let check = |held: &Held, resource: &str| {
+            let proof = held.prove(authority.audience(), b"ls").unwrap();
+            authority.authorize(&held.chain, &proof, &caps(&["tool.shell_exec"])[0], &res(&[resource])[0], b"ls").is_ok()
+        };
+        assert!(check(&held, "sandbox://worker-1/exec") && !check(&held, "sandbox://worker-2/exec"));
+        // A retired agent's new grant is as dead as its old one.
+        authority.revoke(&agent("worker-1"));
+        authority.renew(&mut root, &mut held, GRANT_TTL_SECONDS + 1).unwrap();
+        assert!(!check(&held, "sandbox://worker-1/exec"));
+    }
+
+    #[test]
     fn a_worker_can_only_use_what_its_own_grant_covers() {
-        let authority = Authority::new("mycel.workspace", &caps(&["tool.shell_exec", "web.fetch"])).unwrap();
+        let authority = Authority::new("mycel.workspace", &caps(&["tool.shell_exec", "web.fetch"]), KeyPair::generate()).unwrap();
         let root = authority
             .root(agent("coordinator-1"), caps(&["tool.shell_exec", "web.fetch"]), res(&["sandbox://*", "https://*"]), "ws-1")
             .unwrap();
@@ -266,5 +372,17 @@ mod tests {
         assert!(check(&other, &other.chain, "tool.shell_exec", "sandbox://worker-2/exec", "pwd").is_ok());
         authority.revoke(&agent("coordinator-1"));
         assert_eq!(check(&other, &other.chain, "tool.shell_exec", "sandbox://worker-2/exec", "id"), Err(ReasonCode::AgentRevoked));
+    }
+
+    #[test]
+    fn the_signing_key_is_kept_between_starts_and_closed_to_other_users() {
+        use std::os::unix::fs::PermissionsExt;
+        let path = std::env::temp_dir().join(format!("mycel-key-{}", Uuid::now_v7()));
+        let first = signing_key(&path).unwrap();
+        assert_eq!(signing_key(&path).unwrap().kid, first.kid);
+        assert_eq!(std::fs::metadata(&path).unwrap().permissions().mode() & 0o777, 0o600);
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o644)).unwrap();
+        assert!(signing_key(&path).unwrap_err().to_string().contains("chmod 600"));
+        std::fs::remove_file(&path).unwrap();
     }
 }

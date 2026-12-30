@@ -1,0 +1,39 @@
+name: theorem-prover
+version: 1.0.0
+mycel: ">=0.1.0"
+summary: Proves statements written in Lean 4 with Lean's own automatic methods, or checks a proof that an agent or a person wrote, and accepts nothing that rests on a gap or a changed statement.
+entry: solver:TheoremProver
+problem_types: [theorem_proving, proof_checking, formal_verification]
+keywords: [lean, lean4, theorem, theorems, lemma, proof, proofs, prove, proven, formal, formally, mathematics, statement]
+objective: Prove every statement
+datasets:
+  statements:
+    description: 'A Lean 4 file with the definitions and the theorems to prove, where each proof still to be found is written as `:= sorry`.'
+  proofs:
+    required: false
+    description: The same file with the proofs filled in, to check in place of a search. It may have helper lemmas of its own.
+constraints: {}
+outputs:
+  theorems:
+    description: Each theorem, whether it is proved, and with which method.
+    columns: [name, line, proved, method]
+compute: [lean]
+skills: []
+strategies:
+  the statements as they are: No proofs.
+  the proofs that were sent: Has Lean check your proofs.
+  "Lean's automatic methods": Tries the methods Lean has for closing a goal, one after another.
+verification:
+  - Both files compiled apart from each other, and each theorem compared, with all the definitions it rests on
+  - Every axiom under each proof listed, and only the three of Lean's library and the ones in the statements accepted
+  - Every step gone through again by Lean's kernel alone
+metrics: [theorems, proved, methods_tried]
+resources: { memory_mb: 4096, seconds: 120 }
+permissions: { network: false, write_files: false }
+agent_brief: Write what has to hold as theorems in Lean 4, each ending in `:= sorry`, and let the person who asked read the statements, because a proof is only worth what its statement says. Solve without `proofs` first. For what stays open, write the proofs yourself in a copy of the file and solve again with it as `proofs`. Leave the statements and definitions as they are, or the answer is refused.
+limitations:
+  - It proves what the statements say. Whether they say what you mean is for a person to read.
+  - A statement that stays open can be true, false, or impossible to prove. It does not look for counterexamples.
+  - Only Lean's own library can be imported, `Init` and `Std`. Mathlib is not included.
+  - Files with commands that run code or change the language, such as #eval, macro and elab, are refused.
+  - The automatic methods do well on whole numbers, logic, lists and small inductions, and seldom find an argument with an idea in it.

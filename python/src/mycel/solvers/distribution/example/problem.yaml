@@ -1,0 +1,7 @@
+objective: Supply all shops for a month at the lowest cost
+datasets:
+  warehouses: warehouses.csv
+  customers: customers.csv
+  lanes: lanes.csv
+constraints:
+  - days <= 2

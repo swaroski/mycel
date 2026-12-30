@@ -1,0 +1,10 @@
+payment_id,date,payee,amount,reference
+P001,2025-03-28,NORTHWIND PAPER,922.50,
+P002,2025-04-01,Halden Logistics GmbH,1840.00,INV-0102
+P003,2025-04-04,Quill Office Supply Inc,268.40,inv 103
+P004,2025-04-10,Brightwater Cleaning Inc,960.00,INV-0105
+P005,2025-04-11,Brightwater Cleaning Inc,960.00,INV-0105
+P006,2025-04-15,HALDEN LOGISTICS,700.00,INV-0106
+P007,2025-04-17,Quill Office Supply Inc,154.90,INV-0107
+P008,2025-04-22,Calder Holdings,430.00,services
+P009,2025-05-12,Brightwater Cleaning Inc,960.00,INV-0108

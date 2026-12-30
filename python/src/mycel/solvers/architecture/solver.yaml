@@ -1,0 +1,51 @@
+name: architecture-review
+version: 1.0.0
+mycel: ">=0.1.0"
+summary: Reads which modules of a program use which others, finds the circles among them and the smallest set of uses to remove to break every circle, and shows what each module can break.
+entry: solver:ArchitectureReview
+problem_types: [architecture_analysis, dependency_analysis, code_structure]
+keywords: [architecture, dependency, dependencies, module, modules, import, imports, circular, cycle, cycles, layer, layers, coupling, refactor, code, software, service, services]
+objective: Break every circular dependency with the least work
+datasets:
+  dependencies:
+    required: false
+    description: One row per use, for a program in any language or for services that call each other. `count` is how many places would have to change to remove it, 1 when left out.
+    columns: [module, uses]
+    optional_columns: [count]
+  code:
+    required: false
+    description: A Python project as a zip file, in place of `dependencies`. Its imports are read, and nothing in it runs.
+  layers:
+    required: false
+    description: Which layer a module belongs to, by the start of its name. The longest match counts. A module may use its own layer and those with a smaller number.
+    columns: [prefix, layer]
+constraints: {}
+outputs:
+  cuts:
+    description: The uses to remove so that no circle is left.
+    columns: [module, uses, count, where]
+  modules:
+    description: Every module, with how many others would feel a change to it.
+    columns: [module, uses, used_by, affects, circle]
+  violations:
+    description: Uses of a higher layer by a lower one.
+    columns: [module, uses, where]
+compute: [highs]
+skills: [tables.read, graphs.circles, graphs.shortest]
+strategies:
+  every use that leads back: Cuts each dependency that points back in a simple ordering of the modules.
+  fewest places to change: Finds the cuts that break every circle with the fewest places to change, and a bound that shows how close to the fewest it is.
+verification:
+  - Every use shown looked up again in the file, for code at its line
+  - The program without the cuts put in an order in which nobody uses a later module, which is impossible while a circle is left
+  - Circles that share no use, weighed so that they prove how much has to be cut at least
+  - What each module affects counted again by walking from it
+metrics: [modules, uses, circles, modules_in_circles, cuts, places_to_change, at_least, violations, reach]
+resources: { memory_mb: 2048, seconds: 120 }
+permissions: { network: false, write_files: false }
+agent_brief: For Python send the project as a zip. For other languages export the dependencies with that language's own tool and send them as rows. The cuts are the cheapest set, and a person has to say whether each one makes sense, because moving shared code to a new module can be the better way.
+limitations:
+  - It counts places to change. How hard each change is, and whether it is wise, is for a person to judge.
+  - From Python code it reads import statements. Modules loaded by name while the program runs are not seen.
+  - Several cheapest sets of cuts can exist, and it shows one of them.
+  - Up to 5,000 modules.

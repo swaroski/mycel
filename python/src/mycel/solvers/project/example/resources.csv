@@ -1,0 +1,6 @@
+resource,capacity,cost_per_day
+labor,4,210
+carpenter,3,0
+plumber,2,0
+electrician,2,0
+painter,2,0

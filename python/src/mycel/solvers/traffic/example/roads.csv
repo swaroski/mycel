@@ -1,0 +1,43 @@
+from,to,capacity,minutes,add,cost
+Hillcrest,Northgate,1800,6,,
+Northgate,Hillcrest,1800,6,,
+Northgate,Millfield,1800,4,,
+Millfield,Northgate,1800,4,,
+Millfield,Ashby,1400,6,,
+Ashby,Millfield,1400,6,,
+Ashby,Weston,2200,4,,
+Weston,Ashby,2200,4,,
+Station,Market,1400,6,,
+Market,Station,1400,6,,
+Market,Old Town,1800,4,,
+Old Town,Market,1800,4,,
+Old Town,Harbor,1400,3,,
+Harbor,Old Town,1400,3,,
+Harbor,Westbank,2200,6,,
+Westbank,Harbor,2200,6,,
+Southgate,Riverside,1800,4,,
+Riverside,Southgate,1800,4,,
+Riverside,University,2200,3,,
+University,Riverside,2200,3,,
+University,Hospital,2200,3,,
+Hospital,University,2200,3,,
+Hospital,Airport,1400,3,,
+Airport,Hospital,1400,3,,
+Hillcrest,Station,1200,4,,
+Station,Hillcrest,1200,4,,
+Northgate,Market,2000,3,,
+Market,Northgate,2000,3,,
+Millfield,Old Town,1600,5,,
+Old Town,Millfield,1600,5,,
+Ashby,Harbor,1600,4,,
+Harbor,Ashby,1600,4,,
+Weston,Westbank,2000,4,,
+Westbank,Weston,2000,4,,
+Station,Southgate,1600,4,800,7000000
+Southgate,Station,1600,4,800,7000000
+Harbor,Hospital,1900,3,900,9000000
+Hospital,Harbor,1900,3,900,9000000
+Old Town,University,600,5,900,4750000
+University,Old Town,600,5,900,4750000
+Hillcrest,Airport,3600,24,,
+Airport,Hillcrest,3600,24,,

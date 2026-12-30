@@ -1,0 +1,4 @@
+solver: code-repair
+objective: Fix the price of an order in an invented shop
+datasets:
+  code: shop.zip

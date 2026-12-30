@@ -1,0 +1,8 @@
+solver: spending-review
+objective: Go through a town's building projects and purchases of 2025
+datasets:
+  contracts: contracts.csv
+  projects: projects.csv
+parameters:
+  tender_limit: 25000
+  today: "2025-12-31"

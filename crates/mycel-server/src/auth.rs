@@ -50,8 +50,17 @@ fn same(a: &str, b: &str) -> bool {
     a.len() == b.len() && a.bytes().zip(b.bytes()).fold(0u8, |acc, (x, y)| acc | (x ^ y)) == 0
 }
 
+pub(crate) fn bearer(headers: &HeaderMap) -> Option<&str> {
+    headers.get(AUTHORIZATION)?.to_str().ok()?.strip_prefix("Bearer ")
+}
+
+/// The outside AI's key in a request that carries one.
+pub fn access_key(headers: &HeaderMap) -> Option<&str> {
+    bearer(headers).filter(|b| b.starts_with(crate::access::PREFIX))
+}
+
 fn presented(headers: &HeaderMap) -> Option<&str> {
-    if let Some(bearer) = headers.get(AUTHORIZATION).and_then(|v| v.to_str().ok()).and_then(|v| v.strip_prefix("Bearer ")) {
+    if let Some(bearer) = bearer(headers) {
         return Some(bearer);
     }
     headers
@@ -67,7 +76,8 @@ fn signed_in(token: &str, headers: &HeaderMap) -> bool {
 }
 
 async fn guard(State(token): State<Arc<String>>, req: Request, next: Next) -> Response {
-    if signed_in(&token, req.headers()) {
+    // An outside AI's key opens `/mcp` alone, where it is looked up.
+    if signed_in(&token, req.headers()) || (req.uri().path() == "/mcp" && access_key(req.headers()).is_some()) {
         next.run(req).await
     } else {
         (StatusCode::UNAUTHORIZED, "Sign in with the access token.").into_response()

@@ -1,0 +1,54 @@
+name: site-planner
+version: 1.0.0
+mycel: ">=0.1.0"
+summary: Chooses where to open clinics, schools or depots so that people travel least within a budget, and shows what each amount of money buys and who is left far away.
+entry: solver:SitePlanner
+problem_types: [facility_location, public_services, resource_allocation]
+keywords: [clinic, school, library, fire station, hospital, depot, location, site, access, distance, population, city, municipality, public, infrastructure, budget, scenario]
+objective: Shorten the way to a public service for as many people as possible
+datasets:
+  places:
+    description: Where people live. One row per village or district, with its `people` and its position, as `lat` and `lon` in degrees or `x` and `y` in kilometers. A `group`, such as a district or an income band, shows how the plan treats each.
+    columns: [place, people]
+    optional_columns: [lat, lon, x, y, group]
+  sites:
+    description: Where the service could be, with a position like that of the places. `cost` is what opening it costs. `open` is yes for one that runs already and stays.
+    columns: [site]
+    optional_columns: [lat, lon, x, y, cost, open]
+  distances:
+    required: false
+    description: Travel distances or minutes from each place to each site, instead of straight lines. A pair that is missing cannot be traveled.
+    columns: [place, site, distance]
+constraints:
+  sites: How many sites may be open in all, `<=`.
+  budget: The most that opening may cost, `<=`.
+  farthest: The longest way anyone may have, `<=`.
+preferences:
+  nobody_far_away: A second plan shortens the longest way, to show what that costs everybody else.
+outputs:
+  places:
+    description: Every place with its nearest open site.
+    columns: [place, people, site, distance]
+  open:
+    description: The open sites with the people they serve.
+    columns: [site, new, cost, people]
+compute: [highs]
+optional_compute: [scip, z3]
+skills: [tables.read, geography.distance, constraints.at_most, constraints.broken]
+strategies:
+  next to the largest places: Opens near the largest places first.
+  shortest ways: The least travel for all people together, with a bound that shows how close to the best it is.
+  nobody far away: Shortens the longest way first.
+verification:
+  - The nearest open site of every place found again, and all ways added up
+  - Cost, number of sites and the longest way recomputed against the limits
+  - Every swap of one chosen site for another tried, to see that none does better
+  - The lower bound worked out again from its multipliers, which proves how far the plan can be from the best
+metrics: [average_distance, farthest, sites_opened, cost, gap, proven_optimal]
+resources: { memory_mb: 2048, seconds: 120 }
+permissions: { network: false, write_files: false }
+agent_brief: Take population figures from the census office and say from which year. Ask what counts as too far. Where the budget is undecided, show the scenarios instead of picking one. Give positions as they are in the files. Never compute distances yourself, since `distances` is for real road distances.
+limitations:
+  - Everyone is assumed to use the nearest open site. Its size and opening hours are not modeled.
+  - It minimizes the average way. That can leave a few people far away, so look at the farthest and at the groups.
+  - Up to 1,000 places and 1,000 sites.

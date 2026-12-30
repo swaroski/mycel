@@ -1,0 +1,56 @@
+name: timetable-planner
+version: 1.0.0
+mycel: ">=0.1.0"
+summary: Builds a school's weekly timetable. No class, teacher or room is in two places at once, everyone is there when they can be, and free periods in between are kept few.
+entry: solver:TimetablePlanner
+problem_types: [school_timetabling, course_timetabling, timetable]
+keywords: [school, timetable, timetabling, class, classes, teacher, teachers, lesson, lessons, subject, room, course, university, period]
+objective: Place every lesson with as few gaps and changes as possible
+datasets:
+  lessons:
+    required: false
+    description: One row per subject of a class. `class` may name several classes that are taught together, separated by semicolons. `room_kind` asks for a room of that kind, such as a lab, and `min_days` for the days the lessons are spread over.
+    columns: [class, subject, teacher, per_week]
+    optional_columns: [students, room_kind, min_days]
+  rooms:
+    required: false
+    description: The rooms. A room with a kind is only used for lessons that ask for it.
+    columns: [room]
+    optional_columns: [seats, kind]
+  unavailable:
+    required: false
+    description: When a teacher, class or room cannot be used. Without a period it is the whole day.
+    columns: [who, day]
+    optional_columns: [period]
+  ectt:
+    required: false
+    description: A public course timetabling instance in the ECTT format, used instead of the files above.
+constraints: {}
+preferences:
+  class_gap: No free periods between the lessons of a class. The parameter of the same name sets how bad one is, as for the next three.
+  teacher_gap: No free periods between the lessons of a teacher.
+  day_short: The lessons of a subject spread over the week.
+  room_change: One room for a subject.
+outputs:
+  lessons:
+    description: Every lesson of the week.
+    columns: [day, period, class, subject, teacher, room]
+compute: [cpsat]
+optional_compute: [highs, scip, z3]
+skills: [tables.read]
+strategies:
+  busiest first, in the first period that fits: The way it is done by hand.
+  optimized: Several constraint searches at once, from the plan made by hand.
+verification:
+  - Every lesson counted, and every class, teacher and room looked up in every period, from the input files by code that shares nothing with the optimizer
+  - Room kinds, seats and absences checked lesson by lesson
+  - Gaps, spread and room changes counted again
+metrics: [penalty, class_gaps, teacher_gaps, days_short, room_changes, proven_optimal]
+resources: { memory_mb: 4096, seconds: 150 }
+permissions: { network: false, write_files: false }
+agent_brief: Write one lessons row per class and subject, and use the same spelling for a teacher everywhere. Put every absence in `unavailable`. If it is infeasible, pass on who has too many lessons for the week. Never drop a lesson yourself.
+limitations:
+  - One week that repeats. Lessons every other week and lessons of different lengths are not modeled.
+  - Double periods cannot be demanded. Two lessons of a subject on one day may fall apart.
+  - The teacher of each lesson is given. It does not decide who teaches what.
+  - At most 400 rows of lessons, 60 rooms and 80 periods a week. Large schools often stop on the time limit before the best timetable is proven.

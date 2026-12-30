@@ -1,0 +1,11 @@
+solver: energy-saver
+objective: Lower the yearly electricity bill of a small office
+datasets:
+  readings: readings.csv
+  tariffs: tariffs.csv
+  measures: measures.csv
+constraints:
+  - budget <= 5000
+  - payback_years <= 6
+parameters:
+  grams_co2_per_kwh: 210

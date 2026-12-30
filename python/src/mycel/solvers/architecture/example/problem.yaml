@@ -1,0 +1,4 @@
+objective: Break the circular dependencies of an online shop
+datasets:
+  dependencies: dependencies.csv
+  layers: layers.csv

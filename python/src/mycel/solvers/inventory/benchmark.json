@@ -1,0 +1,63 @@
+{
+  "solver": "inventory-optimizer",
+  "version": "1.1.0",
+  "mycel": "0.1.0",
+  "about": "real weekly sales of 60 products from the public Online Retail II data, replayed as if at the start of each of the last four quarters. Costs and lead times are invented.",
+  "python": "3.10.12",
+  "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+  "quick": false,
+  "model_tokens": 0,
+  "summary": {
+    "quarters_at_target": "3 of 4",
+    "textbook_quarters_at_target": "3 of 4",
+    "signed_off_although_the_range_missed_the_target": 0,
+    "cost_against_textbook": "-6.1%",
+    "reproduced": true
+  },
+  "cases": [
+    {
+      "case": "2011-03-11",
+      "status": "solved",
+      "service_level": 0.9912,
+      "cost": 10218.52,
+      "textbook_service_level": 0.9955,
+      "textbook_cost": 11102.93,
+      "method": "optimized per product",
+      "reproduced": true,
+      "seconds": 3.3
+    },
+    {
+      "case": "2011-06-10",
+      "status": "solved",
+      "service_level": 0.9789,
+      "cost": 9822.73,
+      "textbook_service_level": 0.9771,
+      "textbook_cost": 10602.12,
+      "method": "optimized per product",
+      "reproduced": true,
+      "seconds": 3.6
+    },
+    {
+      "case": "2011-09-09",
+      "status": "solved",
+      "service_level": 0.9683,
+      "cost": 6985.13,
+      "textbook_service_level": 0.9817,
+      "textbook_cost": 7677.19,
+      "method": "optimized per product",
+      "reproduced": true,
+      "seconds": 3.6
+    },
+    {
+      "case": "2011-12-09",
+      "status": "unverified",
+      "service_level": 0.8254,
+      "cost": 8031.9,
+      "textbook_service_level": 0.8384,
+      "textbook_cost": 7969.51,
+      "method": "optimized per product",
+      "reproduced": true,
+      "seconds": 2.7
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+measure,saves_percent,cost,years,from,to,days
+LED lighting,11,2900,12,07:00,19:00,weekdays
+Switch-off timer for the server room fan,14,240,8,19:00,07:00,all
+Heating off at weekends,18,350,6,,,weekends
+Heat pump instead of electric heaters,22,14800,15,,,
+Window film,3,1900,10,08:00,18:00,weekdays
+New refrigerators,4,1100,10,,,

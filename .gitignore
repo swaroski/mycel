@@ -2,3 +2,9 @@ target/
 *.db
 *.db-*
 audit.jsonl
+mycel-runs/
+__pycache__/
+*.egg-info/
+.venv/
+.pytest_cache/
+.env

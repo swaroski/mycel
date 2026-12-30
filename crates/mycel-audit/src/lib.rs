@@ -158,8 +158,15 @@ fn parse_canonical(stored: &str) -> Result<AuditEvent, AuditError> {
 
 /// Verify a sequence of events in order. Returns the number verified.
 pub fn verify_events<I: IntoIterator<Item = AuditEvent>>(events: I) -> Result<u64, AuditError> {
-    let mut prev: Option<AuditEvent> = None;
-    let mut n = 0;
+    Ok(verify_from(None, events)?.map_or(0, |last| last.seq))
+}
+
+/// Verify events that continue the chain after `prev`, an event already
+/// verified, or `None` at the start of the log. Returns the last one verified.
+pub fn verify_from<I: IntoIterator<Item = AuditEvent>>(
+    mut prev: Option<AuditEvent>,
+    events: I,
+) -> Result<Option<AuditEvent>, AuditError> {
     for e in events {
         let tampered = |msg: &str| AuditError::Tampered {
             seq: e.seq,
@@ -177,10 +184,9 @@ pub fn verify_events<I: IntoIterator<Item = AuditEvent>>(events: I) -> Result<u6
         if e.compute_hash()? != e.event_hash {
             return Err(tampered("event_hash mismatch (event modified)"));
         }
-        n += 1;
         prev = Some(e);
     }
-    Ok(n)
+    Ok(prev)
 }
 
 /// An append-only audit sink. Implementations for PostgreSQL, Kafka,
@@ -189,6 +195,10 @@ pub trait AuditLog: Send + Sync {
     fn append(&self, record: AuditRecord) -> Result<AuditEvent, AuditError>;
     /// All events, oldest first.
     fn read_all(&self) -> Result<Vec<AuditEvent>, AuditError>;
+    /// Events after `seq`, oldest first.
+    fn after(&self, seq: u64) -> Result<Vec<AuditEvent>, AuditError> {
+        Ok(self.read_all()?.into_iter().filter(|e| e.seq > seq).collect())
+    }
     fn verify(&self) -> Result<u64, AuditError> {
         verify_events(self.read_all()?)
     }
@@ -204,9 +214,7 @@ pub trait AuditLog: Send + Sync {
     }
 }
 
-/// One JSON object per line.
-// ponytail: appends fsync nothing; use the SQLite sink (or ship to an
-// external store) when durability per event matters.
+/// One JSON object per line. Each event is on the disk before `append` returns.
 #[derive(Debug)]
 pub struct JsonlAudit {
     path: PathBuf,
@@ -250,6 +258,7 @@ impl AuditLog for JsonlAudit {
             let mut line = serde_json::to_vec(&event)?;
             line.push(b'\n');
             (&*file).write_all(&line)?;
+            file.sync_data()?;
             Ok(event)
         })();
         file.unlock()?;
@@ -319,9 +328,14 @@ impl AuditLog for SqliteAudit {
     }
 
     fn read_all(&self) -> Result<Vec<AuditEvent>, AuditError> {
+        self.after(0)
+    }
+
+    fn after(&self, seq: u64) -> Result<Vec<AuditEvent>, AuditError> {
         let conn = self.conn.lock().map_err(|_| AuditError::Poisoned)?;
-        let mut stmt = conn.prepare("SELECT event_json FROM audit_events ORDER BY seq")?;
-        let rows = stmt.query_map([], |r| r.get::<_, String>(0))?;
+        let mut stmt =
+            conn.prepare("SELECT event_json FROM audit_events WHERE seq > ?1 ORDER BY seq")?;
+        let rows = stmt.query_map([seq as i64], |r| r.get::<_, String>(0))?;
         let mut out = Vec::new();
         for row in rows {
             out.push(parse_canonical(&row?)?);
@@ -399,6 +413,28 @@ mod tests {
             purpose: None,
             operator: None,
             detail: None,
+        }
+    }
+
+    #[test]
+    fn a_chain_already_verified_is_continued_from_its_last_event() {
+        for log in [
+            Box::new(MemoryAudit::new()) as Box<dyn AuditLog>,
+            Box::new(SqliteAudit::open(":memory:").unwrap()),
+        ] {
+            for action in ["a", "b", "c"] {
+                log.append(rec(action)).unwrap();
+            }
+            let tip = verify_from(None, log.after(0).unwrap()).unwrap();
+            assert_eq!(tip.as_ref().map(|e| e.seq), Some(3));
+            log.append(rec("d")).unwrap();
+            let new = log.after(3).unwrap();
+            assert_eq!(new.iter().map(|e| e.seq).collect::<Vec<_>>(), [4]);
+            assert_eq!(verify_from(tip.clone(), new.clone()).unwrap().map(|e| e.seq), Some(4));
+            // New events do not verify against a tip they do not follow.
+            let earlier = log.read_all().unwrap().into_iter().nth(1);
+            assert!(verify_from(earlier, new).is_err());
+            assert_eq!(verify_from(tip.clone(), []).unwrap(), tip);
         }
     }
 

@@ -1,0 +1,25 @@
+run,passed,task
+run-01,yes,Fix bug 101
+run-02,yes,Fix bug 102
+run-03,no,Fix bug 103
+run-04,yes,Fix bug 104
+run-05,yes,Fix bug 105
+run-06,yes,Fix bug 106
+run-07,no,Fix bug 107
+run-08,no,Fix bug 108
+run-09,yes,Fix bug 109
+run-10,yes,Fix bug 110
+run-11,yes,Fix bug 111
+run-12,no,Fix bug 112
+run-13,yes,Fix bug 113
+run-14,yes,Fix bug 114
+run-15,no,Fix bug 115
+run-16,yes,Fix bug 116
+run-17,yes,Fix bug 117
+run-18,yes,Fix bug 118
+run-19,no,Fix bug 119
+run-20,yes,Fix bug 120
+run-21,yes,Fix bug 121
+run-22,no,Fix bug 122
+run-23,yes,Fix bug 123
+run-24,yes,Fix bug 124

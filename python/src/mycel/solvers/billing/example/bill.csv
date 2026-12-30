@@ -1,0 +1,1057 @@
+date,service,cost,region,resource,usage,unit
+2025-01-01,Compute,61.6118,eu-west,compute-1,230.406,units
+2025-01-01,Compute,80.6622,us-east,compute-2,301.647,units
+2025-01-01,Compute,29.7194,eu-west,compute-3,111.14,units
+2025-01-02,Compute,63.2806,eu-west,compute-1,236.646,units
+2025-01-02,Compute,80.8175,us-east,compute-2,302.228,units
+2025-01-02,Compute,28.5168,eu-west,compute-3,106.642,units
+2025-01-03,Compute,63.9792,eu-west,compute-1,239.259,units
+2025-01-03,Compute,75.4793,us-east,compute-2,282.265,units
+2025-01-03,Compute,28.3481,eu-west,compute-3,106.011,units
+2025-01-04,Compute,34.3762,eu-west,compute-1,128.554,units
+2025-01-04,Compute,38.7996,us-east,compute-2,145.097,units
+2025-01-04,Compute,14.9146,eu-west,compute-3,55.775,units
+2025-01-05,Compute,33.6569,eu-west,compute-1,125.865,units
+2025-01-05,Compute,42.7754,us-east,compute-2,159.964,units
+2025-01-05,Compute,13.9227,eu-west,compute-3,52.066,units
+2025-01-06,Compute,69.1471,eu-west,compute-1,258.585,units
+2025-01-06,Compute,80.0506,us-east,compute-2,299.36,units
+2025-01-06,Compute,28.0026,eu-west,compute-3,104.72,units
+2025-01-07,Compute,61.1097,eu-west,compute-1,228.528,units
+2025-01-07,Compute,79.6776,us-east,compute-2,297.965,units
+2025-01-07,Compute,27.6003,eu-west,compute-3,103.215,units
+2025-01-08,Compute,65.9662,eu-west,compute-1,246.689,units
+2025-01-08,Compute,84.5398,us-east,compute-2,316.148,units
+2025-01-08,Compute,28.0238,eu-west,compute-3,104.799,units
+2025-01-09,Compute,64.779,eu-west,compute-1,242.25,units
+2025-01-09,Compute,85.7113,us-east,compute-2,320.529,units
+2025-01-09,Compute,29.8987,eu-west,compute-3,111.81,units
+2025-01-10,Compute,66.7432,eu-west,compute-1,249.595,units
+2025-01-10,Compute,85.2317,us-east,compute-2,318.736,units
+2025-01-10,Compute,28.7168,eu-west,compute-3,107.39,units
+2025-01-11,Compute,34.259,eu-west,compute-1,128.116,units
+2025-01-11,Compute,40.1411,us-east,compute-2,150.113,units
+2025-01-11,Compute,13.827,eu-west,compute-3,51.708,units
+2025-01-12,Compute,30.7493,eu-west,compute-1,114.991,units
+2025-01-12,Compute,40.658,us-east,compute-2,152.046,units
+2025-01-12,Compute,14.8679,eu-west,compute-3,55.601,units
+2025-01-13,Compute,67.7677,eu-west,compute-1,253.427,units
+2025-01-13,Compute,81.4632,us-east,compute-2,304.643,units
+2025-01-13,Compute,27.5943,eu-west,compute-3,103.193,units
+2025-01-14,Compute,65.8165,eu-west,compute-1,246.13,units
+2025-01-14,Compute,84.9407,us-east,compute-2,317.647,units
+2025-01-14,Compute,28.3726,eu-west,compute-3,106.103,units
+2025-01-15,Compute,65.0973,eu-west,compute-1,243.44,units
+2025-01-15,Compute,83.4658,us-east,compute-2,312.132,units
+2025-01-15,Compute,30.1647,eu-west,compute-3,112.805,units
+2025-01-16,Compute,64.1665,eu-west,compute-1,239.959,units
+2025-01-16,Compute,87.0227,us-east,compute-2,325.433,units
+2025-01-16,Compute,30.3597,eu-west,compute-3,113.534,units
+2025-01-17,Compute,66.119,eu-west,compute-1,247.261,units
+2025-01-17,Compute,82.9589,us-east,compute-2,310.236,units
+2025-01-17,Compute,30.2248,eu-west,compute-3,113.03,units
+2025-01-18,Compute,31.3543,eu-west,compute-1,117.254,units
+2025-01-18,Compute,40.1537,us-east,compute-2,150.16,units
+2025-01-18,Compute,14.2401,eu-west,compute-3,53.253,units
+2025-01-19,Compute,31.8932,eu-west,compute-1,119.269,units
+2025-01-19,Compute,39.8178,us-east,compute-2,148.904,units
+2025-01-19,Compute,14.2562,eu-west,compute-3,53.313,units
+2025-01-20,Compute,61.3772,eu-west,compute-1,229.528,units
+2025-01-20,Compute,79.5796,us-east,compute-2,297.599,units
+2025-01-20,Compute,28.9965,eu-west,compute-3,108.436,units
+2025-01-21,Compute,68.2952,eu-west,compute-1,255.399,units
+2025-01-21,Compute,83.689,us-east,compute-2,312.966,units
+2025-01-21,Compute,29.4243,eu-west,compute-3,110.036,units
+2025-01-22,Compute,67.764,eu-west,compute-1,253.413,units
+2025-01-22,Compute,86.7476,us-east,compute-2,324.404,units
+2025-01-22,Compute,30.1466,eu-west,compute-3,112.737,units
+2025-01-23,Compute,64.6252,eu-west,compute-1,241.675,units
+2025-01-23,Compute,86.855,us-east,compute-2,324.806,units
+2025-01-23,Compute,29.2806,eu-west,compute-3,109.499,units
+2025-01-24,Compute,66.8172,eu-west,compute-1,249.872,units
+2025-01-24,Compute,86.8417,us-east,compute-2,324.756,units
+2025-01-24,Compute,32.8269,eu-west,compute-3,122.761,units
+2025-01-25,Compute,37.6043,eu-west,compute-1,140.626,units
+2025-01-25,Compute,41.272,us-east,compute-2,154.342,units
+2025-01-25,Compute,14.8301,eu-west,compute-3,55.459,units
+2025-01-26,Compute,32.4253,eu-west,compute-1,121.259,units
+2025-01-26,Compute,43.8433,us-east,compute-2,163.958,units
+2025-01-26,Compute,13.4252,eu-west,compute-3,50.205,units
+2025-01-27,Compute,70.4992,eu-west,compute-1,263.641,units
+2025-01-27,Compute,87.6168,us-east,compute-2,327.655,units
+2025-01-27,Compute,30.8433,eu-west,compute-3,115.343,units
+2025-01-28,Compute,68.611,eu-west,compute-1,256.58,units
+2025-01-28,Compute,84.1292,us-east,compute-2,314.612,units
+2025-01-28,Compute,29.9879,eu-west,compute-3,112.144,units
+2025-01-29,Compute,66.1567,eu-west,compute-1,247.402,units
+2025-01-29,Compute,83.8745,us-east,compute-2,313.66,units
+2025-01-29,Compute,30.064,eu-west,compute-3,112.428,units
+2025-01-30,Compute,65.8312,eu-west,compute-1,246.185,units
+2025-01-30,Compute,91.505,us-east,compute-2,342.195,units
+2025-01-30,Compute,28.567,eu-west,compute-3,106.83,units
+2025-01-31,Compute,69.6855,eu-west,compute-1,260.598,units
+2025-01-31,Compute,87.3792,us-east,compute-2,326.767,units
+2025-01-31,Compute,30.0798,eu-west,compute-3,112.487,units
+2025-02-01,Compute,34.0875,eu-west,compute-1,127.475,units
+2025-02-01,Compute,45.0639,us-east,compute-2,168.522,units
+2025-02-01,Compute,15.6471,eu-west,compute-3,58.515,units
+2025-02-02,Compute,33.3839,eu-west,compute-1,124.844,units
+2025-02-02,Compute,43.368,us-east,compute-2,162.181,units
+2025-02-02,Compute,14.3958,eu-west,compute-3,53.835,units
+2025-02-03,Compute,68.9153,eu-west,compute-1,257.718,units
+2025-02-03,Compute,89.661,us-east,compute-2,335.299,units
+2025-02-03,Compute,29.3649,eu-west,compute-3,109.814,units
+2025-02-04,Compute,71.1319,eu-west,compute-1,266.007,units
+2025-02-04,Compute,85.4729,us-east,compute-2,319.638,units
+2025-02-04,Compute,29.6286,eu-west,compute-3,110.8,units
+2025-02-05,Compute,68.3265,eu-west,compute-1,255.516,units
+2025-02-05,Compute,81.151,us-east,compute-2,303.475,units
+2025-02-05,Compute,29.0609,eu-west,compute-3,108.677,units
+2025-02-06,Compute,68.3084,eu-west,compute-1,255.449,units
+2025-02-06,Compute,82.3582,us-east,compute-2,307.99,units
+2025-02-06,Compute,31.2619,eu-west,compute-3,116.908,units
+2025-02-07,Compute,69.8911,eu-west,compute-1,261.367,units
+2025-02-07,Compute,82.0435,us-east,compute-2,306.813,units
+2025-02-07,Compute,30.7539,eu-west,compute-3,115.009,units
+2025-02-08,Compute,32.9718,eu-west,compute-1,123.303,units
+2025-02-08,Compute,44.9517,us-east,compute-2,168.103,units
+2025-02-08,Compute,15.5926,eu-west,compute-3,58.311,units
+2025-02-09,Compute,34.7902,eu-west,compute-1,130.103,units
+2025-02-09,Compute,45.2906,us-east,compute-2,169.37,units
+2025-02-09,Compute,15.8197,eu-west,compute-3,59.16,units
+2025-02-10,Compute,67.8188,eu-west,compute-1,253.617,units
+2025-02-10,Compute,83.6946,us-east,compute-2,312.987,units
+2025-02-10,Compute,31.1342,eu-west,compute-3,116.431,units
+2025-02-11,Compute,67.6995,eu-west,compute-1,253.171,units
+2025-02-11,Compute,81.4603,us-east,compute-2,304.632,units
+2025-02-11,Compute,31.4018,eu-west,compute-3,117.431,units
+2025-02-12,Compute,69.1212,eu-west,compute-1,258.488,units
+2025-02-12,Compute,92.1248,us-east,compute-2,344.513,units
+2025-02-12,Compute,30.3753,eu-west,compute-3,113.593,units
+2025-02-13,Compute,67.6983,eu-west,compute-1,253.167,units
+2025-02-13,Compute,92.0955,us-east,compute-2,344.404,units
+2025-02-13,Compute,31.0286,eu-west,compute-3,116.036,units
+2025-02-14,Compute,210.0604,eu-west,compute-1,785.549,units
+2025-02-14,Compute,91.5761,us-east,compute-2,342.461,units
+2025-02-14,Compute,28.8533,eu-west,compute-3,107.901,units
+2025-02-15,Compute,107.1255,eu-west,compute-1,400.61,units
+2025-02-15,Compute,46.5801,us-east,compute-2,174.193,units
+2025-02-15,Compute,16.1189,eu-west,compute-3,60.279,units
+2025-02-16,Compute,107.2551,eu-west,compute-1,401.095,units
+2025-02-16,Compute,43.6027,us-east,compute-2,163.058,units
+2025-02-16,Compute,15.7873,eu-west,compute-3,59.039,units
+2025-02-17,Compute,213.9999,eu-west,compute-1,800.282,units
+2025-02-17,Compute,90.831,us-east,compute-2,339.675,units
+2025-02-17,Compute,31.504,eu-west,compute-3,117.813,units
+2025-02-18,Compute,214.9347,eu-west,compute-1,803.778,units
+2025-02-18,Compute,85.1447,us-east,compute-2,318.41,units
+2025-02-18,Compute,31.6903,eu-west,compute-3,118.51,units
+2025-02-19,Compute,216.8222,eu-west,compute-1,810.836,units
+2025-02-19,Compute,90.3766,us-east,compute-2,337.976,units
+2025-02-19,Compute,32.7291,eu-west,compute-3,122.395,units
+2025-02-20,Compute,214.1869,eu-west,compute-1,800.981,units
+2025-02-20,Compute,92.4259,us-east,compute-2,345.639,units
+2025-02-20,Compute,32.6661,eu-west,compute-3,122.159,units
+2025-02-21,Compute,220.1731,eu-west,compute-1,823.367,units
+2025-02-21,Compute,86.9591,us-east,compute-2,325.196,units
+2025-02-21,Compute,30.5637,eu-west,compute-3,114.297,units
+2025-02-22,Compute,109.3656,eu-west,compute-1,408.988,units
+2025-02-22,Compute,46.3424,us-east,compute-2,173.304,units
+2025-02-22,Compute,15.8653,eu-west,compute-3,59.331,units
+2025-02-23,Compute,109.861,eu-west,compute-1,410.84,units
+2025-02-23,Compute,41.4901,us-east,compute-2,155.158,units
+2025-02-23,Compute,15.51,eu-west,compute-3,58.002,units
+2025-02-24,Compute,221.5137,eu-west,compute-1,828.38,units
+2025-02-24,Compute,92.2795,us-east,compute-2,345.092,units
+2025-02-24,Compute,31.9501,eu-west,compute-3,119.482,units
+2025-02-25,Compute,217.28,eu-west,compute-1,812.548,units
+2025-02-25,Compute,97.366,us-east,compute-2,364.113,units
+2025-02-25,Compute,31.2011,eu-west,compute-3,116.681,units
+2025-02-26,Compute,221.3623,eu-west,compute-1,827.815,units
+2025-02-26,Compute,88.7948,us-east,compute-2,332.06,units
+2025-02-26,Compute,31.8987,eu-west,compute-3,119.29,units
+2025-02-27,Compute,216.9061,eu-west,compute-1,811.15,units
+2025-02-27,Compute,95.7325,us-east,compute-2,358.005,units
+2025-02-27,Compute,32.2234,eu-west,compute-3,120.504,units
+2025-02-28,Compute,216.393,eu-west,compute-1,809.231,units
+2025-02-28,Compute,93.9452,us-east,compute-2,351.321,units
+2025-02-28,Compute,30.3258,eu-west,compute-3,113.407,units
+2025-03-01,Compute,111.0634,eu-west,compute-1,415.337,units
+2025-03-01,Compute,47.1004,us-east,compute-2,176.138,units
+2025-03-01,Compute,15.227,eu-west,compute-3,56.944,units
+2025-03-02,Compute,112.4416,eu-west,compute-1,420.491,units
+2025-03-02,Compute,45.2321,us-east,compute-2,169.152,units
+2025-03-02,Compute,15.4181,eu-west,compute-3,57.658,units
+2025-03-03,Compute,222.628,eu-west,compute-1,832.548,units
+2025-03-03,Compute,93.0938,us-east,compute-2,348.137,units
+2025-03-03,Compute,33.3909,eu-west,compute-3,124.87,units
+2025-03-04,Compute,225.4678,eu-west,compute-1,843.167,units
+2025-03-04,Compute,92.1807,us-east,compute-2,344.722,units
+2025-03-04,Compute,33.3498,eu-west,compute-3,124.716,units
+2025-03-05,Compute,226.5912,eu-west,compute-1,847.368,units
+2025-03-05,Compute,91.75,us-east,compute-2,343.111,units
+2025-03-05,Compute,34.0011,eu-west,compute-3,127.152,units
+2025-03-06,Compute,227.2255,eu-west,compute-1,849.741,units
+2025-03-06,Compute,86.2596,us-east,compute-2,322.58,units
+2025-03-06,Compute,32.891,eu-west,compute-3,123.0,units
+2025-03-07,Compute,225.9406,eu-west,compute-1,844.935,units
+2025-03-07,Compute,90.4362,us-east,compute-2,338.198,units
+2025-03-07,Compute,31.0345,eu-west,compute-3,116.058,units
+2025-03-08,Compute,111.1613,eu-west,compute-1,415.703,units
+2025-03-08,Compute,45.2715,us-east,compute-2,169.299,units
+2025-03-08,Compute,16.7616,eu-west,compute-3,62.682,units
+2025-03-09,Compute,113.0688,eu-west,compute-1,422.836,units
+2025-03-09,Compute,46.1769,us-east,compute-2,172.685,units
+2025-03-09,Compute,16.9838,eu-west,compute-3,63.513,units
+2025-03-10,Compute,219.0719,eu-west,compute-1,819.249,units
+2025-03-10,Compute,90.9406,us-east,compute-2,340.085,units
+2025-03-10,Compute,33.3948,eu-west,compute-3,124.885,units
+2025-03-11,Compute,223.541,eu-west,compute-1,835.962,units
+2025-03-11,Compute,95.0577,us-east,compute-2,355.481,units
+2025-03-11,Compute,34.6851,eu-west,compute-3,129.71,units
+2025-01-01,Database,59.8202,eu-west,database-1,646.529,units
+2025-01-01,Database,39.3662,us-east,database-2,425.465,units
+2025-01-01,Database,59.7294,eu-west,database-3,645.548,units
+2025-01-02,Database,60.49,eu-west,database-1,653.769,units
+2025-01-02,Database,39.4353,us-east,database-2,426.212,units
+2025-01-02,Database,61.7001,eu-west,database-3,666.847,units
+2025-01-03,Database,56.3285,eu-west,database-1,608.792,units
+2025-01-03,Database,40.0041,us-east,database-2,432.36,units
+2025-01-03,Database,58.1272,eu-west,database-3,628.232,units
+2025-01-04,Database,53.5612,eu-west,database-1,578.883,units
+2025-01-04,Database,35.274,us-east,database-2,381.237,units
+2025-01-04,Database,53.1591,eu-west,database-3,574.538,units
+2025-01-05,Database,50.7702,eu-west,database-1,548.719,units
+2025-01-05,Database,34.6754,us-east,database-2,374.767,units
+2025-01-05,Database,55.1323,eu-west,database-3,595.863,units
+2025-01-06,Database,56.884,eu-west,database-1,614.796,units
+2025-01-06,Database,39.0233,us-east,database-2,421.76,units
+2025-01-06,Database,58.4894,eu-west,database-3,632.146,units
+2025-01-07,Database,59.3806,eu-west,database-1,641.778,units
+2025-01-07,Database,39.2848,us-east,database-2,424.586,units
+2025-01-07,Database,61.406,eu-west,database-3,663.669,units
+2025-01-08,Database,52.9397,eu-west,database-1,572.166,units
+2025-01-08,Database,36.7715,us-east,database-2,397.422,units
+2025-01-08,Database,64.5534,eu-west,database-3,697.685,units
+2025-01-09,Database,52.8222,eu-west,database-1,570.896,units
+2025-01-09,Database,41.5626,us-east,database-2,449.204,units
+2025-01-09,Database,61.6142,eu-west,database-3,665.919,units
+2025-01-10,Database,57.9726,eu-west,database-1,626.561,units
+2025-01-10,Database,41.3895,us-east,database-2,447.332,units
+2025-01-10,Database,63.6932,eu-west,database-3,688.388,units
+2025-01-11,Database,53.9411,eu-west,database-1,582.989,units
+2025-01-11,Database,37.1296,us-east,database-2,401.292,units
+2025-01-11,Database,55.1747,eu-west,database-3,596.321,units
+2025-01-12,Database,54.7088,eu-west,database-1,591.286,units
+2025-01-12,Database,34.4197,us-east,database-2,372.004,units
+2025-01-12,Database,53.7698,eu-west,database-3,581.138,units
+2025-01-13,Database,59.1279,eu-west,database-1,639.047,units
+2025-01-13,Database,38.3861,us-east,database-2,414.872,units
+2025-01-13,Database,57.4449,eu-west,database-3,620.857,units
+2025-01-14,Database,56.8348,eu-west,database-1,614.264,units
+2025-01-14,Database,38.1265,us-east,database-2,412.067,units
+2025-01-14,Database,63.4679,eu-west,database-3,685.954,units
+2025-01-15,Database,55.5912,eu-west,database-1,600.823,units
+2025-01-15,Database,39.4393,us-east,database-2,426.255,units
+2025-01-15,Database,55.8901,eu-west,database-3,604.053,units
+2025-01-16,Database,60.5609,eu-west,database-1,654.534,units
+2025-01-16,Database,36.3758,us-east,database-2,393.145,units
+2025-01-16,Database,62.4512,eu-west,database-3,674.965,units
+2025-01-17,Database,63.0073,eu-west,database-1,680.976,units
+2025-01-17,Database,35.994,us-east,database-2,389.018,units
+2025-01-17,Database,63.7348,eu-west,database-3,688.838,units
+2025-01-18,Database,52.6009,eu-west,database-1,568.504,units
+2025-01-18,Database,37.4545,us-east,database-2,404.804,units
+2025-01-18,Database,55.7773,eu-west,database-3,602.834,units
+2025-01-19,Database,49.7819,eu-west,database-1,538.037,units
+2025-01-19,Database,37.0021,us-east,database-2,399.914,units
+2025-01-19,Database,52.3028,eu-west,database-3,565.282,units
+2025-01-20,Database,59.5671,eu-west,database-1,643.794,units
+2025-01-20,Database,40.9096,us-east,database-2,442.146,units
+2025-01-20,Database,62.3586,eu-west,database-3,673.964,units
+2025-01-21,Database,57.2973,eu-west,database-1,619.262,units
+2025-01-21,Database,41.6345,us-east,database-2,449.981,units
+2025-01-21,Database,63.6631,eu-west,database-3,688.063,units
+2025-01-22,Database,57.8794,eu-west,database-1,625.554,units
+2025-01-22,Database,40.5075,us-east,database-2,437.801,units
+2025-01-22,Database,64.9036,eu-west,database-3,701.47,units
+2025-01-23,Database,60.2065,eu-west,database-1,650.704,units
+2025-01-23,Database,37.9625,us-east,database-2,410.294,units
+2025-01-23,Database,61.5439,eu-west,database-3,665.158,units
+2025-01-24,Database,57.805,eu-west,database-1,624.749,units
+2025-01-24,Database,41.4585,us-east,database-2,448.079,units
+2025-01-24,Database,58.3573,eu-west,database-3,630.719,units
+2025-01-25,Database,52.8127,eu-west,database-1,570.793,units
+2025-01-25,Database,35.5913,us-east,database-2,384.667,units
+2025-01-25,Database,53.7813,eu-west,database-3,581.261,units
+2025-01-26,Database,54.2244,eu-west,database-1,586.051,units
+2025-01-26,Database,34.1677,us-east,database-2,369.28,units
+2025-01-26,Database,57.0016,eu-west,database-3,616.066,units
+2025-01-27,Database,59.6994,eu-west,database-1,645.224,units
+2025-01-27,Database,37.1332,us-east,database-2,401.331,units
+2025-01-27,Database,63.8706,eu-west,database-3,690.306,units
+2025-01-28,Database,59.5242,eu-west,database-1,643.33,units
+2025-01-28,Database,39.199,us-east,database-2,423.658,units
+2025-01-28,Database,61.2232,eu-west,database-3,661.693,units
+2025-01-29,Database,58.0882,eu-west,database-1,627.811,units
+2025-01-29,Database,41.8227,us-east,database-2,452.015,units
+2025-01-29,Database,65.503,eu-west,database-3,707.949,units
+2025-01-30,Database,56.798,eu-west,database-1,613.866,units
+2025-01-30,Database,41.3358,us-east,database-2,446.752,units
+2025-01-30,Database,60.6049,eu-west,database-3,655.01,units
+2025-01-31,Database,61.1695,eu-west,database-1,661.113,units
+2025-01-31,Database,39.2554,us-east,database-2,424.267,units
+2025-01-31,Database,63.5155,eu-west,database-3,686.468,units
+2025-02-01,Database,52.384,eu-west,database-1,566.16,units
+2025-02-01,Database,35.0609,us-east,database-2,378.934,units
+2025-02-01,Database,54.3061,eu-west,database-3,586.934,units
+2025-02-02,Database,58.8808,eu-west,database-1,636.377,units
+2025-02-02,Database,36.9405,us-east,database-2,399.248,units
+2025-02-02,Database,54.9852,eu-west,database-3,594.274,units
+2025-02-03,Database,62.1623,eu-west,database-1,671.843,units
+2025-02-03,Database,40.0321,us-east,database-2,432.662,units
+2025-02-03,Database,61.2784,eu-west,database-3,662.289,units
+2025-02-04,Database,58.028,eu-west,database-1,627.16,units
+2025-02-04,Database,38.1229,us-east,database-2,412.028,units
+2025-02-04,Database,61.2327,eu-west,database-3,661.795,units
+2025-02-05,Database,60.7488,eu-west,database-1,656.566,units
+2025-02-05,Database,39.2392,us-east,database-2,424.092,units
+2025-02-05,Database,62.7378,eu-west,database-3,678.062,units
+2025-02-06,Database,57.1551,eu-west,database-1,617.726,units
+2025-02-06,Database,37.8269,us-east,database-2,408.829,units
+2025-02-06,Database,60.1033,eu-west,database-3,649.59,units
+2025-02-07,Database,57.6681,eu-west,database-1,623.27,units
+2025-02-07,Database,39.1316,us-east,database-2,422.93,units
+2025-02-07,Database,61.1899,eu-west,database-3,661.333,units
+2025-02-08,Database,56.5871,eu-west,database-1,611.586,units
+2025-02-08,Database,37.2082,us-east,database-2,402.142,units
+2025-02-08,Database,55.4833,eu-west,database-3,599.657,units
+2025-02-09,Database,54.9536,eu-west,database-1,593.932,units
+2025-02-09,Database,35.2142,us-east,database-2,380.59,units
+2025-02-09,Database,55.3997,eu-west,database-3,598.753,units
+2025-02-10,Database,54.7764,eu-west,database-1,592.016,units
+2025-02-10,Database,39.2892,us-east,database-2,424.633,units
+2025-02-10,Database,60.6929,eu-west,database-3,655.962,units
+2025-02-11,Database,60.582,eu-west,database-1,654.763,units
+2025-02-11,Database,40.7554,us-east,database-2,440.48,units
+2025-02-11,Database,62.5476,eu-west,database-3,676.006,units
+2025-02-12,Database,57.9225,eu-west,database-1,626.019,units
+2025-02-12,Database,42.3291,us-east,database-2,457.487,units
+2025-02-12,Database,60.7566,eu-west,database-3,656.65,units
+2025-02-13,Database,56.5713,eu-west,database-1,611.416,units
+2025-02-13,Database,40.3431,us-east,database-2,436.023,units
+2025-02-13,Database,57.935,eu-west,database-3,626.154,units
+2025-02-14,Database,65.2693,eu-west,database-1,705.423,units
+2025-02-14,Database,36.1524,us-east,database-2,390.73,units
+2025-02-14,Database,59.1976,eu-west,database-3,639.8,units
+2025-02-15,Database,53.4359,eu-west,database-1,577.529,units
+2025-02-15,Database,36.4797,us-east,database-2,394.268,units
+2025-02-15,Database,58.2762,eu-west,database-3,629.842,units
+2025-02-16,Database,53.8503,eu-west,database-1,582.008,units
+2025-02-16,Database,33.5147,us-east,database-2,362.223,units
+2025-02-16,Database,57.3362,eu-west,database-3,619.683,units
+2025-02-17,Database,58.4687,eu-west,database-1,631.923,units
+2025-02-17,Database,42.1346,us-east,database-2,455.386,units
+2025-02-17,Database,64.8231,eu-west,database-3,700.6,units
+2025-02-18,Database,61.1475,eu-west,database-1,660.875,units
+2025-02-18,Database,37.6614,us-east,database-2,407.04,units
+2025-02-18,Database,63.7901,eu-west,database-3,689.436,units
+2025-02-19,Database,59.1618,eu-west,database-1,639.414,units
+2025-02-19,Database,39.9668,us-east,database-2,431.956,units
+2025-02-19,Database,65.7927,eu-west,database-3,711.079,units
+2025-02-20,Database,60.2292,eu-west,database-1,650.95,units
+2025-02-20,Database,39.238,us-east,database-2,424.08,units
+2025-02-20,Database,59.4743,eu-west,database-3,642.791,units
+2025-02-21,Database,60.0724,eu-west,database-1,649.255,units
+2025-02-21,Database,35.9494,us-east,database-2,388.537,units
+2025-02-21,Database,65.0419,eu-west,database-3,702.965,units
+2025-02-22,Database,52.1643,eu-west,database-1,563.785,units
+2025-02-22,Database,34.784,us-east,database-2,375.941,units
+2025-02-22,Database,159.8192,eu-west,database-3,1727.307,units
+2025-02-23,Database,53.9762,eu-west,database-1,583.369,units
+2025-02-23,Database,34.8141,us-east,database-2,376.266,units
+2025-02-23,Database,164.506,eu-west,database-3,1777.961,units
+2025-02-24,Database,58.0962,eu-west,database-1,627.896,units
+2025-02-24,Database,39.2157,us-east,database-2,423.838,units
+2025-02-24,Database,179.4418,eu-west,database-3,1939.385,units
+2025-02-25,Database,60.4234,eu-west,database-1,653.049,units
+2025-02-25,Database,40.3868,us-east,database-2,436.496,units
+2025-02-25,Database,182.8758,eu-west,database-3,1976.5,units
+2025-02-26,Database,54.1134,eu-west,database-1,584.851,units
+2025-02-26,Database,36.6396,us-east,database-2,395.996,units
+2025-02-26,Database,184.2291,eu-west,database-3,1991.126,units
+2025-02-27,Database,61.3855,eu-west,database-1,663.447,units
+2025-02-27,Database,39.4315,us-east,database-2,426.171,units
+2025-02-27,Database,176.976,eu-west,database-3,1912.735,units
+2025-02-28,Database,56.9761,eu-west,database-1,615.79,units
+2025-02-28,Database,39.0183,us-east,database-2,421.705,units
+2025-02-28,Database,176.2727,eu-west,database-3,1905.133,units
+2025-03-01,Database,55.0315,eu-west,database-1,594.774,units
+2025-03-01,Database,36.7057,us-east,database-2,396.71,units
+2025-03-01,Database,159.2446,eu-west,database-3,1721.097,units
+2025-03-02,Database,51.732,eu-west,database-1,559.114,units
+2025-03-02,Database,37.7982,us-east,database-2,408.518,units
+2025-03-02,Database,164.8431,eu-west,database-3,1781.604,units
+2025-03-03,Database,58.0153,eu-west,database-1,627.022,units
+2025-03-03,Database,38.9202,us-east,database-2,420.645,units
+2025-03-03,Database,181.8025,eu-west,database-3,1964.899,units
+2025-03-04,Database,55.086,eu-west,database-1,595.363,units
+2025-03-04,Database,40.5616,us-east,database-2,438.385,units
+2025-03-04,Database,181.9273,eu-west,database-3,1966.249,units
+2025-03-05,Database,58.5418,eu-west,database-1,632.712,units
+2025-03-05,Database,42.1521,us-east,database-2,455.575,units
+2025-03-05,Database,179.1997,eu-west,database-3,1936.769,units
+2025-03-06,Database,61.7056,eu-west,database-1,666.906,units
+2025-03-06,Database,40.0397,us-east,database-2,432.744,units
+2025-03-06,Database,182.345,eu-west,database-3,1970.763,units
+2025-03-07,Database,60.0398,eu-west,database-1,648.903,units
+2025-03-07,Database,42.0207,us-east,database-2,454.155,units
+2025-03-07,Database,183.7441,eu-west,database-3,1985.884,units
+2025-03-08,Database,51.6917,eu-west,database-1,558.678,units
+2025-03-08,Database,34.3776,us-east,database-2,371.549,units
+2025-03-08,Database,161.6264,eu-west,database-3,1746.839,units
+2025-03-09,Database,52.2104,eu-west,database-1,564.283,units
+2025-03-09,Database,37.0785,us-east,database-2,400.74,units
+2025-03-09,Database,160.7729,eu-west,database-3,1737.614,units
+2025-03-10,Database,62.2108,eu-west,database-1,672.367,units
+2025-03-10,Database,39.8574,us-east,database-2,430.774,units
+2025-03-10,Database,177.6917,eu-west,database-3,1920.47,units
+2025-03-11,Database,58.7701,eu-west,database-1,635.18,units
+2025-03-11,Database,40.2689,us-east,database-2,435.221,units
+2025-03-11,Database,179.7285,eu-west,database-3,1942.484,units
+2025-01-01,Object storage,121.4326,eu-west,object-storage-1,737.743,units
+2025-01-01,Object storage,129.6838,us-east,object-storage-2,787.871,units
+2025-01-01,Object storage,119.4165,eu-west,object-storage-3,725.494,units
+2025-01-02,Object storage,115.009,eu-west,object-storage-1,698.717,units
+2025-01-02,Object storage,133.2584,us-east,object-storage-2,809.588,units
+2025-01-02,Object storage,108.2346,eu-west,object-storage-3,657.56,units
+2025-01-03,Object storage,114.7581,eu-west,object-storage-1,697.193,units
+2025-01-03,Object storage,127.1228,us-east,object-storage-2,772.313,units
+2025-01-03,Object storage,118.1225,eu-west,object-storage-3,717.632,units
+2025-01-04,Object storage,107.0992,eu-west,object-storage-1,650.662,units
+2025-01-04,Object storage,124.0302,us-east,object-storage-2,753.524,units
+2025-01-04,Object storage,106.5736,eu-west,object-storage-3,647.469,units
+2025-01-05,Object storage,110.0511,eu-west,object-storage-1,668.596,units
+2025-01-05,Object storage,109.9593,us-east,object-storage-2,668.038,units
+2025-01-05,Object storage,103.8514,eu-west,object-storage-3,630.931,units
+2025-01-06,Object storage,119.9496,eu-west,object-storage-1,728.733,units
+2025-01-06,Object storage,134.685,us-east,object-storage-2,818.255,units
+2025-01-06,Object storage,113.8134,eu-west,object-storage-3,691.453,units
+2025-01-07,Object storage,120.9873,eu-west,object-storage-1,735.037,units
+2025-01-07,Object storage,138.9343,us-east,object-storage-2,844.071,units
+2025-01-07,Object storage,116.6993,eu-west,object-storage-3,708.986,units
+2025-01-08,Object storage,128.7819,eu-west,object-storage-1,782.392,units
+2025-01-08,Object storage,137.9779,us-east,object-storage-2,838.261,units
+2025-01-08,Object storage,108.7919,eu-west,object-storage-3,660.946,units
+2025-01-09,Object storage,129.0898,eu-west,object-storage-1,784.262,units
+2025-01-09,Object storage,130.102,us-east,object-storage-2,790.412,units
+2025-01-09,Object storage,109.2446,eu-west,object-storage-3,663.697,units
+2025-01-10,Object storage,132.8293,eu-west,object-storage-1,806.981,units
+2025-01-10,Object storage,124.2752,us-east,object-storage-2,755.012,units
+2025-01-10,Object storage,110.5926,eu-west,object-storage-3,671.886,units
+2025-01-11,Object storage,101.2761,eu-west,object-storage-1,615.285,units
+2025-01-11,Object storage,118.4982,us-east,object-storage-2,719.915,units
+2025-01-11,Object storage,104.9468,eu-west,object-storage-3,637.586,units
+2025-01-12,Object storage,104.4581,eu-west,object-storage-1,634.617,units
+2025-01-12,Object storage,120.1828,us-east,object-storage-2,730.149,units
+2025-01-12,Object storage,97.8698,eu-west,object-storage-3,594.591,units
+2025-01-13,Object storage,119.3967,eu-west,object-storage-1,725.374,units
+2025-01-13,Object storage,133.627,us-east,object-storage-2,811.827,units
+2025-01-13,Object storage,109.0827,eu-west,object-storage-3,662.713,units
+2025-01-14,Object storage,119.8176,eu-west,object-storage-1,727.931,units
+2025-01-14,Object storage,141.171,us-east,object-storage-2,857.66,units
+2025-01-14,Object storage,122.6272,eu-west,object-storage-3,745.0,units
+2025-01-15,Object storage,118.7732,eu-west,object-storage-1,721.586,units
+2025-01-15,Object storage,135.4945,us-east,object-storage-2,823.173,units
+2025-01-15,Object storage,116.5328,eu-west,object-storage-3,707.975,units
+2025-01-16,Object storage,121.7386,eu-west,object-storage-1,739.602,units
+2025-01-16,Object storage,139.8539,us-east,object-storage-2,849.658,units
+2025-01-16,Object storage,114.9309,eu-west,object-storage-3,698.243,units
+2025-01-17,Object storage,136.0365,eu-west,object-storage-1,826.466,units
+2025-01-17,Object storage,133.7989,us-east,object-storage-2,812.872,units
+2025-01-17,Object storage,116.7691,eu-west,object-storage-3,709.411,units
+2025-01-18,Object storage,116.6708,eu-west,object-storage-1,708.813,units
+2025-01-18,Object storage,128.8878,us-east,object-storage-2,783.035,units
+2025-01-18,Object storage,101.8356,eu-west,object-storage-3,618.684,units
+2025-01-19,Object storage,114.0366,eu-west,object-storage-1,692.809,units
+2025-01-19,Object storage,117.9646,us-east,object-storage-2,716.673,units
+2025-01-19,Object storage,103.01,eu-west,object-storage-3,625.819,units
+2025-01-20,Object storage,123.9227,eu-west,object-storage-1,752.871,units
+2025-01-20,Object storage,137.4257,us-east,object-storage-2,834.906,units
+2025-01-20,Object storage,119.757,eu-west,object-storage-3,727.563,units
+2025-01-21,Object storage,124.8489,eu-west,object-storage-1,758.498,units
+2025-01-21,Object storage,125.8373,us-east,object-storage-2,764.503,units
+2025-01-21,Object storage,110.8284,eu-west,object-storage-3,673.319,units
+2025-01-22,Object storage,133.7279,eu-west,object-storage-1,812.441,units
+2025-01-22,Object storage,137.5452,us-east,object-storage-2,835.632,units
+2025-01-22,Object storage,120.3524,eu-west,object-storage-3,731.18,units
+2025-01-23,Object storage,120.915,eu-west,object-storage-1,734.598,units
+2025-01-23,Object storage,132.5313,us-east,object-storage-2,805.171,units
+2025-01-23,Object storage,124.3208,eu-west,object-storage-3,755.289,units
+2025-01-24,Object storage,125.565,eu-west,object-storage-1,762.848,units
+2025-01-24,Object storage,146.4333,us-east,object-storage-2,889.63,units
+2025-01-24,Object storage,115.0756,eu-west,object-storage-3,699.122,units
+2025-01-25,Object storage,108.0141,eu-west,object-storage-1,656.221,units
+2025-01-25,Object storage,121.4209,us-east,object-storage-2,737.671,units
+2025-01-25,Object storage,103.9673,eu-west,object-storage-3,631.635,units
+2025-01-26,Object storage,117.2215,eu-west,object-storage-1,712.159,units
+2025-01-26,Object storage,122.6213,us-east,object-storage-2,744.964,units
+2025-01-26,Object storage,119.1753,eu-west,object-storage-3,724.029,units
+2025-01-27,Object storage,117.2335,eu-west,object-storage-1,712.232,units
+2025-01-27,Object storage,128.2683,us-east,object-storage-2,779.272,units
+2025-01-27,Object storage,119.2811,eu-west,object-storage-3,724.672,units
+2025-01-28,Object storage,128.4328,eu-west,object-storage-1,780.271,units
+2025-01-28,Object storage,130.1617,us-east,object-storage-2,790.775,units
+2025-01-28,Object storage,121.082,eu-west,object-storage-3,735.612,units
+2025-01-29,Object storage,120.7614,eu-west,object-storage-1,733.665,units
+2025-01-29,Object storage,140.6069,us-east,object-storage-2,854.233,units
+2025-01-29,Object storage,121.0466,eu-west,object-storage-3,735.397,units
+2025-01-30,Object storage,121.425,eu-west,object-storage-1,737.696,units
+2025-01-30,Object storage,144.7312,us-east,object-storage-2,879.289,units
+2025-01-30,Object storage,117.8417,eu-west,object-storage-3,715.927,units
+2025-01-31,Object storage,131.0163,eu-west,object-storage-1,795.967,units
+2025-01-31,Object storage,140.8758,us-east,object-storage-2,855.866,units
+2025-01-31,Object storage,128.1108,eu-west,object-storage-3,778.315,units
+2025-02-01,Object storage,113.2046,eu-west,object-storage-1,687.755,units
+2025-02-01,Object storage,121.3092,us-east,object-storage-2,736.993,units
+2025-02-01,Object storage,108.4419,eu-west,object-storage-3,658.82,units
+2025-02-02,Object storage,113.351,eu-west,object-storage-1,688.645,units
+2025-02-02,Object storage,124.5398,us-east,object-storage-2,756.62,units
+2025-02-02,Object storage,104.1185,eu-west,object-storage-3,632.554,units
+2025-02-03,Object storage,125.9299,eu-west,object-storage-1,765.065,units
+2025-02-03,Object storage,148.5956,us-east,object-storage-2,902.766,units
+2025-02-03,Object storage,120.6025,eu-west,object-storage-3,732.7,units
+2025-02-04,Object storage,124.9853,eu-west,object-storage-1,759.326,units
+2025-02-04,Object storage,132.8188,us-east,object-storage-2,806.917,units
+2025-02-04,Object storage,129.2545,eu-west,object-storage-3,785.263,units
+2025-02-05,Object storage,133.3799,eu-west,object-storage-1,810.326,units
+2025-02-05,Object storage,133.2901,us-east,object-storage-2,809.781,units
+2025-02-05,Object storage,122.1163,eu-west,object-storage-3,741.896,units
+2025-02-06,Object storage,135.4968,eu-west,object-storage-1,823.187,units
+2025-02-06,Object storage,132.765,us-east,object-storage-2,806.591,units
+2025-02-06,Object storage,116.2045,eu-west,object-storage-3,705.98,units
+2025-02-07,Object storage,122.877,eu-west,object-storage-1,746.518,units
+2025-02-07,Object storage,142.714,us-east,object-storage-2,867.034,units
+2025-02-07,Object storage,132.4082,eu-west,object-storage-3,804.423,units
+2025-02-08,Object storage,117.3171,eu-west,object-storage-1,712.739,units
+2025-02-08,Object storage,118.7104,us-east,object-storage-2,721.204,units
+2025-02-08,Object storage,108.8602,eu-west,object-storage-3,661.361,units
+2025-02-09,Object storage,118.9816,eu-west,object-storage-1,722.852,units
+2025-02-09,Object storage,129.1732,us-east,object-storage-2,784.769,units
+2025-02-09,Object storage,114.1675,eu-west,object-storage-3,693.605,units
+2025-02-10,Object storage,138.6518,eu-west,object-storage-1,842.355,units
+2025-02-10,Object storage,142.3605,us-east,object-storage-2,864.886,units
+2025-02-10,Object storage,122.8971,eu-west,object-storage-3,746.64,units
+2025-02-11,Object storage,134.9506,eu-west,object-storage-1,819.869,units
+2025-02-11,Object storage,146.7529,us-east,object-storage-2,891.572,units
+2025-02-11,Object storage,119.8973,eu-west,object-storage-3,728.415,units
+2025-02-12,Object storage,127.5392,eu-west,object-storage-1,774.842,units
+2025-02-12,Object storage,135.172,us-east,object-storage-2,821.214,units
+2025-02-12,Object storage,124.1811,eu-west,object-storage-3,754.441,units
+2025-02-13,Object storage,127.8523,eu-west,object-storage-1,776.744,units
+2025-02-13,Object storage,141.6926,us-east,object-storage-2,860.828,units
+2025-02-13,Object storage,117.4959,eu-west,object-storage-3,713.826,units
+2025-02-14,Object storage,130.0488,eu-west,object-storage-1,790.089,units
+2025-02-14,Object storage,134.9487,us-east,object-storage-2,819.857,units
+2025-02-14,Object storage,127.4169,eu-west,object-storage-3,774.099,units
+2025-02-15,Object storage,121.2031,eu-west,object-storage-1,736.348,units
+2025-02-15,Object storage,120.6698,us-east,object-storage-2,733.109,units
+2025-02-15,Object storage,108.1983,eu-west,object-storage-3,657.34,units
+2025-02-16,Object storage,121.0847,eu-west,object-storage-1,735.629,units
+2025-02-16,Object storage,130.2831,us-east,object-storage-2,791.512,units
+2025-02-16,Object storage,114.2353,eu-west,object-storage-3,694.017,units
+2025-02-17,Object storage,141.2882,eu-west,object-storage-1,858.372,units
+2025-02-17,Object storage,139.0928,us-east,object-storage-2,845.034,units
+2025-02-17,Object storage,122.0775,eu-west,object-storage-3,741.66,units
+2025-02-18,Object storage,124.9558,eu-west,object-storage-1,759.147,units
+2025-02-18,Object storage,140.0147,us-east,object-storage-2,850.635,units
+2025-02-18,Object storage,405.7491,eu-west,object-storage-3,2465.058,units
+2025-02-19,Object storage,129.6275,eu-west,object-storage-1,787.529,units
+2025-02-19,Object storage,147.1813,us-east,object-storage-2,894.174,units
+2025-02-19,Object storage,410.017,eu-west,object-storage-3,2490.987,units
+2025-02-20,Object storage,139.0547,eu-west,object-storage-1,844.802,units
+2025-02-20,Object storage,137.6678,us-east,object-storage-2,836.377,units
+2025-02-20,Object storage,403.1523,eu-west,object-storage-3,2449.281,units
+2025-02-21,Object storage,129.1052,eu-west,object-storage-1,784.356,units
+2025-02-21,Object storage,137.119,us-east,object-storage-2,833.043,units
+2025-02-21,Object storage,409.8261,eu-west,object-storage-3,2489.827,units
+2025-02-22,Object storage,117.3533,eu-west,object-storage-1,712.96,units
+2025-02-22,Object storage,127.2435,us-east,object-storage-2,773.046,units
+2025-02-22,Object storage,364.662,eu-west,object-storage-3,2215.441,units
+2025-02-23,Object storage,126.5309,eu-west,object-storage-1,768.717,units
+2025-02-23,Object storage,129.604,us-east,object-storage-2,787.386,units
+2025-02-23,Object storage,368.3446,eu-west,object-storage-3,2237.813,units
+2025-02-24,Object storage,137.0283,eu-west,object-storage-1,832.491,units
+2025-02-24,Object storage,141.541,us-east,object-storage-2,859.908,units
+2025-02-24,Object storage,413.8838,eu-west,object-storage-3,2514.479,units
+2025-02-25,Object storage,128.6549,eu-west,object-storage-1,781.62,units
+2025-02-25,Object storage,142.4297,us-east,object-storage-2,865.307,units
+2025-02-25,Object storage,403.6874,eu-west,object-storage-3,2452.532,units
+2025-02-26,Object storage,135.2165,eu-west,object-storage-1,821.484,units
+2025-02-26,Object storage,141.4234,us-east,object-storage-2,859.193,units
+2025-02-26,Object storage,404.2902,eu-west,object-storage-3,2456.195,units
+2025-02-27,Object storage,132.6481,eu-west,object-storage-1,805.88,units
+2025-02-27,Object storage,152.3718,us-east,object-storage-2,925.708,units
+2025-02-27,Object storage,407.8119,eu-west,object-storage-3,2477.59,units
+2025-02-28,Object storage,129.4146,eu-west,object-storage-1,786.236,units
+2025-02-28,Object storage,141.2281,us-east,object-storage-2,858.007,units
+2025-02-28,Object storage,412.6297,eu-west,object-storage-3,2506.86,units
+2025-03-01,Object storage,111.2826,eu-west,object-storage-1,676.078,units
+2025-03-01,Object storage,131.9779,us-east,object-storage-2,801.809,units
+2025-03-01,Object storage,373.3378,eu-west,object-storage-3,2268.149,units
+2025-03-02,Object storage,131.1007,eu-west,object-storage-1,796.479,units
+2025-03-02,Object storage,131.8121,us-east,object-storage-2,800.802,units
+2025-03-02,Object storage,368.1345,eu-west,object-storage-3,2236.537,units
+2025-03-03,Object storage,126.7215,eu-west,object-storage-1,769.874,units
+2025-03-03,Object storage,148.1097,us-east,object-storage-2,899.815,units
+2025-03-03,Object storage,414.1395,eu-west,object-storage-3,2516.032,units
+2025-03-04,Object storage,133.836,eu-west,object-storage-1,813.097,units
+2025-03-04,Object storage,149.0652,us-east,object-storage-2,905.62,units
+2025-03-04,Object storage,422.3464,eu-west,object-storage-3,2565.892,units
+2025-03-05,Object storage,122.5698,eu-west,object-storage-1,744.652,units
+2025-03-05,Object storage,148.7643,us-east,object-storage-2,903.792,units
+2025-03-05,Object storage,425.0171,eu-west,object-storage-3,2582.117,units
+2025-03-06,Object storage,133.5726,eu-west,object-storage-1,811.497,units
+2025-03-06,Object storage,141.7303,us-east,object-storage-2,861.058,units
+2025-03-06,Object storage,419.4081,eu-west,object-storage-3,2548.041,units
+2025-03-07,Object storage,138.5824,eu-west,object-storage-1,841.933,units
+2025-03-07,Object storage,144.4924,us-east,object-storage-2,877.839,units
+2025-03-07,Object storage,427.3438,eu-west,object-storage-3,2596.253,units
+2025-03-08,Object storage,133.3957,eu-west,object-storage-1,810.422,units
+2025-03-08,Object storage,138.3351,us-east,object-storage-2,840.431,units
+2025-03-08,Object storage,376.0702,eu-west,object-storage-3,2284.749,units
+2025-03-09,Object storage,119.3697,eu-west,object-storage-1,725.21,units
+2025-03-09,Object storage,136.9127,us-east,object-storage-2,831.789,units
+2025-03-09,Object storage,374.2824,eu-west,object-storage-3,2273.887,units
+2025-03-10,Object storage,141.337,eu-west,object-storage-1,858.669,units
+2025-03-10,Object storage,143.524,us-east,object-storage-2,871.955,units
+2025-03-10,Object storage,424.9982,eu-west,object-storage-3,2582.002,units
+2025-03-11,Object storage,138.4854,eu-west,object-storage-1,841.344,units
+2025-03-11,Object storage,152.344,us-east,object-storage-2,925.539,units
+2025-03-11,Object storage,418.7295,eu-west,object-storage-3,2543.918,units
+2025-02-19,Object storage,-182.5,,,0,units
+2025-01-01,Data transfer,115.6579,eu-west,data-transfer-1,2028.073,units
+2025-01-01,Data transfer,160.3413,us-east,data-transfer-2,2811.602,units
+2025-01-01,Data transfer,57.1353,eu-west,data-transfer-3,1001.873,units
+2025-01-02,Data transfer,109.1443,eu-west,data-transfer-1,1913.857,units
+2025-01-02,Data transfer,157.0786,us-east,data-transfer-2,2754.39,units
+2025-01-02,Data transfer,55.9898,eu-west,data-transfer-3,981.787,units
+2025-01-03,Data transfer,120.6286,eu-west,data-transfer-1,2115.235,units
+2025-01-03,Data transfer,154.1708,us-east,data-transfer-2,2703.4,units
+2025-01-03,Data transfer,53.2713,eu-west,data-transfer-3,934.118,units
+2025-01-04,Data transfer,56.2853,eu-west,data-transfer-1,986.968,units
+2025-01-04,Data transfer,79.1774,us-east,data-transfer-2,1388.384,units
+2025-01-04,Data transfer,28.6992,eu-west,data-transfer-3,503.244,units
+2025-01-05,Data transfer,56.7135,eu-west,data-transfer-1,994.478,units
+2025-01-05,Data transfer,79.6294,us-east,data-transfer-2,1396.309,units
+2025-01-05,Data transfer,29.2232,eu-west,data-transfer-3,512.432,units
+2025-01-06,Data transfer,112.9075,eu-west,data-transfer-1,1979.845,units
+2025-01-06,Data transfer,157.8668,us-east,data-transfer-2,2768.21,units
+2025-01-06,Data transfer,55.1672,eu-west,data-transfer-3,967.363,units
+2025-01-07,Data transfer,112.7513,eu-west,data-transfer-1,1977.106,units
+2025-01-07,Data transfer,157.1775,us-east,data-transfer-2,2756.123,units
+2025-01-07,Data transfer,55.9774,eu-west,data-transfer-3,981.57,units
+2025-01-08,Data transfer,110.0557,eu-west,data-transfer-1,1929.838,units
+2025-01-08,Data transfer,149.4874,us-east,data-transfer-2,2621.277,units
+2025-01-08,Data transfer,57.5498,eu-west,data-transfer-3,1009.141,units
+2025-01-09,Data transfer,112.8869,eu-west,data-transfer-1,1979.483,units
+2025-01-09,Data transfer,153.9906,us-east,data-transfer-2,2700.24,units
+2025-01-09,Data transfer,58.4708,eu-west,data-transfer-3,1025.292,units
+2025-01-10,Data transfer,110.5295,eu-west,data-transfer-1,1938.146,units
+2025-01-10,Data transfer,173.1245,us-east,data-transfer-2,3035.757,units
+2025-01-10,Data transfer,57.4587,eu-west,data-transfer-3,1007.545,units
+2025-01-11,Data transfer,58.4479,eu-west,data-transfer-1,1024.89,units
+2025-01-11,Data transfer,80.3282,us-east,data-transfer-2,1408.563,units
+2025-01-11,Data transfer,28.6514,eu-west,data-transfer-3,502.405,units
+2025-01-12,Data transfer,58.5466,eu-west,data-transfer-1,1026.62,units
+2025-01-12,Data transfer,75.9299,us-east,data-transfer-2,1331.439,units
+2025-01-12,Data transfer,28.3012,eu-west,data-transfer-3,496.264,units
+2025-01-13,Data transfer,119.5684,eu-west,data-transfer-1,2096.644,units
+2025-01-13,Data transfer,164.7508,us-east,data-transfer-2,2888.923,units
+2025-01-13,Data transfer,58.2568,eu-west,data-transfer-3,1021.539,units
+2025-01-14,Data transfer,113.6809,eu-west,data-transfer-1,1993.406,units
+2025-01-14,Data transfer,159.617,us-east,data-transfer-2,2798.901,units
+2025-01-14,Data transfer,54.4262,eu-west,data-transfer-3,954.369,units
+2025-01-15,Data transfer,117.6084,eu-west,data-transfer-1,2062.276,units
+2025-01-15,Data transfer,167.4158,us-east,data-transfer-2,2935.654,units
+2025-01-15,Data transfer,55.1552,eu-west,data-transfer-3,967.152,units
+2025-01-16,Data transfer,104.9607,eu-west,data-transfer-1,1840.496,units
+2025-01-16,Data transfer,145.9034,us-east,data-transfer-2,2558.432,units
+2025-01-16,Data transfer,56.4537,eu-west,data-transfer-3,989.922,units
+2025-01-17,Data transfer,117.0317,eu-west,data-transfer-1,2052.163,units
+2025-01-17,Data transfer,152.2117,us-east,data-transfer-2,2669.048,units
+2025-01-17,Data transfer,57.3816,eu-west,data-transfer-3,1006.192,units
+2025-01-18,Data transfer,53.3525,eu-west,data-transfer-1,935.541,units
+2025-01-18,Data transfer,84.4444,us-east,data-transfer-2,1480.741,units
+2025-01-18,Data transfer,27.0221,eu-west,data-transfer-3,473.835,units
+2025-01-19,Data transfer,56.7634,eu-west,data-transfer-1,995.352,units
+2025-01-19,Data transfer,82.8189,us-east,data-transfer-2,1452.239,units
+2025-01-19,Data transfer,28.4561,eu-west,data-transfer-3,498.98,units
+2025-01-20,Data transfer,113.8613,eu-west,data-transfer-1,1996.57,units
+2025-01-20,Data transfer,163.3581,us-east,data-transfer-2,2864.502,units
+2025-01-20,Data transfer,56.7705,eu-west,data-transfer-3,995.478,units
+2025-01-21,Data transfer,106.274,eu-west,data-transfer-1,1863.526,units
+2025-01-21,Data transfer,156.3626,us-east,data-transfer-2,2741.834,units
+2025-01-21,Data transfer,54.8559,eu-west,data-transfer-3,961.904,units
+2025-01-22,Data transfer,114.632,eu-west,data-transfer-1,2010.084,units
+2025-01-22,Data transfer,153.7931,us-east,data-transfer-2,2696.778,units
+2025-01-22,Data transfer,53.0891,eu-west,data-transfer-3,930.922,units
+2025-01-23,Data transfer,107.0466,eu-west,data-transfer-1,1877.073,units
+2025-01-23,Data transfer,145.014,us-east,data-transfer-2,2542.835,units
+2025-01-23,Data transfer,55.4855,eu-west,data-transfer-3,972.944,units
+2025-01-24,Data transfer,114.2085,eu-west,data-transfer-1,2002.658,units
+2025-01-24,Data transfer,159.4026,us-east,data-transfer-2,2795.141,units
+2025-01-24,Data transfer,54.3863,eu-west,data-transfer-3,953.67,units
+2025-01-25,Data transfer,56.0633,eu-west,data-transfer-1,983.076,units
+2025-01-25,Data transfer,71.8513,us-east,data-transfer-2,1259.92,units
+2025-01-25,Data transfer,27.9365,eu-west,data-transfer-3,489.87,units
+2025-01-26,Data transfer,58.1324,eu-west,data-transfer-1,1019.358,units
+2025-01-26,Data transfer,78.7589,us-east,data-transfer-2,1381.046,units
+2025-01-26,Data transfer,26.731,eu-west,data-transfer-3,468.731,units
+2025-01-27,Data transfer,106.8036,eu-west,data-transfer-1,1872.813,units
+2025-01-27,Data transfer,160.4929,us-east,data-transfer-2,2814.26,units
+2025-01-27,Data transfer,55.125,eu-west,data-transfer-3,966.622,units
+2025-01-28,Data transfer,110.6282,eu-west,data-transfer-1,1939.878,units
+2025-01-28,Data transfer,143.9244,us-east,data-transfer-2,2523.73,units
+2025-01-28,Data transfer,55.9295,eu-west,data-transfer-3,980.729,units
+2025-01-29,Data transfer,106.4957,eu-west,data-transfer-1,1867.414,units
+2025-01-29,Data transfer,157.3466,us-east,data-transfer-2,2759.09,units
+2025-01-29,Data transfer,57.0177,eu-west,data-transfer-3,999.811,units
+2025-01-30,Data transfer,111.4485,eu-west,data-transfer-1,1954.261,units
+2025-01-30,Data transfer,159.918,us-east,data-transfer-2,2804.179,units
+2025-01-30,Data transfer,59.3495,eu-west,data-transfer-3,1040.699,units
+2025-01-31,Data transfer,112.901,eu-west,data-transfer-1,1979.73,units
+2025-01-31,Data transfer,157.0736,us-east,data-transfer-2,2754.302,units
+2025-01-31,Data transfer,54.406,eu-west,data-transfer-3,954.015,units
+2025-02-01,Data transfer,55.1514,eu-west,data-transfer-1,967.085,units
+2025-02-01,Data transfer,76.586,us-east,data-transfer-2,1342.943,units
+2025-02-01,Data transfer,30.1569,eu-west,data-transfer-3,528.805,units
+2025-02-02,Data transfer,52.9484,eu-west,data-transfer-1,928.455,units
+2025-02-02,Data transfer,81.3555,us-east,data-transfer-2,1426.577,units
+2025-02-02,Data transfer,28.9181,eu-west,data-transfer-3,507.082,units
+2025-02-03,Data transfer,109.8143,eu-west,data-transfer-1,1925.605,units
+2025-02-03,Data transfer,153.682,us-east,data-transfer-2,2694.83,units
+2025-02-03,Data transfer,52.4537,eu-west,data-transfer-3,919.782,units
+2025-02-04,Data transfer,108.2885,eu-west,data-transfer-1,1898.85,units
+2025-02-04,Data transfer,147.8718,us-east,data-transfer-2,2592.948,units
+2025-02-04,Data transfer,51.3928,eu-west,data-transfer-3,901.178,units
+2025-02-05,Data transfer,108.8037,eu-west,data-transfer-1,1907.884,units
+2025-02-05,Data transfer,158.86,us-east,data-transfer-2,2785.626,units
+2025-02-05,Data transfer,55.0692,eu-west,data-transfer-3,965.644,units
+2025-02-06,Data transfer,122.0613,eu-west,data-transfer-1,2140.359,units
+2025-02-06,Data transfer,163.9057,us-east,data-transfer-2,2874.104,units
+2025-02-06,Data transfer,56.0259,eu-west,data-transfer-3,982.419,units
+2025-02-07,Data transfer,106.71,eu-west,data-transfer-1,1871.171,units
+2025-02-07,Data transfer,154.1834,us-east,data-transfer-2,2703.622,units
+2025-02-07,Data transfer,58.5698,eu-west,data-transfer-3,1027.028,units
+2025-02-08,Data transfer,56.9205,eu-west,data-transfer-1,998.107,units
+2025-02-08,Data transfer,78.5017,us-east,data-transfer-2,1376.535,units
+2025-02-08,Data transfer,26.5211,eu-west,data-transfer-3,465.051,units
+2025-02-09,Data transfer,59.447,eu-west,data-transfer-1,1042.41,units
+2025-02-09,Data transfer,77.8107,us-east,data-transfer-2,1364.419,units
+2025-02-09,Data transfer,25.6465,eu-west,data-transfer-3,449.714,units
+2025-02-10,Data transfer,121.9532,eu-west,data-transfer-1,2138.462,units
+2025-02-10,Data transfer,154.1701,us-east,data-transfer-2,2703.389,units
+2025-02-10,Data transfer,54.2977,eu-west,data-transfer-3,952.117,units
+2025-02-11,Data transfer,116.6708,eu-west,data-transfer-1,2045.836,units
+2025-02-11,Data transfer,165.3283,us-east,data-transfer-2,2899.05,units
+2025-02-11,Data transfer,56.2216,eu-west,data-transfer-3,985.851,units
+2025-02-12,Data transfer,118.0774,eu-west,data-transfer-1,2070.5,units
+2025-02-12,Data transfer,157.3239,us-east,data-transfer-2,2758.692,units
+2025-02-12,Data transfer,54.5473,eu-west,data-transfer-3,956.493,units
+2025-02-13,Data transfer,116.3852,eu-west,data-transfer-1,2040.826,units
+2025-02-13,Data transfer,147.6932,us-east,data-transfer-2,2589.816,units
+2025-02-13,Data transfer,58.461,eu-west,data-transfer-3,1025.119,units
+2025-02-14,Data transfer,112.4975,eu-west,data-transfer-1,1972.655,units
+2025-02-14,Data transfer,146.6929,us-east,data-transfer-2,2572.276,units
+2025-02-14,Data transfer,57.1718,eu-west,data-transfer-3,1002.514,units
+2025-02-15,Data transfer,56.7482,eu-west,data-transfer-1,995.086,units
+2025-02-15,Data transfer,78.3515,us-east,data-transfer-2,1373.902,units
+2025-02-15,Data transfer,29.386,eu-west,data-transfer-3,515.287,units
+2025-02-16,Data transfer,57.0613,eu-west,data-transfer-1,1000.576,units
+2025-02-16,Data transfer,80.554,us-east,data-transfer-2,1412.522,units
+2025-02-16,Data transfer,27.3619,eu-west,data-transfer-3,479.793,units
+2025-02-17,Data transfer,103.4323,eu-west,data-transfer-1,1813.696,units
+2025-02-17,Data transfer,145.7513,us-east,data-transfer-2,2555.764,units
+2025-02-17,Data transfer,55.4578,eu-west,data-transfer-3,972.459,units
+2025-02-18,Data transfer,119.4057,eu-west,data-transfer-1,2093.791,units
+2025-02-18,Data transfer,148.8461,us-east,data-transfer-2,2610.032,units
+2025-02-18,Data transfer,57.3688,eu-west,data-transfer-3,1005.968,units
+2025-02-19,Data transfer,108.4484,eu-west,data-transfer-1,1901.654,units
+2025-02-19,Data transfer,154.6522,us-east,data-transfer-2,2711.842,units
+2025-02-19,Data transfer,59.2772,eu-west,data-transfer-3,1039.433,units
+2025-02-20,Data transfer,109.2828,eu-west,data-transfer-1,1916.285,units
+2025-02-20,Data transfer,176.7798,us-east,data-transfer-2,3099.852,units
+2025-02-20,Data transfer,52.8601,eu-west,data-transfer-3,926.908,units
+2025-02-21,Data transfer,103.5183,eu-west,data-transfer-1,1815.204,units
+2025-02-21,Data transfer,152.7877,us-east,data-transfer-2,2679.148,units
+2025-02-21,Data transfer,54.1375,eu-west,data-transfer-3,949.306,units
+2025-02-22,Data transfer,60.135,eu-west,data-transfer-1,1054.474,units
+2025-02-22,Data transfer,76.8069,us-east,data-transfer-2,1346.817,units
+2025-02-22,Data transfer,27.7474,eu-west,data-transfer-3,486.554,units
+2025-02-23,Data transfer,52.9678,eu-west,data-transfer-1,928.796,units
+2025-02-23,Data transfer,74.1107,us-east,data-transfer-2,1299.539,units
+2025-02-23,Data transfer,27.0028,eu-west,data-transfer-3,473.497,units
+2025-02-24,Data transfer,108.0314,eu-west,data-transfer-1,1894.342,units
+2025-02-24,Data transfer,157.4385,us-east,data-transfer-2,2760.701,units
+2025-02-24,Data transfer,54.8294,eu-west,data-transfer-3,961.44,units
+2025-02-25,Data transfer,110.747,eu-west,data-transfer-1,1941.96,units
+2025-02-25,Data transfer,155.7865,us-east,data-transfer-2,2731.732,units
+2025-02-25,Data transfer,57.5542,eu-west,data-transfer-3,1009.218,units
+2025-02-26,Data transfer,113.1313,eu-west,data-transfer-1,1983.769,units
+2025-02-26,Data transfer,146.978,us-east,data-transfer-2,2577.274,units
+2025-02-26,Data transfer,54.9531,eu-west,data-transfer-3,963.608,units
+2025-02-27,Data transfer,126.8466,eu-west,data-transfer-1,2224.269,units
+2025-02-27,Data transfer,158.729,us-east,data-transfer-2,2783.33,units
+2025-02-27,Data transfer,56.8438,eu-west,data-transfer-3,996.761,units
+2025-02-28,Data transfer,115.0992,eu-west,data-transfer-1,2018.277,units
+2025-02-28,Data transfer,162.622,us-east,data-transfer-2,2851.594,units
+2025-02-28,Data transfer,56.1886,eu-west,data-transfer-3,985.274,units
+2025-03-01,Data transfer,54.6066,eu-west,data-transfer-1,957.533,units
+2025-03-01,Data transfer,75.4554,us-east,data-transfer-2,1323.119,units
+2025-03-01,Data transfer,28.9039,eu-west,data-transfer-3,506.832,units
+2025-03-02,Data transfer,55.2686,eu-west,data-transfer-1,969.14,units
+2025-03-02,Data transfer,76.6578,us-east,data-transfer-2,1344.203,units
+2025-03-02,Data transfer,28.746,eu-west,data-transfer-3,504.065,units
+2025-03-03,Data transfer,124.6987,eu-west,data-transfer-1,2186.605,units
+2025-03-03,Data transfer,152.0005,us-east,data-transfer-2,2665.344,units
+2025-03-03,Data transfer,53.3591,eu-west,data-transfer-3,935.657,units
+2025-03-04,Data transfer,111.8393,eu-west,data-transfer-1,1961.114,units
+2025-03-04,Data transfer,159.7398,us-east,data-transfer-2,2801.053,units
+2025-03-04,Data transfer,56.1261,eu-west,data-transfer-3,984.177,units
+2025-03-05,Data transfer,120.5807,eu-west,data-transfer-1,2114.395,units
+2025-03-05,Data transfer,161.852,us-east,data-transfer-2,2838.091,units
+2025-03-05,Data transfer,57.0292,eu-west,data-transfer-3,1000.014,units
+2025-03-06,Data transfer,111.7228,eu-west,data-transfer-1,1959.07,units
+2025-03-06,Data transfer,162.8946,us-east,data-transfer-2,2856.374,units
+2025-03-06,Data transfer,59.5643,eu-west,data-transfer-3,1044.466,units
+2025-03-07,Data transfer,112.223,eu-west,data-transfer-1,1967.842,units
+2025-03-07,Data transfer,150.5886,us-east,data-transfer-2,2640.588,units
+2025-03-07,Data transfer,53.7446,eu-west,data-transfer-3,942.418,units
+2025-03-08,Data transfer,58.0852,eu-west,data-transfer-1,1018.53,units
+2025-03-08,Data transfer,77.7892,us-east,data-transfer-2,1364.041,units
+2025-03-08,Data transfer,26.6419,eu-west,data-transfer-3,467.169,units
+2025-03-09,Data transfer,53.9194,eu-west,data-transfer-1,945.482,units
+2025-03-09,Data transfer,78.3171,us-east,data-transfer-2,1373.299,units
+2025-03-09,Data transfer,27.7344,eu-west,data-transfer-3,486.326,units
+2025-03-10,Data transfer,115.0068,eu-west,data-transfer-1,2016.656,units
+2025-03-10,Data transfer,154.5728,us-east,data-transfer-2,2710.449,units
+2025-03-10,Data transfer,52.9569,eu-west,data-transfer-3,928.605,units
+2025-03-11,Data transfer,114.6338,eu-west,data-transfer-1,2010.115,units
+2025-03-11,Data transfer,157.8136,us-east,data-transfer-2,2767.278,units
+2025-03-11,Data transfer,54.3753,eu-west,data-transfer-3,953.477,units
+2025-01-01,Logging,11.8538,eu-west,logging-1,40.285,units
+2025-01-01,Logging,8.6389,us-east,logging-2,29.36,units
+2025-01-01,Logging,11.6393,eu-west,logging-3,39.556,units
+2025-01-02,Logging,11.7997,eu-west,logging-1,40.101,units
+2025-01-02,Logging,8.99,us-east,logging-2,30.553,units
+2025-01-02,Logging,12.4843,eu-west,logging-3,42.428,units
+2025-01-03,Logging,11.3339,eu-west,logging-1,38.518,units
+2025-01-03,Logging,9.2561,us-east,logging-2,31.457,units
+2025-01-03,Logging,11.7148,eu-west,logging-3,39.813,units
+2025-01-04,Logging,10.8342,eu-west,logging-1,36.82,units
+2025-01-04,Logging,8.3228,us-east,logging-2,28.285,units
+2025-01-04,Logging,10.145,eu-west,logging-3,34.478,units
+2025-01-05,Logging,11.8588,eu-west,logging-1,40.302,units
+2025-01-05,Logging,7.8956,us-east,logging-2,26.833,units
+2025-01-05,Logging,10.6112,eu-west,logging-3,36.062,units
+2025-01-06,Logging,12.1356,eu-west,logging-1,41.243,units
+2025-01-06,Logging,9.5358,us-east,logging-2,32.408,units
+2025-01-06,Logging,12.6822,eu-west,logging-3,43.101,units
+2025-01-07,Logging,11.9331,eu-west,logging-1,40.555,units
+2025-01-07,Logging,8.9073,us-east,logging-2,30.272,units
+2025-01-07,Logging,12.1636,eu-west,logging-3,41.338,units
+2025-01-08,Logging,11.9888,eu-west,logging-1,40.744,units
+2025-01-08,Logging,9.202,us-east,logging-2,31.273,units
+2025-01-08,Logging,11.2109,eu-west,logging-3,38.101,units
+2025-01-09,Logging,11.6162,eu-west,logging-1,39.478,units
+2025-01-09,Logging,9.374,us-east,logging-2,31.858,units
+2025-01-09,Logging,12.0326,eu-west,logging-3,40.893,units
+2025-01-10,Logging,11.8011,eu-west,logging-1,40.106,units
+2025-01-10,Logging,9.0128,us-east,logging-2,30.63,units
+2025-01-10,Logging,11.4702,eu-west,logging-3,38.982,units
+2025-01-11,Logging,10.5559,eu-west,logging-1,35.874,units
+2025-01-11,Logging,8.0033,us-east,logging-2,27.199,units
+2025-01-11,Logging,10.2928,eu-west,logging-3,34.98,units
+2025-01-12,Logging,10.2685,eu-west,logging-1,34.898,units
+2025-01-12,Logging,8.0562,us-east,logging-2,27.379,units
+2025-01-12,Logging,10.2033,eu-west,logging-3,34.676,units
+2025-01-13,Logging,12.8607,eu-west,logging-1,43.707,units
+2025-01-13,Logging,9.1264,us-east,logging-2,31.016,units
+2025-01-13,Logging,11.9264,eu-west,logging-3,40.532,units
+2025-01-14,Logging,12.3376,eu-west,logging-1,41.93,units
+2025-01-14,Logging,9.4714,us-east,logging-2,32.189,units
+2025-01-14,Logging,11.8331,eu-west,logging-3,40.215,units
+2025-01-15,Logging,12.4834,eu-west,logging-1,42.425,units
+2025-01-15,Logging,9.4421,us-east,logging-2,32.089,units
+2025-01-15,Logging,11.2395,eu-west,logging-3,38.198,units
+2025-01-16,Logging,12.8202,eu-west,logging-1,43.57,units
+2025-01-16,Logging,9.3579,us-east,logging-2,31.803,units
+2025-01-16,Logging,11.7247,eu-west,logging-3,39.847,units
+2025-01-17,Logging,12.2289,eu-west,logging-1,41.56,units
+2025-01-17,Logging,9.4194,us-east,logging-2,32.012,units
+2025-01-17,Logging,12.0548,eu-west,logging-3,40.968,units
+2025-01-18,Logging,10.9709,eu-west,logging-1,37.285,units
+2025-01-18,Logging,8.2527,us-east,logging-2,28.047,units
+2025-01-18,Logging,10.7586,eu-west,logging-3,36.563,units
+2025-01-19,Logging,11.1987,eu-west,logging-1,38.059,units
+2025-01-19,Logging,8.5573,us-east,logging-2,29.082,units
+2025-01-19,Logging,10.2771,eu-west,logging-3,34.927,units
+2025-01-20,Logging,11.6036,eu-west,logging-1,39.435,units
+2025-01-20,Logging,8.9684,us-east,logging-2,30.479,units
+2025-01-20,Logging,11.9526,eu-west,logging-3,40.621,units
+2025-01-21,Logging,11.5677,eu-west,logging-1,39.313,units
+2025-01-21,Logging,8.9258,us-east,logging-2,30.335,units
+2025-01-21,Logging,12.7753,eu-west,logging-3,43.417,units
+2025-01-22,Logging,11.5103,eu-west,logging-1,39.118,units
+2025-01-22,Logging,9.2775,us-east,logging-2,31.53,units
+2025-01-22,Logging,11.6293,eu-west,logging-3,39.522,units
+2025-01-23,Logging,12.0272,eu-west,logging-1,40.875,units
+2025-01-23,Logging,9.5105,us-east,logging-2,32.322,units
+2025-01-23,Logging,10.9317,eu-west,logging-3,37.152,units
+2025-01-24,Logging,11.9421,eu-west,logging-1,40.585,units
+2025-01-24,Logging,9.2302,us-east,logging-2,31.369,units
+2025-01-24,Logging,11.4796,eu-west,logging-3,39.014,units
+2025-01-25,Logging,11.0297,eu-west,logging-1,37.485,units
+2025-01-25,Logging,8.3088,us-east,logging-2,28.238,units
+2025-01-25,Logging,10.7873,eu-west,logging-3,36.661,units
+2025-01-26,Logging,11.6103,eu-west,logging-1,39.458,units
+2025-01-26,Logging,9.092,us-east,logging-2,30.899,units
+2025-01-26,Logging,10.9432,eu-west,logging-3,37.191,units
+2025-01-27,Logging,11.6545,eu-west,logging-1,39.608,units
+2025-01-27,Logging,8.859,us-east,logging-2,30.108,units
+2025-01-27,Logging,12.0235,eu-west,logging-3,40.862,units
+2025-01-28,Logging,12.7425,eu-west,logging-1,43.306,units
+2025-01-28,Logging,9.9041,us-east,logging-2,33.659,units
+2025-01-28,Logging,12.3253,eu-west,logging-3,41.888,units
+2025-01-29,Logging,13.086,eu-west,logging-1,44.473,units
+2025-01-29,Logging,10.0274,us-east,logging-2,34.078,units
+2025-01-29,Logging,12.8513,eu-west,logging-3,43.675,units
+2025-01-30,Logging,12.6058,eu-west,logging-1,42.841,units
+2025-01-30,Logging,9.5782,us-east,logging-2,32.552,units
+2025-01-30,Logging,12.1271,eu-west,logging-3,41.214,units
+2025-01-31,Logging,11.9986,eu-west,logging-1,40.777,units
+2025-01-31,Logging,9.2629,us-east,logging-2,31.48,units
+2025-01-31,Logging,11.7754,eu-west,logging-3,40.019,units
+2025-02-01,Logging,10.892,eu-west,logging-1,37.016,units
+2025-02-01,Logging,24.7169,us-east,logging-2,84.001,units
+2025-02-01,Logging,11.0466,eu-west,logging-3,37.542,units
+2025-02-02,Logging,12.3415,eu-west,logging-1,41.943,units
+2025-02-02,Logging,23.6618,us-east,logging-2,80.415,units
+2025-02-02,Logging,12.5789,eu-west,logging-3,42.749,units
+2025-02-03,Logging,12.7945,eu-west,logging-1,43.482,units
+2025-02-03,Logging,27.1921,us-east,logging-2,92.413,units
+2025-02-03,Logging,12.7187,eu-west,logging-3,43.225,units
+2025-02-04,Logging,12.2222,eu-west,logging-1,41.537,units
+2025-02-04,Logging,26.8653,us-east,logging-2,91.302,units
+2025-02-04,Logging,12.5748,eu-west,logging-3,42.736,units
+2025-02-05,Logging,12.5907,eu-west,logging-1,42.79,units
+2025-02-05,Logging,27.0703,us-east,logging-2,91.999,units
+2025-02-05,Logging,12.7273,eu-west,logging-3,43.254,units
+2025-02-06,Logging,13.2047,eu-west,logging-1,44.876,units
+2025-02-06,Logging,27.4718,us-east,logging-2,93.363,units
+2025-02-06,Logging,13.4412,eu-west,logging-3,45.68,units
+2025-02-07,Logging,12.5041,eu-west,logging-1,42.495,units
+2025-02-07,Logging,27.7417,us-east,logging-2,94.28,units
+2025-02-07,Logging,11.8337,eu-west,logging-3,40.217,units
+2025-02-08,Logging,11.8575,eu-west,logging-1,40.298,units
+2025-02-08,Logging,25.2028,us-east,logging-2,85.652,units
+2025-02-08,Logging,10.8915,eu-west,logging-3,37.015,units
+2025-02-09,Logging,11.7205,eu-west,logging-1,39.832,units
+2025-02-09,Logging,24.5301,us-east,logging-2,83.366,units
+2025-02-09,Logging,11.9862,eu-west,logging-3,40.735,units
+2025-02-10,Logging,12.9573,eu-west,logging-1,44.036,units
+2025-02-10,Logging,27.5695,us-east,logging-2,93.695,units
+2025-02-10,Logging,11.5183,eu-west,logging-3,39.145,units
+2025-02-11,Logging,12.2308,eu-west,logging-1,41.566,units
+2025-02-11,Logging,27.796,us-east,logging-2,94.465,units
+2025-02-11,Logging,13.1413,eu-west,logging-3,44.661,units
+2025-02-12,Logging,12.9433,eu-west,logging-1,43.988,units
+2025-02-12,Logging,27.3855,us-east,logging-2,93.07,units
+2025-02-12,Logging,13.0667,eu-west,logging-3,44.407,units
+2025-02-13,Logging,13.0296,eu-west,logging-1,44.281,units
+2025-02-13,Logging,27.3825,us-east,logging-2,93.06,units
+2025-02-13,Logging,12.8239,eu-west,logging-3,43.582,units
+2025-02-14,Logging,12.585,eu-west,logging-1,42.77,units
+2025-02-14,Logging,28.1476,us-east,logging-2,95.66,units
+2025-02-14,Logging,13.3789,eu-west,logging-3,45.468,units
+2025-02-15,Logging,11.8519,eu-west,logging-1,40.279,units
+2025-02-15,Logging,24.9836,us-east,logging-2,84.907,units
+2025-02-15,Logging,11.5158,eu-west,logging-3,39.137,units
+2025-02-16,Logging,10.7533,eu-west,logging-1,36.545,units
+2025-02-16,Logging,25.3966,us-east,logging-2,86.311,units
+2025-02-16,Logging,11.009,eu-west,logging-3,37.414,units
+2025-02-17,Logging,13.0702,eu-west,logging-1,44.419,units
+2025-02-17,Logging,27.2353,us-east,logging-2,92.56,units
+2025-02-17,Logging,12.2252,eu-west,logging-3,41.548,units
+2025-02-18,Logging,13.0157,eu-west,logging-1,44.234,units
+2025-02-18,Logging,27.8161,us-east,logging-2,94.533,units
+2025-02-18,Logging,12.3354,eu-west,logging-3,41.922,units
+2025-02-19,Logging,13.3027,eu-west,logging-1,45.209,units
+2025-02-19,Logging,28.0516,us-east,logging-2,95.334,units
+2025-02-19,Logging,13.2004,eu-west,logging-3,44.862,units
+2025-02-20,Logging,14.134,eu-west,logging-1,48.035,units
+2025-02-20,Logging,28.3337,us-east,logging-2,96.292,units
+2025-02-20,Logging,13.8441,eu-west,logging-3,47.049,units
+2025-02-21,Logging,12.9931,eu-west,logging-1,44.157,units
+2025-02-21,Logging,27.8391,us-east,logging-2,94.612,units
+2025-02-21,Logging,12.557,eu-west,logging-3,42.675,units
+2025-02-22,Logging,11.6078,eu-west,logging-1,39.449,units
+2025-02-22,Logging,25.1861,us-east,logging-2,85.595,units
+2025-02-22,Logging,11.4465,eu-west,logging-3,38.901,units
+2025-02-23,Logging,12.1244,eu-west,logging-1,41.205,units
+2025-02-23,Logging,25.2719,us-east,logging-2,85.887,units
+2025-02-23,Logging,11.7584,eu-west,logging-3,39.961,units
+2025-02-24,Logging,13.5065,eu-west,logging-1,45.902,units
+2025-02-24,Logging,27.6889,us-east,logging-2,94.101,units
+2025-02-24,Logging,12.2979,eu-west,logging-3,41.795,units
+2025-02-25,Logging,13.1234,eu-west,logging-1,44.6,units
+2025-02-25,Logging,27.5012,us-east,logging-2,93.463,units
+2025-02-25,Logging,12.655,eu-west,logging-3,43.008,units
+2025-02-26,Logging,12.6263,eu-west,logging-1,42.911,units
+2025-02-26,Logging,28.0611,us-east,logging-2,95.366,units
+2025-02-26,Logging,13.4284,eu-west,logging-3,45.636,units
+2025-02-27,Logging,13.2943,eu-west,logging-1,45.181,units
+2025-02-27,Logging,27.8191,us-east,logging-2,94.543,units
+2025-02-27,Logging,12.6318,eu-west,logging-3,42.929,units
+2025-02-28,Logging,12.5141,eu-west,logging-1,42.529,units
+2025-02-28,Logging,28.0462,us-east,logging-2,95.316,units
+2025-02-28,Logging,13.5761,eu-west,logging-3,46.139,units
+2025-03-01,Logging,10.8832,eu-west,logging-1,36.987,units
+2025-03-01,Logging,25.1586,us-east,logging-2,85.502,units
+2025-03-01,Logging,11.5447,eu-west,logging-3,39.235,units
+2025-03-02,Logging,11.3089,eu-west,logging-1,38.433,units
+2025-03-02,Logging,26.4121,us-east,logging-2,89.762,units
+2025-03-02,Logging,11.6722,eu-west,logging-3,39.668,units
+2025-03-03,Logging,13.801,eu-west,logging-1,46.903,units
+2025-03-03,Logging,28.1067,us-east,logging-2,95.521,units
+2025-03-03,Logging,13.2411,eu-west,logging-3,45.0,units
+2025-03-04,Logging,12.4913,eu-west,logging-1,42.452,units
+2025-03-04,Logging,28.7488,us-east,logging-2,97.703,units
+2025-03-04,Logging,13.0378,eu-west,logging-3,44.309,units
+2025-03-05,Logging,12.8387,eu-west,logging-1,43.632,units
+2025-03-05,Logging,28.6722,us-east,logging-2,97.443,units
+2025-03-05,Logging,13.5081,eu-west,logging-3,45.907,units
+2025-03-06,Logging,12.1876,eu-west,logging-1,41.42,units
+2025-03-06,Logging,28.6216,us-east,logging-2,97.271,units
+2025-03-06,Logging,12.994,eu-west,logging-3,44.16,units
+2025-03-07,Logging,14.097,eu-west,logging-1,47.909,units
+2025-03-07,Logging,29.3043,us-east,logging-2,99.591,units
+2025-03-07,Logging,13.847,eu-west,logging-3,47.059,units
+2025-03-08,Logging,12.2367,eu-west,logging-1,41.587,units
+2025-03-08,Logging,26.7602,us-east,logging-2,90.945,units
+2025-03-08,Logging,12.2332,eu-west,logging-3,41.575,units
+2025-03-09,Logging,12.3066,eu-west,logging-1,41.824,units
+2025-03-09,Logging,24.957,us-east,logging-2,84.817,units
+2025-03-09,Logging,11.6874,eu-west,logging-3,39.72,units
+2025-03-10,Logging,14.0796,eu-west,logging-1,47.85,units
+2025-03-10,Logging,29.2524,us-east,logging-2,99.415,units
+2025-03-10,Logging,11.8189,eu-west,logging-3,40.167,units
+2025-03-11,Logging,12.6733,eu-west,logging-1,43.07,units
+2025-03-11,Logging,29.1341,us-east,logging-2,99.013,units
+2025-03-11,Logging,13.4164,eu-west,logging-3,45.596,units
+2025-02-19,Logging,-16.23,,,0,units
+2025-01-01,Support plan,900.0,,,1,month
+2025-02-01,Support plan,900.0,,,1,month
+2025-03-01,Support plan,900.0,,,1,month
+2025-01-03,Support plan,-120.58,,,0,units

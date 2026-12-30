@@ -1,0 +1,6 @@
+solver: experiment-analyst
+objective: Find out what compost and mulch did on 96 test plots of tomatoes
+datasets:
+  measurements: plots.csv
+parameters:
+  control: none

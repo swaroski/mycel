@@ -1,0 +1,197 @@
+{
+  "solver": "project-planner",
+  "version": "1.0.0",
+  "mycel": "0.1.0",
+  "about": "public PSPLIB project scheduling instances with 90 tasks and four shared resources (Kolisch and Sprecher, 1997), against the best finishes published with them. Lower is better.",
+  "python": "3.10.12",
+  "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+  "quick": false,
+  "model_tokens": 0,
+  "summary": {
+    "plans_that_pass_every_check": "16 of 16",
+    "best_known_finish_reached": "13 of 16",
+    "proven_best_here": "13 of 16",
+    "mean_above_best": 0.0068,
+    "worst_above_best": 0.0565,
+    "rule_mean_above_best": 0.0526,
+    "better_than_best_known": 0
+  },
+  "cases": [
+    {
+      "case": "j90_1_1",
+      "status": "solved",
+      "finish": 73,
+      "best_known": 73,
+      "above_best": 0.0,
+      "proven_here": true,
+      "rule_finish": 83,
+      "rule_above_best": 0.137,
+      "seconds": 1.1
+    },
+    {
+      "case": "j90_4_1",
+      "status": "solved",
+      "finish": 93,
+      "best_known": 93,
+      "above_best": 0.0,
+      "proven_here": true,
+      "rule_finish": 93,
+      "rule_above_best": 0.0,
+      "seconds": 0.1
+    },
+    {
+      "case": "j90_7_1",
+      "status": "solved",
+      "finish": 88,
+      "best_known": 88,
+      "above_best": 0.0,
+      "proven_here": true,
+      "rule_finish": 88,
+      "rule_above_best": 0.0,
+      "seconds": 0.1
+    },
+    {
+      "case": "j90_10_1",
+      "status": "solved",
+      "finish": 77,
+      "best_known": 77,
+      "above_best": 0.0,
+      "proven_here": true,
+      "rule_finish": 77,
+      "rule_above_best": 0.0,
+      "seconds": 0.1
+    },
+    {
+      "case": "j90_13_1",
+      "status": "solved",
+      "finish": 144,
+      "best_known": 138,
+      "above_best": 0.0435,
+      "proven_here": false,
+      "rule_finish": 168,
+      "rule_above_best": 0.2174,
+      "seconds": 20.1
+    },
+    {
+      "case": "j90_16_1",
+      "status": "solved",
+      "finish": 85,
+      "best_known": 85,
+      "above_best": 0.0,
+      "proven_here": true,
+      "rule_finish": 85,
+      "rule_above_best": 0.0,
+      "seconds": 0.1
+    },
+    {
+      "case": "j90_19_1",
+      "status": "solved",
+      "finish": 98,
+      "best_known": 98,
+      "above_best": 0.0,
+      "proven_here": true,
+      "rule_finish": 98,
+      "rule_above_best": 0.0,
+      "seconds": 0.1
+    },
+    {
+      "case": "j90_22_1",
+      "status": "solved",
+      "finish": 108,
+      "best_known": 108,
+      "above_best": 0.0,
+      "proven_here": true,
+      "rule_finish": 108,
+      "rule_above_best": 0.0,
+      "seconds": 0.2
+    },
+    {
+      "case": "j90_25_1",
+      "status": "solved",
+      "finish": 131,
+      "best_known": 124,
+      "above_best": 0.0565,
+      "proven_here": false,
+      "rule_finish": 144,
+      "rule_above_best": 0.1613,
+      "seconds": 20.2
+    },
+    {
+      "case": "j90_28_1",
+      "status": "solved",
+      "finish": 80,
+      "best_known": 80,
+      "above_best": 0.0,
+      "proven_here": true,
+      "rule_finish": 80,
+      "rule_above_best": 0.0,
+      "seconds": 0.2
+    },
+    {
+      "case": "j90_31_1",
+      "status": "solved",
+      "finish": 79,
+      "best_known": 79,
+      "above_best": 0.0,
+      "proven_here": true,
+      "rule_finish": 79,
+      "rule_above_best": 0.0,
+      "seconds": 0.1
+    },
+    {
+      "case": "j90_34_1",
+      "status": "solved",
+      "finish": 83,
+      "best_known": 83,
+      "above_best": 0.0,
+      "proven_here": true,
+      "rule_finish": 83,
+      "rule_above_best": 0.0,
+      "seconds": 0.1
+    },
+    {
+      "case": "j90_37_1",
+      "status": "solved",
+      "finish": 111,
+      "best_known": 110,
+      "above_best": 0.0091,
+      "proven_here": false,
+      "rule_finish": 131,
+      "rule_above_best": 0.1909,
+      "seconds": 20.1
+    },
+    {
+      "case": "j90_40_1",
+      "status": "solved",
+      "finish": 95,
+      "best_known": 95,
+      "above_best": 0.0,
+      "proven_here": true,
+      "rule_finish": 95,
+      "rule_above_best": 0.0,
+      "seconds": 0.2
+    },
+    {
+      "case": "j90_43_1",
+      "status": "solved",
+      "finish": 99,
+      "best_known": 99,
+      "above_best": 0.0,
+      "proven_here": true,
+      "rule_finish": 99,
+      "rule_above_best": 0.0,
+      "seconds": 0.2
+    },
+    {
+      "case": "j90_46_1",
+      "status": "solved",
+      "finish": 104,
+      "best_known": 104,
+      "above_best": 0.0,
+      "proven_here": true,
+      "rule_finish": 118,
+      "rule_above_best": 0.1346,
+      "seconds": 5.1
+    }
+  ]
+}

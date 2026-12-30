@@ -1,0 +1,8 @@
+solver: timetable-planner
+objective: Make next year's weekly timetable for years 7 to 9
+datasets:
+  lessons: lessons.csv
+  rooms: rooms.csv
+  unavailable: unavailable.csv
+parameters:
+  periods: 6

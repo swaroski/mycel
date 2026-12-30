@@ -1,0 +1,101 @@
+{
+  "solver": "data-quality",
+  "version": "1.0.0",
+  "mycel": "0.1.0",
+  "about": "public tables with real or planted errors and their corrected versions, from the Raha error detection project (Mahdavi et al., 2019). Higher is better.",
+  "python": "3.10.12",
+  "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+  "quick": false,
+  "model_tokens": 0,
+  "summary": {
+    "plans_that_pass_every_check": "6 of 6",
+    "mean_precision": 0.774,
+    "mean_recall": 0.619
+  },
+  "cases": [
+    {
+      "case": "hospital",
+      "status": "solved",
+      "cells": 20000,
+      "wrong_cells": 509,
+      "repairs": 482,
+      "right": 452,
+      "precision": 0.938,
+      "recall": 0.888,
+      "f1": 0.912,
+      "only_format": 0,
+      "only_format_right": null,
+      "seconds": 2.1
+    },
+    {
+      "case": "flights",
+      "status": "solved",
+      "cells": 16632,
+      "wrong_cells": 4920,
+      "repairs": 2536,
+      "right": 2144,
+      "precision": 0.845,
+      "recall": 0.436,
+      "f1": 0.575,
+      "only_format": 164,
+      "only_format_right": 0.585,
+      "seconds": 1.6
+    },
+    {
+      "case": "beers",
+      "status": "solved",
+      "cells": 26510,
+      "wrong_cells": 4362,
+      "repairs": 4391,
+      "right": 4362,
+      "precision": 0.993,
+      "recall": 1.0,
+      "f1": 0.997,
+      "only_format": 3667,
+      "only_format_right": 1.0,
+      "seconds": 2.1
+    },
+    {
+      "case": "movies_1",
+      "status": "solved",
+      "cells": 125630,
+      "wrong_cells": 7006,
+      "repairs": 5505,
+      "right": 5505,
+      "precision": 1.0,
+      "recall": 0.786,
+      "f1": 0.88,
+      "only_format": 5505,
+      "only_format_right": 1.0,
+      "seconds": 12.6
+    },
+    {
+      "case": "rayyan",
+      "status": "solved",
+      "cells": 11000,
+      "wrong_cells": 948,
+      "repairs": 23,
+      "right": 0,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "only_format": 23,
+      "only_format_right": 0.0,
+      "seconds": 0.5
+    },
+    {
+      "case": "tax",
+      "status": "solved",
+      "cells": 300000,
+      "wrong_cells": 150,
+      "repairs": 105,
+      "right": 91,
+      "precision": 0.867,
+      "recall": 0.607,
+      "f1": 0.714,
+      "only_format": 91,
+      "only_format_right": 1.0,
+      "seconds": 29.7
+    }
+  ]
+}

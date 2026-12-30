@@ -1,0 +1,8 @@
+caller,callee
+shop-web,catalog
+shop-web,cart
+shop-web,checkout
+checkout,payments
+checkout,stock
+checkout,mail
+cart,stock

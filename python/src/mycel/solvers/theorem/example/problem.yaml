@@ -1,0 +1,4 @@
+solver: theorem-prover
+objective: Prove that moving money to savings neither makes nor loses any
+datasets:
+  statements: statements.lean

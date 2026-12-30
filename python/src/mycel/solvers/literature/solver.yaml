@@ -1,0 +1,43 @@
+name: literature-finder
+version: 1.1.0
+mycel: ">=0.1.0"
+summary: Reads published abstracts and lists every effect that has a confidence interval, with its sentence and DOI, which way the studies point, what no paper has looked at, and a table for pooling them once a person has compared it with the papers.
+entry: solver:LiteratureFinder
+problem_types: [literature_search, evidence_extraction, systematic_review, research_gaps]
+keywords: [literature, papers, paper, studies, research, evidence, abstract, doi, pubmed, europe pmc, review, gap, effect, confidence interval, meta-analysis, science, hypothesis]
+objective: Find what earlier studies measured
+datasets:
+  papers:
+    description: A search result saved from Europe PMC as JSON, which `mycel literature` does for you. A CSV file with title and abstract works as well.
+    columns: [title, abstract]
+    optional_columns: [doi, year, authors]
+constraints: {}
+outputs:
+  earlier:
+    description: The mean differences, in the form experiment-analyst takes them. `checked` is empty until a person fills it in.
+    columns: [study, difference, standard_error, checked, doi, sentence]
+  studies:
+    description: Every effect found.
+    columns: [study, kind, value, low, high, standard_error, sentence, doi]
+  map:
+    description: With `groups`, how many papers mention each group together with each outcome. A row with none may be a gap.
+    columns: [group, outcome, papers, with_an_effect]
+compute: []
+skills: [literature.read, literature.effects, literature.mentions, retrieval.rank]
+strategies:
+  the first effect of each abstract: What a quick reader takes along.
+  every effect with an interval: Reads each effect that is given with its range, and drops those whose numbers do not fit together.
+verification:
+  - Every sentence looked up word for word in the abstract it came from
+  - Every value, interval and standard error worked out again from the sentence
+  - The intervals in all abstracts counted in another way, to be sure that none is left out in silence
+metrics: [effects, papers, papers_with_an_effect, unread]
+resources: { memory_mb: 1024, seconds: 120, processors: 1 }
+permissions: { network: false, write_files: false }
+agent_brief: "This solver has no network. First save a search with download https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=vitamin%20D%20AND%20%22grip%20strength%22&format=json&resultType=core&pageSize=100 | papers.json and give downloads/papers.json as `papers`. Use several names for the same thing in the search, like (\"grip strength\" OR handgrip), and add (trial OR meta-analysis) when you want those. `outcome` is a list of words such as [\"grip\"], and any one of them is enough. `groups` is a list such as [\"older adults\", \"child*\"], to see which of them nobody has studied. Read the sentences before you say what a study found. Offer ideas for a hypothesis as your own ideas, name the studies behind them by DOI, and never fill in `checked` yourself: that is for a person who has opened the paper."
+limitations:
+  - A gap is a combination of words that no abstract in the file has. A wider search may fill it.
+  - It reads abstracts. The paper may tell more, or something else.
+  - Europe PMC covers medicine and the life sciences. For other fields bring a CSV file.
+  - Which group was compared with which is in the sentence, and the solver does not work it out. The same finding can appear with either sign.
+  - Reviews repeat the numbers of the studies they cover, so pooling both counts them twice.

@@ -8,7 +8,7 @@ use mycel_swarm::AgentState;
 use rusqlite::{Connection, OptionalExtension};
 use serde::Serialize;
 
-use crate::state::{AppState, ORG};
+use crate::state::{AppState, org};
 
 #[derive(Debug, Clone)]
 pub struct Agent {
@@ -18,7 +18,7 @@ pub struct Agent {
 }
 
 pub fn agent_id(name: &str) -> AgentId {
-    AgentId::parse(&format!("spiffe://{ORG}/agents/{name}")).expect("agent names are valid SPIFFE path segments")
+    AgentId::parse(&format!("spiffe://{}/agents/{name}", org())).expect("agent names are valid SPIFFE path segments")
 }
 
 fn state_name(state: AgentState) -> String {
@@ -130,17 +130,22 @@ pub async fn retire(state: &AppState, name: &str) -> anyhow::Result<bool> {
 }
 
 /// After a restart nothing is running: agents that were mid-objective when
-/// the process stopped go back to sleep.
+/// the process stopped go back to sleep. Retired agents are cut off again,
+/// since the key that signed their last grants is still the server's key.
 pub async fn sleep_all(state: &AppState) -> anyhow::Result<()> {
-    state
+    let retired: Vec<String> = state
         .db
         .run(|conn| {
             conn.execute(
                 "UPDATE agents SET status = ?1 WHERE status = ?2",
                 [state_name(AgentState::Sleeping), state_name(AgentState::Running)],
-            )
+            )?;
+            conn.prepare("SELECT name FROM agents WHERE status = ?1")?.query_map([state_name(AgentState::Terminated)], |r| r.get(0))?.collect()
         })
         .await?;
+    for name in retired {
+        state.authority.revoke(&agent_id(&name));
+    }
     Ok(())
 }
 
@@ -155,6 +160,8 @@ pub struct AgentRow {
     pub last_active_at: Option<String>,
     /// The agent's own address, when mail is configured.
     pub email: Option<String>,
+    /// Where the agent's terminal runs, when that is a machine of its own.
+    pub machine: Option<String>,
     /// What this agent alone may use.
     pub resources: Vec<String>,
 }
@@ -177,6 +184,7 @@ pub async fn list(state: &AppState) -> anyhow::Result<Vec<AgentRow>> {
                     created_at: r.get(4)?,
                     last_active_at: r.get(5)?,
                     email: None,
+                    machine: None,
                     resources: vec![],
                 })
             })?
@@ -185,6 +193,7 @@ pub async fn list(state: &AppState) -> anyhow::Result<Vec<AgentRow>> {
         .await?;
     for row in &mut rows {
         row.email = state.mail.as_ref().map(|m| m.address(&row.name));
+        row.machine = state.runners.machine(&row.name).map(str::to_string);
         for scope in state.tools.iter().map(|t| t.scope(Some(&row.name))) {
             // Tools that share a resource (the web reader and the browser) list it once.
             if !row.resources.contains(&scope) {

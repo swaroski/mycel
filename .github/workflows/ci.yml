@@ -1,0 +1,92 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rust:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      # Ubuntu's AppArmor stops bubblewrap from making user namespaces.
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y bubblewrap
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - run: rustup toolchain install 1.89 --profile minimal && rustup default 1.89
+      - run: pip install -e 'python[all]'
+      - run: cargo test --workspace --locked
+      - run: cargo test -p mycel-server --locked --test solvers -- --ignored
+        env:
+          MYCEL_TEST_PYTHON: python3
+
+  # The connector runs on customers' Windows computers.
+  connector:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install 1.89 --profile minimal
+      - run: cargo +1.89 test -p mycel-connector --locked
+      - run: cargo +1.89 build -p mycel-connector --release --locked
+
+  python:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      matrix:
+        python: ["3.10", "3.13"]
+    defaults:
+      run:
+        working-directory: python
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: sudo apt-get update && sudo apt-get install -y tesseract-ocr
+      - run: pip install -e '.[dev]'
+      - run: pytest -q
+      - run: mycel benchmark document-audit --quick
+      - run: mycel benchmark project-planner --quick
+
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm run check
+      - run: npm run lint
+      - run: npm run build
+
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      # Ubuntu's AppArmor stops bubblewrap from making user namespaces.
+      - run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - run: echo "MYCEL_TOKEN=$(openssl rand -hex 32)" > .env
+      - run: docker compose up --build --detach
+      - run: |
+          curl --retry 20 --retry-all-errors --retry-delay 1 -fsS -o /dev/null http://127.0.0.1:4000/
+          docker compose logs | tee log
+          grep -q 'agent commands run in a bubblewrap sandbox' log
+          grep -Eq '[1-9][0-9]* solvers are installed' log

@@ -1,0 +1,50 @@
+name: inventory-optimizer
+version: 1.1.0
+mycel: ">=0.1.0"
+summary: Sets a reorder point and an order-up-to level for every product to meet a service level at low holding and ordering cost. It picks the method that did best on past quarters and tests it on 13 weeks it did not see.
+entry: solver:InventoryOptimizer
+problem_types: [inventory_optimization, demand_forecasting, safety_stock]
+keywords: [inventory, stock, warehouse, reorder, safety, demand, forecast, supplier, replenishment, holding, sku, service]
+objective: Minimize yearly holding and ordering cost while meeting the service level and the stock budget
+datasets:
+  sales:
+    description: What was sold, one row per product and day (or per sale). At least 39 weeks are needed.
+    columns: [date, sku, quantity]
+    optional_columns: [location]
+  inventory:
+    description: One row per product, and per location if sales has one.
+    columns: [sku, on_hand, unit_cost, lead_time_days]
+    optional_columns: [location, on_order, order_cost, min_order, pack_size, supplier]
+  deliveries:
+    required: false
+    description: Past deliveries. A supplier with five or more is planned on its measured lead time instead of the quoted one.
+    columns: [supplier, ordered, received]
+constraints:
+  service_level: Share of all units asked for that is met from stock, `>=`. 0.95 when not given.
+  item_service_level: The same share for every single product, `>=`. Ten points below service_level when not given.
+  monthly_budget: The most that holding stock and placing orders may cost in an average month, `<=`.
+  inventory_budget: The most the stock may be worth with every product at its order-up-to level, `<=`.
+outputs:
+  policies:
+    description: What to order now, and when to order again.
+    columns: [sku, location, reorder_point, order_up_to, order_now, weekly_forecast, safety_stock, expected_service]
+compute: [highs]
+optional_compute: [cpsat, scip, z3]
+skills: [tables.read, forecasting.outlook, statistics.bootstrap_interval]
+strategies:
+  textbook safety stock: One formula with the spread of past demand.
+  one safety factor: The same formula, with its factor set on past quarters.
+  optimized per product: Simulates each product at many levels, then picks one for each with mixed-integer optimization.
+verification:
+  - Order sizes, pack sizes and the budget recomputed from the input files
+  - A backtest on the last 13 weeks, with levels set only from the weeks before them, run by a second simulator
+  - A Monte Carlo run on resampled past demand, separate from the forecasts used for planning
+metrics: [service_level, annual_cost, stock_value_max, backtest_service_level, backtest_cost]
+resources: { memory_mb: 2048, seconds: 180 }
+permissions: { network: false, write_files: false }
+agent_brief: Prepare sales and inventory as CSV files with ISO dates. Report the backtest beside the plan, and pass on every assumption the result lists. A target such as 95% of demand is service_level. Set item_service_level only when asked for a level on every single product.
+limitations:
+  - Stock is reviewed once a week, and demand that cannot be met is counted as lost.
+  - Past sales stand in for demand, so weeks that were out of stock understate it.
+  - Promotions, price changes and products replacing each other are not modeled.
+  - With less than about 60 weeks of history there is no yearly pattern to learn.

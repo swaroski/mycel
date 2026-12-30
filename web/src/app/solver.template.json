@@ -1,0 +1,50 @@
+{
+ "manifest": {
+  "name": "my-solver",
+  "version": "0.1.0",
+  "mycel": ">=0.1.0",
+  "summary": "Picks the most valuable items that fit a budget.",
+  "entry": "solver:Picker",
+  "problem_types": [
+   "selection"
+  ],
+  "keywords": [
+   "pick",
+   "budget"
+  ],
+  "objective": "The most value within the budget",
+  "datasets": {
+   "items": {
+    "required": true,
+    "description": "One row per item.",
+    "columns": [
+     "name",
+     "cost",
+     "value"
+    ],
+    "optional_columns": [],
+    "folder": false
+   }
+  },
+  "constraints": {
+   "budget": "The most that can be spent, `<=`."
+  },
+  "verification": [
+   "Every item looked up in the file, and the totals added up again"
+  ],
+  "metrics": [
+   "cost",
+   "value"
+  ],
+  "agent_brief": "Give a budget. It takes at most 20 items.",
+  "limitations": [
+   "At most 20 items."
+  ]
+ },
+ "files": {
+  "solver.py": "from itertools import combinations\n\nfrom mycel import Candidate, Finding, NeedsInput, Solver\nfrom mycel.skills import tables\n\nfrom .check import check\n\n\nclass Picker(Solver):\n    def prepare(self, problem, params):\n        \"\"\"Reads the files. Ask for what is missing with NeedsInput.\"\"\"\n        budget = problem.limit(\"budget\")\n        if budget is None:\n            raise NeedsInput(\"Say how much can be spent, as in budget <= 100.\")\n        rows = tables.read(problem.datasets[\"items\"], {\"name\": tables.text, \"cost\": tables.positive, \"value\": tables.positive})\n        if len(rows) > 20:\n            raise NeedsInput(\"This solver tries every choice, so it takes at most 20 items.\")\n        return rows, budget.value\n\n    def answer(self, name, rows):\n        picked = [r[\"name\"] for r in rows]\n        cost, value = sum(r[\"cost\"] for r in rows), sum(r[\"value\"] for r in rows)\n        # The candidate with the lowest score that passes every check wins.\n        return Candidate(name=name, solution={\"picked\": picked, \"cost\": cost, \"value\": value}, metrics={\"cost\": cost, \"value\": value}, score=-value)\n\n    def baseline(self, data):\n        \"\"\"The way people do it by hand, to compare with.\"\"\"\n        rows, budget = data\n        taken, left = [], budget\n        for r in sorted(rows, key=lambda r: -r[\"value\"]):\n            if r[\"cost\"] <= left:\n                taken.append(r)\n                left -= r[\"cost\"]\n        return self.answer(\"most valuable first\", taken)\n\n    def propose(self, data, attempt, failed, seconds):\n        \"\"\"The search. It runs again with the failed answers when none passed.\"\"\"\n        rows, budget = data\n        choices = (c for n in range(len(rows) + 1) for c in combinations(rows, n) if sum(r[\"cost\"] for r in c) <= budget)\n        return [self.answer(\"every choice tried\", max(choices, key=lambda c: sum(r[\"value\"] for r in c)))]\n\n    def check(self, problem, params, solution):\n        return check(problem, solution)\n\n    def describe(self, data, best, baseline):\n        s = best.solution\n        return f\"Pick {', '.join(s['picked']) or 'nothing'}: worth {s['value']:g} for {s['cost']:g}.\", [Finding(status=\"verified\", text=f\"Taking the most valuable first is worth {baseline.solution['value']:g}.\")]\n",
+  "check.py": "\"\"\"Judges an answer from the files alone. Import nothing from solver.py here,\nso that a mistake there cannot hide itself.\"\"\"\n\nimport csv\n\nfrom mycel import Check\n\n\ndef check(problem, solution):\n    with open(problem.datasets[\"items\"], newline=\"\", encoding=\"utf-8-sig\") as f:\n        items = {r[\"name\"].strip(): (float(r[\"cost\"]), float(r[\"value\"])) for r in csv.DictReader(f)}\n    picked = solution[\"picked\"]\n    known = all(p in items for p in picked) and len(set(picked)) == len(picked)\n    cost, value = (sum(items[p][k] for p in picked if p in items) for k in (0, 1))\n    return [\n        Check(name=\"items\", kind=\"constraint\", passed=known, detail=f\"{len(picked)} items, each in the file and picked once\"),\n        Check(name=\"budget\", kind=\"constraint\", passed=cost <= problem.limit(\"budget\").value + 1e-9, detail=f\"{cost:g} spent\"),\n        Check(name=\"totals\", kind=\"independent\", passed=abs(cost - solution[\"cost\"]) < 1e-6 and abs(value - solution[\"value\"]) < 1e-6, detail=\"cost and value added up again\"),\n    ]\n",
+  "example/problem.yaml": "{\n  \"solver\": \"my-solver\",\n  \"objective\": \"Choose what to buy for the workshop\",\n  \"datasets\": {\n    \"items\": \"items.csv\"\n  },\n  \"constraints\": [\n    \"budget <= 100\"\n  ]\n}\n",
+  "example/items.csv": "name,cost,value\ndrill,60,100\nsaw,50,80\nladder,50,75\nlamp,20,20\n"
+ }
+}

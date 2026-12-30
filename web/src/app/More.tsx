@@ -3,14 +3,16 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Button, DemoNote, Empty, ErrorState, Kbd, Status, ThemeToggle } from '../components/ui';
-import { createNote, deleteNote, forgetSkill, listAudit, listConnections, listEpisodes, listNotes, listRegistry, listSkills, listWorkspaces } from '../lib/api';
+import { PairComputer } from './PairComputer';
+import { SignIn, SignInResult } from './SignIn';
+import { createNote, deleteNote, forgetSkill, connectIntegration, listConnectors, listAudit, listConnections, listIntegrations, removeIntegration, listEpisodes, listNotes, listPackages, listRegistry, listSkills, listWorkspaces, listEvents, getSecurity, getSystem, listAgents, type Package, type SecurityInfo, type StandingAgent, type SystemStatus } from '../lib/api';
 import { useLocalState, useRemote } from '../lib/hooks';
 import { SCENARIOS } from '../marketing/Scene';
-import { ago, useOrg, useRuns } from './data';
+import { ago, span, useOrg, useRuns } from './data';
 import { ARTIFACTS, CATEGORIES, IMPROVEMENTS, INTEGRATIONS, KNOWLEDGE, OPS, POLICIES, SESSIONS, type DemoIntegration, type KState } from './demo';
-import { Page, Remote, Seg, Unavailable } from './Pages';
+import { Page, Remote, Seg } from './Pages';
 import SwarmView from './SwarmGraph';
-import { buildSwarm, demoEvents, describe } from './swarm';
+import { TOOL_NAMES, buildSwarm, checks, demoEvents, describe } from './swarm';
 
 export const input = 'h-9 rounded-[6px] border-[1.5px] border-ink bg-surface px-2.5 text-[13px] outline-none placeholder:text-muted';
 export const panel = 'rounded-[8px] border-[1.5px] border-ink bg-surface';
@@ -172,7 +174,7 @@ function Notes() {
           {(list) => list.length === 0 ? <Empty title={q ? `Nothing matches "${q}".` : 'No organizational knowledge yet.'}>Facts you add here are available to every agent in this workspace.</Empty> : (
             <ul className={panel}>{list.map((n) => (
               <li key={n.id} className="flex items-start gap-3 border-b border-line px-3 py-3 last:border-0">
-                <div className="min-w-0 grow"><p className="font-semibold">{n.title}</p><p className="text-ink-2">{n.content}</p><p className="mt-0.5 text-[12px] text-muted">Added {ago(n.created_at)}</p></div>
+                <div className="min-w-0 grow"><p className="font-semibold">{n.title}</p><p className="text-ink-2">{n.content}</p><p className="mt-0.5 text-[12px] text-muted">Added {ago(n.created_at)} · {n.project ? `for the project ${n.project}` : 'for every objective'}</p></div>
                 <Button variant="danger" size="sm" aria-label={`Delete ${n.title}`} onClick={() => window.confirm('Delete this entry?') && act(() => deleteNote(n.id))}><Trash2 size={12} /></Button>
               </li>
             ))}</ul>
@@ -388,23 +390,62 @@ function Knowledge({ label, demo, local }: { label: string; demo: string[]; loca
 
 /* ───────────────────────── Connections ───────────────────────── */
 
+/** Tools added with `mycel install`. Each is an address, and nothing calls it until somebody connects it here. */
+function InstalledTools({ tools, connected, done }: { tools: Package[]; connected: string[]; done: () => void }) {
+  const [busy, setBusy] = useState('');
+  const [error, setError] = useState('');
+  const connect = (p: Package) => {
+    setBusy(p.name);
+    setError('');
+    connectIntegration({ url: p.url!, name: p.name, kind: p.service!, tools: p.tools, base: p.base || undefined })
+      .then(done, (e: unknown) => setError(`${p.name}: ${e instanceof Error ? e.message : String(e)}`))
+      .finally(() => setBusy(''));
+  };
+  return (
+    <section className={panel + ' mt-4 p-3'}>
+      <h2 className="font-semibold">Installed tools</h2>
+      <ul className="mt-1 divide-y divide-line">
+        {tools.map((p) => (
+          <li key={p.name} className="flex flex-wrap items-center justify-between gap-2 py-2">
+            <div className="min-w-0 grow basis-64 text-[12.5px]">
+              <p><b>{p.name}</b> <span className="num text-muted">{p.version}</span></p>
+              <p className="text-ink-2">{p.missing ?? p.summary}</p>
+              <p className="break-all font-mono text-[11.5px] text-muted">{p.url}{p.tools?.length ? `, only ${p.tools.join(', ')}` : ''}</p>
+            </div>
+            {connected.includes(p.name) ? <span className="text-[12.5px]">Connected</span> : !p.missing && <Button size="sm" disabled={!!busy} aria-label={`Connect ${p.name}`} onClick={() => connect(p)}>{busy === p.name ? 'Asking' : 'Connect'}</Button>}
+          </li>
+        ))}
+      </ul>
+      {error && <p role="alert" className="mt-1 text-[12.5px] text-ember">{error}</p>}
+    </section>
+  );
+}
+
 export function Connections() {
   const { org } = useOrg();
-  const live = useRemote(async () => (org === 'demo' ? { conns: [], reg: [] } : { conns: await listConnections(), reg: await listRegistry() }), 0, org);
+  const live = useRemote(async () => (org === 'demo' ? { conns: [], reg: [], services: [], pcs: [], tools: [] } : { tools: (await listPackages()).filter((p) => p.kind === 'tool'), pcs: await listConnectors(), conns: await listConnections(), reg: await listRegistry(), services: await listIntegrations() }), org === 'demo' ? 0 : 5000, org);
+  const [busy, setBusy] = useState(false);
   const [q, setQ] = useState('');
   const [cat, setCat] = useState('All');
-  const [open, setOpen] = useState<string | null>(null);
+  const [open, setOpen] = useState<string | null>(() => { const back = new URLSearchParams(location.search).get('signed_in'); return back && 'service:' + back; });
   const [gone, setGone] = useState<string[]>([]);
   const [test, setTest] = useState<Record<string, string>>({});
   const [added, setAdded] = useState<DemoIntegration[]>([]);
   const [url, setUrl] = useState('');
   const [addKind, setAddKind] = useState<'MCP server' | 'OpenAPI specification'>('MCP server');
   const [addError, setAddError] = useState('');
+  const [only, setOnly] = useState('');
+  const [apiBase, setApiBase] = useState('');
 
   const all: DemoIntegration[] = useMemo(() => {
     if (org === 'demo') return [...added, ...INTEGRATIONS];
     if (live.state !== 'ready') return [];
     return [
+      ...live.data.services.filter((it) => it.kind === 'connector').map((it) => {
+        const pc = live.data.pcs.find((c) => c.service === it.name);
+        return { id: 'service:' + it.name, name: it.name, category: 'Applications', about: pc?.online ? `${it.tools.length} actions on a computer that is on.` : `Its computer is off or offline${pc?.last_seen_at ? `. Last seen ${ago(pc.last_seen_at)}` : ''}. Calls fail, and none is kept for later.`, status: pc?.online ? 'Connected' : 'Not connected', auth: 'A key that only that computer holds. Disconnect ends it.', capabilities: it.tools.map((t) => `${t.name}(${t.arguments.join(', ')})`), scopes: [`service://${it.name}/*`] } as DemoIntegration;
+      }),
+      ...live.data.services.filter((it) => it.kind !== 'connector').map((it) => ({ id: 'service:' + it.name, name: it.name, category: it.kind === 'openapi' ? 'REST APIs' : 'MCP servers', about: `${it.tools.length} ${it.tools.length === 1 ? 'tool' : 'tools'} at ${it.base ?? it.url}`, status: 'Connected', auth: it.has_token ? 'A token kept in the server\'s environment' : `None. Set MYCEL_INTEGRATION_${it.name.toUpperCase().replaceAll('-', '_')}_TOKEN on the server if it needs one.`, capabilities: it.tools.map((t) => `${t.name}(${t.arguments.join(', ')})`), scopes: it.only.length ? it.only.map((o) => `service://${it.name}/${o}`) : [`service://${it.name}/*`] }) as DemoIntegration),
       ...live.data.conns.map((c) => ({ id: c.name, name: c.name, category: c.kind === 'model_provider' ? 'Model providers' : 'Applications', about: 'Reported by the local server.', status: c.status === 'connected' ? 'Connected' : 'Degraded', auth: 'Configured on the server', capabilities: c.kind === 'model_provider' ? ['model.generate'] : [], scopes: [] }) as DemoIntegration),
       ...live.data.reg.map((r) => ({ id: r.id, name: r.provider.split('/').pop() ?? r.id, category: 'Developer tools', about: `${r.description}. Version ${r.version}.`, status: 'Connected', auth: 'Registered in the capability registry', capabilities: [r.capability], scopes: [] }) as DemoIntegration),
     ];
@@ -412,6 +453,8 @@ export function Connections() {
   const list = all.filter((i) => (cat === 'All' || i.category === cat) && (i.name + i.about).toLowerCase().includes(q.toLowerCase()));
   const cur = all.find((i) => i.id === open);
   const status = (i: DemoIntegration) => (gone.includes(i.id) ? 'Not connected' : i.status);
+  // The connected service the open card stands for, in the local workspace.
+  const service = org === 'local' && live.state === 'ready' ? live.data.services.find((it) => 'service:' + it.name === open) : undefined;
 
   function add(e: React.FormEvent) {
     e.preventDefault();
@@ -423,6 +466,12 @@ export function Connections() {
       return setAddError('Enter a full http or https address.');
     }
     setAddError('');
+    if (org === 'local') {
+      setBusy(true);
+      const tools = only.split(/[\s,]+/).filter(Boolean);
+      connectIntegration({ url: parsed.href, kind: addKind === 'MCP server' ? 'mcp' : 'openapi', tools, base: addKind === 'MCP server' ? undefined : apiBase.trim() || undefined }).then((it) => { setUrl(''); setOnly(''); setApiBase(''); setOpen('service:' + it.name); if (live.state === 'ready') live.refresh(); }, (err: unknown) => setAddError(err instanceof Error ? err.message : String(err))).finally(() => setBusy(false));
+      return;
+    }
     setAdded((a) => [{ id: 'new-' + a.length, name: parsed.hostname, category: addKind === 'MCP server' ? 'MCP servers' : 'REST APIs', about: `${addKind} at ${parsed.origin}${parsed.pathname}`, status: 'Not connected', auth: 'Not set', capabilities: [], scopes: [] }, ...a]);
     setUrl('');
   }
@@ -430,6 +479,7 @@ export function Connections() {
   return (
     <div className={'grid h-full ' + (cur ? 'lg:grid-cols-[1fr_24rem]' : '')}>
       <div className={'overflow-y-auto p-4 sm:p-6 ' + (cur ? 'hidden lg:block' : '')}>
+        <SignInResult />
         <div className="flex flex-wrap gap-2">
           <label className="grow basis-56"><span className="sr-only">Search integrations</span><input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search integrations" className={input + ' w-full'} /></label>
           <label><span className="sr-only">Category</span><select value={cat} onChange={(e) => setCat(e.target.value)} className={input}><option value="All">All categories</option>{CATEGORIES.map((c) => <option key={c}>{c}</option>)}</select></label>
@@ -437,11 +487,23 @@ export function Connections() {
         <form onSubmit={add} className={panel + ' mt-4 flex flex-wrap items-center gap-2 p-3'}>
           <span className="font-semibold">Add your own</span>
           <Seg label="Kind" value={addKind} onChange={setAddKind} options={['MCP server', 'OpenAPI specification']} />
-          <label className="grow basis-56"><span className="sr-only">Address</span><input value={url} onChange={(e) => setUrl(e.target.value)} maxLength={500} aria-invalid={!!addError} placeholder={addKind === 'MCP server' ? 'https://mcp.example.com/sse' : 'https://api.example.com/openapi.json'} className={input + ' w-full'} /></label>
-          <Button type="submit" disabled={!url.trim() || org === 'local'}>Discover capabilities</Button>
+          <label className="grow basis-56"><span className="sr-only">Address</span><input value={url} onChange={(e) => setUrl(e.target.value)} maxLength={500} aria-invalid={!!addError} placeholder={addKind === 'MCP server' ? 'https://mcp.example.com/mcp' : 'https://api.example.com/openapi.json'} className={input + ' w-full'} /></label>
+          <Button type="submit" disabled={!url.trim() || busy}>{busy ? 'Asking' : 'Discover capabilities'}</Button>
+          {org === 'local' && (
+            <details className="w-full text-[12.5px]">
+              <summary className="cursor-pointer text-ink-2">For a large API: choose its tools, or say where it runs</summary>
+              <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                <label className="text-ink-2">Only these tools<input value={only} onChange={(e) => setOnly(e.target.value)} maxLength={1000} placeholder="issues_list, repos*" aria-describedby="only-help" className={input + ' mt-1 w-full font-mono text-[12px]'} /></label>
+                {addKind === 'OpenAPI specification' && <label className="text-ink-2">API address, if its document is hosted elsewhere<input type="url" value={apiBase} onChange={(e) => setApiBase(e.target.value)} maxLength={500} placeholder="https://api.example.com/v1" className={input + ' mt-1 w-full'} /></label>}
+              </div>
+              <p id="only-help" className="mt-1.5 text-[12px] text-muted">Names are separated by commas. A name ending in * keeps every tool that starts with it. Left empty, the first 40 tools are kept.</p>
+            </details>
+          )}
           {addError && <p role="alert" className="w-full text-[12.5px] text-ember">{addError}</p>}
-          <p className="w-full text-[12px] text-muted">{org === 'local' ? 'This server does not have a registration endpoint yet. Register providers in code with the mycel-registry crate.' : 'Discovery lists what the server can do. Nothing is usable until you set permission scopes for it.'}</p>
+          <p className="w-full text-[12px] text-muted">{org === 'local' ? 'The server asks the service which tools it has, or reads them from its OpenAPI document. Agents can then call them, and each call asks you first unless your policy allows it.' : 'Discovery lists what the server can do. Nothing is usable until you set permission scopes for it.'}</p>
         </form>
+        {org === 'local' && live.state === 'ready' && live.data.tools.length > 0 && <InstalledTools tools={live.data.tools} connected={live.data.services.map((it) => it.name)} done={live.refresh} />}
+        {org === 'local' && live.state === 'ready' && <PairComputer computers={live.data.pcs} />}
         <div className="mt-5">
           {org === 'local' && live.state !== 'ready' ? <Remote r={live} label="Loading connections">{() => null}</Remote> : list.length === 0 ? <Empty title="No integrations match.">Try another search, or add your own MCP server or OpenAPI specification above.</Empty> : (
             <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
@@ -463,12 +525,13 @@ export function Connections() {
           <div className="flex items-start justify-between gap-3"><div><h2 className="serif text-[21px]">{cur.name}</h2><p className="text-[12.5px] text-muted">{cur.category}</p></div><Button variant="ghost" size="sm" onClick={() => setOpen(null)}>Close</Button></div>
           <dl className="mt-4 space-y-4">
             <div><dt className="text-[12.5px] text-muted">Health</dt><dd className="mt-1 flex flex-wrap items-center gap-2"><Status status={status(cur)} tone={status(cur) === 'Connected' ? 'active' : status(cur) === 'Degraded' ? 'failed' : 'idle'} />{status(cur) === 'Degraded' && <span className="text-ember">Returning 503 since 09:14. Agents are rerouting.</span>}</dd></div>
-            <div><dt className="text-[12.5px] text-muted">Authentication</dt><dd className="mt-1">{cur.auth}</dd></div>
+            <div><dt className="text-[12.5px] text-muted">Authentication</dt><dd className="mt-1">{service && !service.has_token && service.kind !== 'connector' ? <SignIn key={service.name} service={service.name} /> : cur.auth}</dd></div>
             <div><dt className="text-[12.5px] text-muted">Discovered: what it can do</dt><dd className="mt-1.5 flex flex-wrap gap-1">{cur.capabilities.length ? cur.capabilities.map((c) => <span key={c} className="rounded-[4px] border border-line-2 px-1.5 py-0.5 font-mono text-[11px]">{c}</span>) : <span className="text-muted">Nothing discovered yet.</span>}</dd></div>
             <div><dt className="text-[12.5px] text-muted">Authorized: what agents may use</dt><dd className="mt-1.5 flex flex-wrap gap-1">{cur.scopes.length && status(cur) !== 'Not connected' ? cur.scopes.map((c) => <span key={c} className="rounded-[4px] border border-ink bg-pop px-1.5 py-0.5 font-mono text-[11px] text-pop-ink">{c}</span>) : <span className="text-muted">No scopes granted. Agents can see this integration and cannot call it.</span>}</dd></div>
           </dl>
           <div className="mt-5 flex flex-wrap gap-2 border-t border-line pt-4">
-            <Button variant="quiet" size="sm" onClick={() => { if (org === 'local') { setTest((t) => ({ ...t, [cur.id]: 'Checking' })); listConnections().then((c) => setTest((t) => ({ ...t, [cur.id]: c.some((x) => x.name === cur.name && x.status === 'connected') ? 'The server reports it connected.' : 'The server no longer reports it connected.' })), () => setTest((t) => ({ ...t, [cur.id]: 'The server did not answer.' }))); } else setTest((t) => ({ ...t, [cur.id]: status(cur) === 'Connected' ? 'Sample result: responded in 212 ms.' : status(cur) === 'Degraded' ? 'Sample result: 503 Service Unavailable.' : 'Not connected.' })); }}>Test connection</Button>
+            {service?.kind !== 'connector' && <Button variant="quiet" size="sm" onClick={() => { if (service && service.kind !== 'connector') { setTest((t) => ({ ...t, [cur.id]: 'Asking' })); connectIntegration({ name: service.name, url: service.url, kind: service.kind, tools: service.only, base: service.base ?? undefined }).then((it) => { setTest((t) => ({ ...t, [cur.id]: `It answered with ${it.tools.length} ${it.tools.length === 1 ? 'tool' : 'tools'}.` })); if (live.state === 'ready') live.refresh(); }, (err: unknown) => setTest((t) => ({ ...t, [cur.id]: err instanceof Error ? err.message : String(err) }))); } else if (org === 'local') { setTest((t) => ({ ...t, [cur.id]: 'Checking' })); listConnections().then((c) => setTest((t) => ({ ...t, [cur.id]: c.some((x) => x.name === cur.name && x.status === 'connected') ? 'The server reports it connected.' : 'The server no longer reports it connected.' })), () => setTest((t) => ({ ...t, [cur.id]: 'The server did not answer.' }))); } else setTest((t) => ({ ...t, [cur.id]: status(cur) === 'Connected' ? 'Sample result: responded in 212 ms.' : status(cur) === 'Degraded' ? 'Sample result: 503 Service Unavailable.' : 'Not connected.' })); }}>Test connection</Button>}
+            {service && <Button variant="danger" size="sm" onClick={() => window.confirm(`Disconnect ${service.name}? Agents can no longer call it, at once.`) && removeIntegration(service.name).then(() => { setOpen(null); if (live.state === 'ready') live.refresh(); }, (err: unknown) => setTest((t) => ({ ...t, [cur.id]: err instanceof Error ? err.message : String(err) })))}>Disconnect</Button>}
             {org === 'demo' && (gone.includes(cur.id) || cur.status === 'Not connected' ? <Button size="sm" onClick={() => setGone((g) => g.filter((x) => x !== cur.id))} disabled={cur.status === 'Not connected'}>Connect</Button> : <Button variant="danger" size="sm" onClick={() => window.confirm(`Disconnect ${cur.name}? Agents lose access immediately.`) && setGone((g) => [...g, cur.id])}>Disconnect</Button>)}
           </div>
           {test[cur.id] && <p role="status" className="mt-3 rounded-[6px] bg-lilac-wash px-2.5 py-1.5">{test[cur.id]}</p>}
@@ -500,6 +563,7 @@ function Chart({ title, to, children, summary }: { title: string; to: string; ch
   );
 }
 
+/** A number of seconds as a person would say it: 42 s, 3 min 5 s, 2 h 10 min. */
 /** Objectives per calendar day by final status, oldest first, last 14 days with activity. */
 export function perDay(ws: { status: string; created_at: string }[]) {
   const days = new Map<string, { day: string; completed: number; failed: number; running: number }>();
@@ -536,7 +600,30 @@ export function Usage() {
                   </div>
                 </section>
               )}
-              <p className="mt-6 text-[13px] text-muted">The server does not record cost, tokens or run time yet, so those figures are left out here. The demonstration workspace shows the full dashboard with sample data.</p>
+              <div className="mt-8 grid gap-x-8 sm:grid-cols-3">
+                <Metric label="Model tokens" value={ws.reduce((n, w) => n + w.tokens, 0).toLocaleString('en')} note={ws.length ? `${Math.round(ws.reduce((n, w) => n + w.tokens, 0) / ws.length).toLocaleString('en')} per objective on average` : 'None yet'} to="/app/work" />
+                <Metric label="Agent run time" value={span(ws.reduce((n, w) => n + w.seconds, 0))} note="Added up over every objective" to="/app/work" />
+                {ws.some((w) => w.dollars !== null) && <Metric label="Model cost" value={`$${ws.reduce((n, w) => n + (w.dollars ?? 0), 0).toFixed(2)}`} note="By the prices given to the server" to="/app/work" />}
+                <Metric label="Longest objective" value={span(Math.max(0, ...ws.map((w) => w.seconds)))} note="Includes time spent waiting for you" to="/app/work" />
+              </div>
+              {ws.some((w) => w.tokens > 0) && (
+                <section className="mt-8">
+                  <h2 className="serif text-[18px]">Where the tokens went</h2>
+                  <table className="mt-3 w-full text-left text-[13px]">
+                    <thead><tr className="border-b-[1.5px] border-ink text-[12px] text-muted"><th scope="col" className="py-2 pr-3 font-normal">Objective</th><th scope="col" className="py-2 pr-3 text-right font-normal">Tokens</th><th scope="col" className="py-2 text-right font-normal">Run time</th></tr></thead>
+                    <tbody>
+                      {[...ws].sort((a, b) => b.tokens - a.tokens).slice(0, 8).map((w) => (
+                        <tr key={w.id} className="border-b border-line">
+                          <td className="py-2 pr-3"><Link to={`/app/objective/${w.id}`} className="underline decoration-line underline-offset-4 hover:decoration-ink">{w.objective.length > 90 ? w.objective.slice(0, 90) + '…' : w.objective}</Link></td>
+                          <td className="num py-2 pr-3 text-right">{w.tokens.toLocaleString('en')}{w.dollars !== null && <span className="block text-muted">${w.dollars.toFixed(4)}</span>}</td>
+                          <td className="num py-2 text-right">{span(w.seconds)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </section>
+              )}
+              <p className="mt-6 text-[13px] text-muted">Cost is left out because the server does not know what your model provider charges per token.</p>
             </>
           )}
         </Remote>
@@ -615,6 +702,72 @@ function Audit() {
   );
 }
 
+const EFFECT = { allow: 'Allowed', approval: 'Asks you first', deny: 'Refused' } as const;
+
+/** One Security tab of the local workspace as rows of name, fact and note. Everything comes from the running server. */
+export function securityRows(tab: (typeof SEC_TABS)[number], sec: SecurityInfo, agents: StandingAgent[], system: SystemStatus): [string, string, string][] {
+  const workers = agents.filter((a) => a.role !== 'coordinator');
+  const machines = Object.entries(sec.runners);
+  switch (tab) {
+    case 'Trust graph':
+      return [
+        ['You', 'Start objectives, answer approval requests, retire agents and stop work.', 'Operator'],
+        [sec.organization, `Signs every grant. A grant names one agent and one objective and lasts ${sec.grant_minutes} minutes.`, 'Organization'],
+        ...agents.filter((a) => a.role === 'coordinator').map((a): [string, string, string] => [a.name, 'Holds the first grant for its objective and hands each worker a narrower one.', 'Coordinator']),
+        ...workers.map((a): [string, string, string] => [a.name, `May use only ${a.resources.join(', ') || 'what its task needs'}. It cannot pass its grant on.`, 'Worker']),
+      ];
+    case 'Identities':
+      return agents.map((a) => [a.name, [a.id, a.email, a.machine && `machine ${a.machine}`].filter(Boolean).join(' · '), `${a.status.toLowerCase()}, ${a.runs} ${a.runs === 1 ? 'objective' : 'objectives'}`]);
+    case 'Policies':
+      return [
+        ...sec.policies.flatMap((p) => p.rules.map((r, i): [string, string, string] => [`${TOOL_NAMES[r.action] ?? r.action}${sec.policies.length > 1 || p.rules.filter((x) => x.action === r.action).length > 1 ? ` (${p.id} ${i + 1})` : ''}`, r.resource ? `On ${r.resource}` : 'On anything', EFFECT[r.effect]])),
+        ['Anything else', 'An action no rule names', 'Refused'],
+        ['A web address the task did not name', 'Once the agent has read a page or its mail, which can carry instructions', 'Asks you first, under any policy'],
+        ...(sec.sandbox === 'none' ? [['A command outside the sandbox', 'MYCEL_SANDBOX is none, so commands run as the server user', 'Asks you first'] as [string, string, string]] : []),
+        ['Where these rules come from', sec.custom_policy ? 'The file named by MYCEL_POLICY' : 'The policy built into the server', sec.policies.map((p) => p.id).join(', ')],
+      ];
+    case 'External trust':
+      return [
+        ['Other organizations', 'This server trusts none. It accepts a grant only when its own key signed the chain.', sec.organization],
+        ['Signing key', sec.signing_key, 'Kept in a file only the server can read'],
+        ...machines.map(([agent, url]): [string, string, string] => [`${agent}'s machine`, url, 'Knows the public key and checks every call itself']),
+      ];
+    case 'Data sharing':
+      return [
+        system.model_provider.startsWith('echo') ? ['Model provider', 'No model is configured, so no task text leaves this server for one.', 'Off'] : ['Model provider', `${system.model_provider} receives each task, the tool output an agent reads and your saved notes.`, 'At every step'],
+        ['Public web', sec.tools.includes('web.fetch') ? 'Agents read public https pages. Private and local addresses are refused.' : 'Agents have no web reader.', sec.tools.includes('browser.read') ? 'With a browser' : 'No browser installed'],
+        ['Email', sec.mail ? (sec.mail.outside ? `Agents can write to any address from @${sec.mail.domain}.` : `Agents write to each other at @${sec.mail.domain}. No mail leaves the server.`) : 'Agents have no mailbox.', sec.mail ? 'Each message asks you first' : 'Off'],
+        ['Stored secrets', sec.tools.includes('browser.fill_secret') ? 'Typed only into the site each one belongs to. Agents, events and the audit trail never see the value.' : 'None are stored.', sec.tools.includes('browser.fill_secret') ? 'Each use asks you first' : 'Off'],
+        ['Agent terminals', sec.sandbox === 'bubblewrap' ? 'Commands run with no network and no access to this machine\'s files.' : sec.sandbox === 'none' ? 'Commands run as the server user, with its network and files.' : 'The terminal is off because no sandbox is available.', machines.length ? `${machines.length} on their own machine` : 'On this machine'],
+      ];
+    case 'Limits':
+      return [
+        ['Agents at once', `${system.ledger.active_agents} working now, ${system.ledger.budget.max_concurrent_agents} allowed`, 'Change it under Fleet'],
+        ['Model tokens', `${sec.max_tokens.toLocaleString('en')} for one objective, which then fails`, 'MYCEL_MAX_TOKENS'],
+        ['Model cost', sec.max_cost ? `$${sec.max_cost} for one objective, which then fails` : sec.priced ? 'Counted, with no limit' : 'Not counted, because no prices are set', 'MYCEL_MAX_COST and MYCEL_PRICES'],
+        ['Time', sec.max_seconds ? `${sec.max_seconds.toLocaleString('en')} seconds for one objective, which then fails` : 'No limit, unless an objective is given one', 'MYCEL_MAX_SECONDS'],
+        ['Steps', `${sec.max_steps} tool calls for one task`, 'Fixed'],
+        ['One command', '10 seconds, 256 processes, 4 GB of memory and 100 MB per file', sec.sandbox === 'bubblewrap' ? 'Enforced by the sandbox' : 'Not enforced without the sandbox'],
+        ['An agent\'s directory', '500 MB, after which it can delete files but not write', 'Checked between commands'],
+        ['A grant', `${sec.grant_minutes} minutes, for one objective`, 'Fixed'],
+      ];
+    default:
+      return [];
+  }
+}
+
+function LocalSecurity({ tab, rows }: { tab: (typeof SEC_TABS)[number]; rows: (items: [string, string, string][]) => React.ReactNode }) {
+  const r = useRemote(() => Promise.all([getSecurity(), listAgents(), getSystem()]), 5000, 'security');
+  return (
+    <Remote r={r} label="Loading security settings">
+      {([sec, agents, system]) => {
+        const items = securityRows(tab, sec, agents, system);
+        return items.length ? rows(items) : <Empty title="No agent has worked here yet.">Agents appear once the first objective starts, and they keep their identity afterwards.</Empty>;
+      }}
+    </Remote>
+  );
+}
+
 export function Security() {
   const { org } = useOrg();
   const [tab, setTab] = useState<(typeof SEC_TABS)[number]>(org === 'local' ? 'Audit' : 'Trust graph');
@@ -633,7 +786,7 @@ export function Security() {
       </div>
       <div className="min-h-0 grow overflow-y-auto">
         {tab === 'Audit' ? <Page wide>{org === 'local' ? <Audit /> : rows(OPS.security.map((s) => [s.when, s.what, s.outcome]))}</Page>
-          : org === 'local' ? <Page><Unavailable what={tab.toLowerCase()} /></Page>
+          : org === 'local' ? <Page><LocalSecurity tab={tab} rows={rows} /></Page>
           : tab === 'Trust graph' ? (
             <div className="grid h-full lg:grid-cols-[1fr_20rem]">
               <div className="flex min-h-[26rem] flex-col"><p className="border-b border-line px-3 py-2 text-[12.5px] text-muted">Authority flows from you to the objective and on to each agent. Select an agent to inspect its effective permissions.</p><SwarmView events={events} live={false} className="grow" initialMode="Trust" /></div>
@@ -667,9 +820,41 @@ export function Security() {
 const EVALS = [{ v: 'h9', score: 0.74 }, { v: 'h10', score: 0.79 }, { v: 'h11', score: 0.81 }, { v: 'h12', score: 0.77 }, { v: 'h13', score: 0.88 }];
 const SUITES: [string, number, string, string][] = [['Research with sources', 14, '13 of 14 passed', 'One report cited a page that had moved.'], ['Incident investigation', 10, '9 of 10 passed', 'One run stopped at its budget ceiling.'], ['Spreadsheet audits', 9, '8 of 9 passed', 'One total was off by a rounding step.'], ['Recovery from tool failure', 7, '7 of 7 passed', 'All reroutes stayed inside delegated scopes.']];
 
+function LocalEvaluations() {
+  const r = useRemote(listEvents, 5000, 'evaluations');
+  return (
+    <Page>
+      <Remote r={r} label="Loading checks">
+        {(events) => {
+          const c = checks(events);
+          if (!c.total) return <Empty title="No result has been checked yet.">When an agent finishes a task, the coordinator reads what it did and decides whether the task was done. Each decision is counted here.</Empty>;
+          return (
+            <>
+              <p className="max-w-[64ch] text-ink-2">An agent's result counts only after the coordinator has read what the agent did and agreed the task was done. A result that fails goes to a different agent, and the objective fails if that one is sent back too.</p>
+              <div className="mt-5 grid gap-x-8 sm:grid-cols-3">
+                <Metric label="Results checked" value={String(c.total)} note="In the 200 latest objectives" to="/app/work" />
+                <Metric label="Accepted" value={`${Math.round((c.passed / c.total) * 100)}%`} note={`${c.passed} of ${c.total}`} to="/app/work" />
+                <Metric label="Sent back" value={String(c.total - c.passed)} note={c.total - c.passed ? 'Listed below' : 'None so far'} to="/app/work" />
+              </div>
+              <h3 className="serif mt-8 border-b-[1.5px] border-ink pb-1.5 text-[18px]">By agent</h3>
+              <ul>{c.agents.map((a) => <li key={a.agent} className="grid gap-x-4 border-b border-line py-3 sm:grid-cols-[16rem_9rem_1fr]"><span className="font-semibold">{a.agent}</span><span className="num">{a.passed} of {a.passed + a.rejected} accepted</span><span className="text-ink-2">{a.rejected ? `${a.rejected} sent back` : 'Nothing sent back'}</span></li>)}</ul>
+              {c.rejected.length > 0 && (
+                <>
+                  <h3 className="serif mt-8 border-b-[1.5px] border-ink pb-1.5 text-[18px]">Results sent back</h3>
+                  <ul>{c.rejected.slice(0, 20).map((v) => <li key={v.objective + v.at} className="grid gap-x-4 border-b border-line py-3 sm:grid-cols-[16rem_1fr]"><span className="font-semibold">{v.agent}<span className="block text-[12px] font-normal text-muted">{ago(v.at)}</span></span><span><Link to={`/app/objective/${v.objective}`} className="underline decoration-line underline-offset-4 hover:decoration-ink">{v.task}</Link><span className="mt-1 block text-[13px] text-ink-2">It reported: {v.result.length > 240 ? v.result.slice(0, 240) + '…' : v.result || 'nothing'}</span></span></li>)}</ul>
+                </>
+              )}
+            </>
+          );
+        }}
+      </Remote>
+    </Page>
+  );
+}
+
 export function Evaluations() {
   const { org } = useOrg();
-  if (org === 'local') return <Page><Unavailable what="evaluations" /></Page>;
+  if (org === 'local') return <LocalEvaluations />;
   return (
     <Page>
       <p className="max-w-[64ch] text-ink-2">Before a change to the harness is released, it runs against 40 recorded tasks. A lower score means the change is rejected or rolled back.</p>
@@ -690,7 +875,8 @@ export function Evaluations() {
 
 export function Activity() {
   const { org } = useOrg();
-  const audit = useRemote(() => (org === 'demo' ? Promise.resolve([]) : listAudit()), org === 'demo' ? 0 : 5000, org);
+  const runs = useRuns();
+  const [shown, setShown] = useState(300);
   const demo = useMemo(() => {
     const ev = demoEvents(SCENARIOS[4]);
     const labels = new Map(buildSwarm(ev).nodes.map((n) => [n.id, n.label]));
@@ -704,10 +890,33 @@ export function Activity() {
     );
   return (
     <Page>
-      <Remote r={audit} label="Loading activity">
-        {(rows) => rows.length === 0 ? <Empty title="No activity yet." action={<Button to="/app?new=1">Start an objective</Button>}>Decisions and actions from every objective are listed here as they happen.</Empty> : (
-          <ol className={panel}>{rows.slice(0, 200).map((e) => <li key={e.seq} className="flex flex-wrap gap-x-3 border-b border-line px-3 py-2 last:border-0"><span className="w-20 shrink-0 text-[12px] text-muted">{ago(e.timestamp)}</span><span className="grow">{e.agent?.split('/').pop() ?? 'System'} {e.decision ? `was ${/permit|allow/i.test(e.decision) ? 'permitted' : e.decision} to` : 'recorded'} <span className="font-mono text-[12px]">{e.action ?? e.event_type}</span>{e.resource ? ` on ${e.resource}` : ''}</span></li>)}</ol>
-        )}
+      <Remote r={runs} label="Loading activity">
+        {(list) => {
+          // Newest first across every objective. Each event carries the time the server recorded it.
+          const every = list
+            .flatMap((run) => {
+              const labels = new Map(run.swarm.nodes.map((n) => [n.id, n.label]));
+              return run.events.map((e) => ({ run, e, at: (e as { created_at?: string }).created_at ?? '', ...describe(e, labels) }));
+            })
+            .sort((a, b) => b.at.localeCompare(a.at) || b.e.seq - a.e.seq);
+          const rows = every.slice(0, shown);
+          if (rows.length === 0) return <Empty title="No activity yet." action={<Button to="/app?new=1">Start an objective</Button>}>What agents plan, do and ask for is listed here as it happens, across every objective.</Empty>;
+          return (
+            <>
+              <ol className={panel}>
+                {rows.map((d) => (
+                  <li key={d.run.id + d.e.seq} className="flex flex-wrap gap-x-3 border-b border-line px-3 py-2 last:border-0">
+                    <span className="w-20 shrink-0 text-[12px] text-muted">{d.at ? ago(d.at) : ''}</span>
+                    <span className={'min-w-0 grow basis-64 ' + (d.tone === 'fail' ? 'text-ember' : d.tone === 'ask' ? 'font-semibold' : '')}>{d.text}</span>
+                    <Link to={'/app/objective/' + d.run.id} className="max-w-[20rem] shrink-0 truncate text-[12px] text-brand underline">{d.run.objective}</Link>
+                  </li>
+                ))}
+              </ol>
+              {every.length > shown && <Button variant="quiet" size="sm" className="mt-3" onClick={() => setShown((n) => n + 300)}>Show 300 older</Button>}
+              <p className="mt-3 text-[12px] text-muted">{rows.length === every.length ? 'Every event' : `The latest ${rows.length} of ${every.length} events`} from the 200 most recent objectives. An older objective keeps its own history on its page. Every permission decision is also in the signed record under <Link to="/app/security" className="underline">Security, Audit</Link>.</p>
+            </>
+          );
+        }}
       </Remote>
     </Page>
   );

@@ -1,0 +1,1288 @@
+time,service,message
+2026-03-12 13:20:05,cart,request 48572 done in 138 ms
+2026-03-12 13:20:12,checkout,request 434053 done in 128 ms
+2026-03-12 13:20:19,cart,request 272268 done in 31 ms
+2026-03-12 13:20:28,stock,request 169156 done in 79 ms
+2026-03-12 13:20:38,stock,request 302203 done in 130 ms
+2026-03-12 13:20:45,shop-web,request 925176 done in 99 ms
+2026-03-12 13:20:54,checkout,request 802378 done in 150 ms
+2026-03-12 13:20:58,shop-web,request 306123 done in 166 ms
+2026-03-12 13:21:08,stock,request 262193 done in 117 ms
+2026-03-12 13:21:18,checkout,request 647736 done in 69 ms
+2026-03-12 13:21:36,cart,request 9852 done in 113 ms
+2026-03-12 13:21:38,cart,request 166623 done in 104 ms
+2026-03-12 13:21:43,checkout,request 857659 done in 39 ms
+2026-03-12 13:21:49,shop-web,request 683590 done in 125 ms
+2026-03-12 13:21:55,shop-web,request 989130 done in 178 ms
+2026-03-12 13:21:57,stock,request 465716 done in 94 ms
+2026-03-12 13:22:09,shop-web,request 340801 done in 33 ms
+2026-03-12 13:22:14,shop-web,request 437397 done in 86 ms
+2026-03-12 13:22:25,stock,request 944716 done in 187 ms
+2026-03-12 13:22:27,cart,request 221167 done in 166 ms
+2026-03-12 13:22:31,cart,request 406294 done in 43 ms
+2026-03-12 13:22:36,checkout,request 122532 done in 165 ms
+2026-03-12 13:22:41,stock,request 913202 done in 30 ms
+2026-03-12 13:22:57,checkout,request 973113 done in 100 ms
+2026-03-12 13:23:01,cart,request 82826 done in 28 ms
+2026-03-12 13:23:03,checkout,request 921391 done in 71 ms
+2026-03-12 13:23:10,checkout,request 704099 done in 175 ms
+2026-03-12 13:23:21,stock,request 858185 done in 163 ms
+2026-03-12 13:23:49,stock,request 822437 done in 140 ms
+2026-03-12 13:23:51,shop-web,request 807161 done in 117 ms
+2026-03-12 13:23:56,shop-web,request 233135 done in 160 ms
+2026-03-12 13:23:58,cart,request 551979 done in 132 ms
+2026-03-12 13:24:10,shop-web,request 184917 done in 58 ms
+2026-03-12 13:24:16,checkout,request 568184 done in 21 ms
+2026-03-12 13:24:20,shop-web,request 518264 done in 106 ms
+2026-03-12 13:24:30,cart,request 551875 done in 39 ms
+2026-03-12 13:24:34,stock,request 116222 done in 144 ms
+2026-03-12 13:24:41,stock,request 326963 done in 50 ms
+2026-03-12 13:24:45,checkout,request 176902 done in 21 ms
+2026-03-12 13:24:50,cart,request 750346 done in 173 ms
+2026-03-12 13:25:10,cart,request 191261 done in 169 ms
+2026-03-12 13:25:11,checkout,request 315181 done in 25 ms
+2026-03-12 13:25:31,cart,request 693116 done in 166 ms
+2026-03-12 13:25:38,checkout,request 21076 done in 154 ms
+2026-03-12 13:25:41,shop-web,request 389958 done in 103 ms
+2026-03-12 13:25:48,stock,request 870081 done in 42 ms
+2026-03-12 13:25:51,stock,request 376459 done in 45 ms
+2026-03-12 13:25:57,shop-web,request 188403 done in 104 ms
+2026-03-12 13:26:19,cart,request 139085 done in 32 ms
+2026-03-12 13:26:29,shop-web,request 661206 done in 108 ms
+2026-03-12 13:26:30,checkout,request 232953 done in 183 ms
+2026-03-12 13:26:38,shop-web,request 834917 done in 99 ms
+2026-03-12 13:26:49,stock,request 69507 done in 58 ms
+2026-03-12 13:26:58,checkout,request 95776 done in 86 ms
+2026-03-12 13:26:59,cart,request 249927 done in 37 ms
+2026-03-12 13:26:59,stock,request 500008 done in 174 ms
+2026-03-12 13:27:01,stock,request 318764 done in 59 ms
+2026-03-12 13:27:03,checkout,request 443638 done in 27 ms
+2026-03-12 13:27:05,cart,request 164284 done in 49 ms
+2026-03-12 13:27:17,stock,request 919236 done in 193 ms
+2026-03-12 13:27:19,shop-web,request 903449 done in 122 ms
+2026-03-12 13:27:21,checkout,request 178534 done in 119 ms
+2026-03-12 13:27:25,shop-web,request 563455 done in 194 ms
+2026-03-12 13:27:54,cart,request 638941 done in 23 ms
+2026-03-12 13:28:02,stock,request 210605 done in 193 ms
+2026-03-12 13:28:04,cart,request 352732 done in 174 ms
+2026-03-12 13:28:11,checkout,request 748169 done in 31 ms
+2026-03-12 13:28:30,shop-web,request 370209 done in 40 ms
+2026-03-12 13:28:31,checkout,request 544345 done in 159 ms
+2026-03-12 13:28:38,shop-web,request 338007 done in 154 ms
+2026-03-12 13:28:52,stock,request 626915 done in 83 ms
+2026-03-12 13:28:58,cart,request 144520 done in 198 ms
+2026-03-12 13:29:08,cart,request 642696 done in 100 ms
+2026-03-12 13:29:13,checkout,request 268423 done in 91 ms
+2026-03-12 13:29:17,shop-web,request 347447 done in 124 ms
+2026-03-12 13:29:18,cart,request 708519 done in 184 ms
+2026-03-12 13:29:20,checkout,request 786728 done in 178 ms
+2026-03-12 13:29:25,stock,request 276374 done in 175 ms
+2026-03-12 13:29:32,stock,request 90823 done in 27 ms
+2026-03-12 13:29:40,shop-web,request 972752 done in 124 ms
+2026-03-12 13:30:03,shop-web,request 56046 done in 61 ms
+2026-03-12 13:30:06,cart,request 887998 done in 71 ms
+2026-03-12 13:30:10,shop-web,request 180223 done in 75 ms
+2026-03-12 13:30:42,stock,request 884079 done in 146 ms
+2026-03-12 13:30:43,checkout,request 947453 done in 87 ms
+2026-03-12 13:30:43,checkout,request 985360 done in 34 ms
+2026-03-12 13:30:45,stock,request 965870 done in 191 ms
+2026-03-12 13:30:51,cart,request 144493 done in 120 ms
+2026-03-12 13:31:00,shop-web,request 468094 done in 198 ms
+2026-03-12 13:31:03,cart,request 938115 done in 40 ms
+2026-03-12 13:31:08,checkout,request 469176 done in 27 ms
+2026-03-12 13:31:13,stock,request 120483 done in 104 ms
+2026-03-12 13:31:18,stock,request 626630 done in 162 ms
+2026-03-12 13:31:29,shop-web,request 367671 done in 111 ms
+2026-03-12 13:31:30,cart,request 169178 done in 192 ms
+2026-03-12 13:31:47,checkout,request 821772 done in 127 ms
+2026-03-12 13:32:09,stock,request 570234 done in 65 ms
+2026-03-12 13:32:16,cart,request 655279 done in 34 ms
+2026-03-12 13:32:18,cart,request 498558 done in 91 ms
+2026-03-12 13:32:34,shop-web,request 859874 done in 108 ms
+2026-03-12 13:32:38,shop-web,request 878761 done in 33 ms
+2026-03-12 13:32:45,checkout,request 987447 done in 32 ms
+2026-03-12 13:32:50,stock,request 877307 done in 174 ms
+2026-03-12 13:32:55,checkout,request 984352 done in 40 ms
+2026-03-12 13:33:03,shop-web,request 723295 done in 35 ms
+2026-03-12 13:33:04,checkout,request 145938 done in 131 ms
+2026-03-12 13:33:08,checkout,request 934897 done in 46 ms
+2026-03-12 13:33:17,cart,request 139410 done in 170 ms
+2026-03-12 13:33:32,shop-web,request 725992 done in 160 ms
+2026-03-12 13:33:32,stock,request 355853 done in 190 ms
+2026-03-12 13:33:37,cart,request 123931 done in 168 ms
+2026-03-12 13:33:48,stock,request 542237 done in 103 ms
+2026-03-12 13:34:00,stock,request 48729 done in 20 ms
+2026-03-12 13:34:11,checkout,request 462698 done in 44 ms
+2026-03-12 13:34:19,stock,request 34533 done in 153 ms
+2026-03-12 13:34:20,shop-web,request 101937 done in 79 ms
+2026-03-12 13:34:35,cart,request 187184 done in 77 ms
+2026-03-12 13:34:40,checkout,request 874958 done in 69 ms
+2026-03-12 13:34:51,shop-web,request 940849 done in 104 ms
+2026-03-12 13:34:56,cart,request 686970 done in 195 ms
+2026-03-12 13:35:06,shop-web,request 132329 done in 52 ms
+2026-03-12 13:35:19,stock,request 932340 done in 121 ms
+2026-03-12 13:35:20,checkout,request 420831 done in 191 ms
+2026-03-12 13:35:29,shop-web,request 459079 done in 109 ms
+2026-03-12 13:35:48,checkout,request 945263 done in 124 ms
+2026-03-12 13:35:51,cart,request 965548 done in 107 ms
+2026-03-12 13:35:56,cart,request 393819 done in 150 ms
+2026-03-12 13:35:57,stock,request 958065 done in 46 ms
+2026-03-12 13:36:22,checkout,request 652010 done in 150 ms
+2026-03-12 13:36:27,cart,request 266693 done in 171 ms
+2026-03-12 13:36:30,shop-web,request 810792 done in 173 ms
+2026-03-12 13:36:39,cart,request 727971 done in 67 ms
+2026-03-12 13:36:47,stock,request 835999 done in 191 ms
+2026-03-12 13:36:50,shop-web,request 142447 done in 145 ms
+2026-03-12 13:36:52,stock,request 792378 done in 28 ms
+2026-03-12 13:36:59,checkout,request 403815 done in 142 ms
+2026-03-12 13:37:03,cart,request 513251 done in 119 ms
+2026-03-12 13:37:04,cart,request 216920 done in 83 ms
+2026-03-12 13:37:07,checkout,request 646605 done in 84 ms
+2026-03-12 13:37:16,checkout,request 100772 done in 34 ms
+2026-03-12 13:37:42,shop-web,request 665841 done in 199 ms
+2026-03-12 13:37:48,shop-web,request 959924 done in 106 ms
+2026-03-12 13:37:55,stock,request 354059 done in 34 ms
+2026-03-12 13:37:56,stock,request 817517 done in 118 ms
+2026-03-12 13:38:01,stock,request 84519 done in 149 ms
+2026-03-12 13:38:29,cart,request 707107 done in 44 ms
+2026-03-12 13:38:41,cart,request 555431 done in 21 ms
+2026-03-12 13:38:41,shop-web,request 192809 done in 176 ms
+2026-03-12 13:38:42,shop-web,request 570192 done in 53 ms
+2026-03-12 13:38:47,stock,request 74763 done in 98 ms
+2026-03-12 13:38:51,checkout,request 198284 done in 163 ms
+2026-03-12 13:38:56,checkout,request 75309 done in 158 ms
+2026-03-12 13:39:07,checkout,request 744157 done in 188 ms
+2026-03-12 13:39:16,stock,request 784892 done in 132 ms
+2026-03-12 13:39:17,checkout,request 272775 done in 59 ms
+2026-03-12 13:39:32,cart,request 685893 done in 145 ms
+2026-03-12 13:39:44,cart,request 479519 done in 41 ms
+2026-03-12 13:39:51,shop-web,request 481783 done in 144 ms
+2026-03-12 13:39:57,stock,request 963977 done in 172 ms
+2026-03-12 13:39:58,shop-web,request 723868 done in 39 ms
+2026-03-12 13:40:28,shop-web,request 384654 done in 121 ms
+2026-03-12 13:40:30,checkout,request 426806 done in 84 ms
+2026-03-12 13:40:33,stock,request 379881 done in 114 ms
+2026-03-12 13:40:36,shop-web,request 28340 done in 119 ms
+2026-03-12 13:40:47,checkout,request 135126 done in 55 ms
+2026-03-12 13:40:49,stock,request 177214 done in 133 ms
+2026-03-12 13:40:50,cart,request 591027 done in 46 ms
+2026-03-12 13:40:50,cart,request 803788 done in 66 ms
+2026-03-12 13:41:06,stock,request 104193 done in 146 ms
+2026-03-12 13:41:06,stock,request 248781 done in 166 ms
+2026-03-12 13:41:16,shop-web,request 273423 done in 119 ms
+2026-03-12 13:41:21,shop-web,request 62609 done in 166 ms
+2026-03-12 13:41:26,cart,request 941583 done in 51 ms
+2026-03-12 13:41:39,checkout,request 185975 done in 129 ms
+2026-03-12 13:41:54,checkout,request 277976 done in 164 ms
+2026-03-12 13:41:55,cart,request 630148 done in 90 ms
+2026-03-12 13:42:10,checkout,request 616157 done in 122 ms
+2026-03-12 13:42:12,cart,request 502230 done in 45 ms
+2026-03-12 13:42:14,checkout,request 901762 done in 119 ms
+2026-03-12 13:42:28,cart,request 987527 done in 74 ms
+2026-03-12 13:42:41,shop-web,request 436516 done in 149 ms
+2026-03-12 13:42:47,stock,request 145613 done in 85 ms
+2026-03-12 13:42:54,shop-web,request 470405 done in 93 ms
+2026-03-12 13:42:57,stock,request 296918 done in 100 ms
+2026-03-12 13:43:08,checkout,request 573432 done in 27 ms
+2026-03-12 13:43:12,shop-web,request 664084 done in 124 ms
+2026-03-12 13:43:19,checkout,request 166866 done in 159 ms
+2026-03-12 13:43:32,cart,request 695097 done in 78 ms
+2026-03-12 13:43:46,shop-web,request 964835 done in 132 ms
+2026-03-12 13:43:50,stock,request 251904 done in 173 ms
+2026-03-12 13:43:50,stock,request 351782 done in 59 ms
+2026-03-12 13:43:57,cart,request 330303 done in 197 ms
+2026-03-12 13:44:04,cart,request 506984 done in 126 ms
+2026-03-12 13:44:23,checkout,request 69530 done in 86 ms
+2026-03-12 13:44:28,shop-web,request 698396 done in 86 ms
+2026-03-12 13:44:28,stock,request 825041 done in 191 ms
+2026-03-12 13:44:29,cart,request 530406 done in 141 ms
+2026-03-12 13:44:41,checkout,request 622808 done in 35 ms
+2026-03-12 13:44:46,stock,request 565066 done in 162 ms
+2026-03-12 13:44:50,shop-web,request 1197 done in 154 ms
+2026-03-12 13:45:08,checkout,request 791690 done in 87 ms
+2026-03-12 13:45:10,shop-web,request 69816 done in 88 ms
+2026-03-12 13:45:13,checkout,request 313007 done in 40 ms
+2026-03-12 13:45:27,cart,request 411919 done in 136 ms
+2026-03-12 13:45:35,shop-web,request 172120 done in 63 ms
+2026-03-12 13:45:45,stock,request 849594 done in 42 ms
+2026-03-12 13:45:50,stock,request 909738 done in 164 ms
+2026-03-12 13:45:54,cart,request 300483 done in 153 ms
+2026-03-12 13:46:07,checkout,request 495544 done in 94 ms
+2026-03-12 13:46:08,stock,request 33218 done in 57 ms
+2026-03-12 13:46:10,checkout,request 970861 done in 63 ms
+2026-03-12 13:46:12,shop-web,request 446894 done in 70 ms
+2026-03-12 13:46:13,cart,request 360534 done in 186 ms
+2026-03-12 13:46:36,cart,request 400451 done in 89 ms
+2026-03-12 13:46:52,shop-web,request 159487 done in 36 ms
+2026-03-12 13:46:55,stock,request 793460 done in 150 ms
+2026-03-12 13:47:01,checkout,request 815410 done in 52 ms
+2026-03-12 13:47:01,stock,request 870296 done in 146 ms
+2026-03-12 13:47:04,shop-web,request 457478 done in 122 ms
+2026-03-12 13:47:34,stock,request 369266 done in 103 ms
+2026-03-12 13:47:38,cart,request 441950 done in 76 ms
+2026-03-12 13:47:40,checkout,request 830374 done in 190 ms
+2026-03-12 13:47:47,shop-web,request 624799 done in 181 ms
+2026-03-12 13:47:54,cart,request 135658 done in 175 ms
+2026-03-12 13:48:03,stock,request 822358 done in 36 ms
+2026-03-12 13:48:15,cart,request 819540 done in 150 ms
+2026-03-12 13:48:24,shop-web,request 662289 done in 140 ms
+2026-03-12 13:48:33,shop-web,request 13764 done in 77 ms
+2026-03-12 13:48:36,stock,request 180843 done in 49 ms
+2026-03-12 13:48:48,checkout,request 634117 done in 145 ms
+2026-03-12 13:48:51,checkout,request 265000 done in 89 ms
+2026-03-12 13:48:55,cart,request 747552 done in 107 ms
+2026-03-12 13:49:09,checkout,request 716844 done in 109 ms
+2026-03-12 13:49:18,stock,request 993983 done in 173 ms
+2026-03-12 13:49:32,cart,request 437648 done in 120 ms
+2026-03-12 13:49:32,stock,request 711383 done in 91 ms
+2026-03-12 13:49:36,shop-web,request 769326 done in 63 ms
+2026-03-12 13:49:43,cart,request 645208 done in 146 ms
+2026-03-12 13:49:49,checkout,request 959894 done in 149 ms
+2026-03-12 13:49:57,shop-web,request 792207 done in 127 ms
+2026-03-12 13:50:07,checkout,request 748861 done in 26 ms
+2026-03-12 13:50:08,stock,request 504429 done in 153 ms
+2026-03-12 13:50:19,cart,request 268573 done in 94 ms
+2026-03-12 13:50:20,stock,request 612634 done in 74 ms
+2026-03-12 13:50:33,shop-web,request 313186 done in 131 ms
+2026-03-12 13:50:35,shop-web,request 464967 done in 71 ms
+2026-03-12 13:50:51,cart,request 897819 done in 36 ms
+2026-03-12 13:50:52,checkout,request 183712 done in 80 ms
+2026-03-12 13:51:22,checkout,request 739263 done in 66 ms
+2026-03-12 13:51:31,stock,request 38797 done in 130 ms
+2026-03-12 13:51:37,stock,request 979390 done in 55 ms
+2026-03-12 13:51:40,checkout,request 940642 done in 159 ms
+2026-03-12 13:51:46,shop-web,request 478572 done in 94 ms
+2026-03-12 13:51:46,shop-web,request 818003 done in 58 ms
+2026-03-12 13:51:50,cart,request 987877 done in 69 ms
+2026-03-12 13:51:59,cart,request 997170 done in 189 ms
+2026-03-12 13:52:06,cart,request 381925 done in 115 ms
+2026-03-12 13:52:11,stock,request 817628 done in 153 ms
+2026-03-12 13:52:17,checkout,request 82566 done in 113 ms
+2026-03-12 13:52:20,cart,request 545028 done in 65 ms
+2026-03-12 13:52:28,shop-web,request 148099 done in 130 ms
+2026-03-12 13:52:33,shop-web,request 254426 done in 71 ms
+2026-03-12 13:52:43,checkout,request 69041 done in 138 ms
+2026-03-12 13:52:55,stock,request 541547 done in 52 ms
+2026-03-12 13:53:04,checkout,request 590103 done in 178 ms
+2026-03-12 13:53:09,shop-web,request 865341 done in 100 ms
+2026-03-12 13:53:16,cart,request 445684 done in 65 ms
+2026-03-12 13:53:16,shop-web,request 853053 done in 32 ms
+2026-03-12 13:53:30,checkout,request 51143 done in 199 ms
+2026-03-12 13:53:34,stock,request 272656 done in 43 ms
+2026-03-12 13:53:37,stock,request 959284 done in 188 ms
+2026-03-12 13:53:46,cart,request 634228 done in 142 ms
+2026-03-12 13:54:01,checkout,request 589848 done in 37 ms
+2026-03-12 13:54:10,shop-web,request 988699 done in 53 ms
+2026-03-12 13:54:14,checkout,request 633390 done in 101 ms
+2026-03-12 13:54:34,cart,request 894285 done in 170 ms
+2026-03-12 13:54:36,shop-web,request 941911 done in 155 ms
+2026-03-12 13:54:38,cart,request 11970 done in 157 ms
+2026-03-12 13:54:38,stock,request 834846 done in 113 ms
+2026-03-12 13:54:47,stock,request 675618 done in 102 ms
+2026-03-12 13:55:20,stock,request 46692 done in 65 ms
+2026-03-12 13:55:33,cart,request 323717 done in 85 ms
+2026-03-12 13:55:43,checkout,request 222613 done in 162 ms
+2026-03-12 13:55:43,stock,request 584555 done in 158 ms
+2026-03-12 13:55:51,cart,request 777227 done in 35 ms
+2026-03-12 13:55:52,checkout,request 457862 done in 126 ms
+2026-03-12 13:55:52,shop-web,request 55253 done in 59 ms
+2026-03-12 13:55:55,shop-web,request 495574 done in 106 ms
+2026-03-12 13:56:03,shop-web,request 130923 done in 120 ms
+2026-03-12 13:56:13,cart,request 295375 done in 111 ms
+2026-03-12 13:56:21,shop-web,request 232876 done in 164 ms
+2026-03-12 13:56:28,checkout,request 480948 done in 97 ms
+2026-03-12 13:56:32,checkout,request 771409 done in 122 ms
+2026-03-12 13:56:33,stock,request 198198 done in 35 ms
+2026-03-12 13:56:43,cart,request 927078 done in 89 ms
+2026-03-12 13:56:52,stock,request 846292 done in 162 ms
+2026-03-12 13:57:03,checkout,request 174604 done in 146 ms
+2026-03-12 13:57:24,cart,request 95062 done in 29 ms
+2026-03-12 13:57:32,stock,request 496591 done in 146 ms
+2026-03-12 13:57:36,shop-web,request 411089 done in 102 ms
+2026-03-12 13:57:41,stock,request 438499 done in 126 ms
+2026-03-12 13:57:51,cart,request 550561 done in 132 ms
+2026-03-12 13:57:56,shop-web,request 325090 done in 42 ms
+2026-03-12 13:57:58,checkout,request 529028 done in 177 ms
+2026-03-12 13:58:23,stock,request 39163 done in 180 ms
+2026-03-12 13:58:38,shop-web,request 473744 done in 101 ms
+2026-03-12 13:58:40,checkout,request 678695 done in 145 ms
+2026-03-12 13:58:41,cart,request 759567 done in 151 ms
+2026-03-12 13:58:42,checkout,request 91490 done in 61 ms
+2026-03-12 13:58:45,cart,request 16081 done in 161 ms
+2026-03-12 13:58:51,shop-web,request 53197 done in 125 ms
+2026-03-12 13:58:57,stock,request 155593 done in 47 ms
+2026-03-12 13:59:05,checkout,request 154553 done in 92 ms
+2026-03-12 13:59:07,stock,request 663254 done in 158 ms
+2026-03-12 13:59:21,shop-web,request 314814 done in 174 ms
+2026-03-12 13:59:40,cart,request 127838 done in 186 ms
+2026-03-12 13:59:42,shop-web,request 834325 done in 179 ms
+2026-03-12 13:59:45,checkout,request 848864 done in 46 ms
+2026-03-12 13:59:51,cart,request 94936 done in 184 ms
+2026-03-12 13:59:51,stock,request 88558 done in 107 ms
+2026-03-12 14:00:00,checkout,request 39732 done in 87 ms
+2026-03-12 14:00:07,stock,request 557589 done in 30 ms
+2026-03-12 14:00:23,checkout,request 737487 done in 51 ms
+2026-03-12 14:00:23,shop-web,request 732223 done in 143 ms
+2026-03-12 14:00:26,shop-web,request 393133 done in 137 ms
+2026-03-12 14:00:29,cart,request 647572 done in 163 ms
+2026-03-12 14:00:42,cart,request 682922 done in 134 ms
+2026-03-12 14:00:46,stock,request 604860 done in 131 ms
+2026-03-12 14:01:00,checkout,request 31845 done in 106 ms
+2026-03-12 14:01:08,stock,request 895489 done in 181 ms
+2026-03-12 14:01:17,stock,request 977407 done in 43 ms
+2026-03-12 14:01:23,shop-web,request 3210 done in 130 ms
+2026-03-12 14:01:27,checkout,request 724755 done in 90 ms
+2026-03-12 14:01:29,cart,request 96702 done in 57 ms
+2026-03-12 14:01:44,shop-web,request 112146 done in 39 ms
+2026-03-12 14:01:56,cart,request 222457 done in 48 ms
+2026-03-12 14:02:19,shop-web,request 961945 done in 179 ms
+2026-03-12 14:02:21,checkout,request 392226 done in 132 ms
+2026-03-12 14:02:39,shop-web,request 385372 done in 136 ms
+2026-03-12 14:02:40,stock,request 866955 done in 56 ms
+2026-03-12 14:02:46,checkout,request 905554 done in 106 ms
+2026-03-12 14:02:49,stock,request 835692 done in 127 ms
+2026-03-12 14:02:56,cart,request 449149 done in 196 ms
+2026-03-12 14:02:57,cart,request 144971 done in 138 ms
+2026-03-12 14:03:12,checkout,request 97168 done in 75 ms
+2026-03-12 14:03:25,stock,request 711902 done in 55 ms
+2026-03-12 14:03:28,cart,request 323962 done in 152 ms
+2026-03-12 14:03:34,shop-web,request 808986 done in 48 ms
+2026-03-12 14:03:42,stock,request 422200 done in 129 ms
+2026-03-12 14:03:44,cart,request 719982 done in 72 ms
+2026-03-12 14:03:51,shop-web,request 730557 done in 71 ms
+2026-03-12 14:03:55,checkout,request 231498 done in 194 ms
+2026-03-12 14:04:00,shop-web,request 121943 done in 47 ms
+2026-03-12 14:04:05,cart,request 574441 done in 135 ms
+2026-03-12 14:04:12,shop-web,request 622282 done in 24 ms
+2026-03-12 14:04:16,stock,request 357094 done in 94 ms
+2026-03-12 14:04:29,cart,request 439877 done in 42 ms
+2026-03-12 14:04:49,checkout,request 825000 done in 139 ms
+2026-03-12 14:04:56,checkout,request 403478 done in 58 ms
+2026-03-12 14:04:59,stock,request 413500 done in 139 ms
+2026-03-12 14:05:10,shop-web,request 910304 done in 99 ms
+2026-03-12 14:05:13,stock,request 808185 done in 134 ms
+2026-03-12 14:05:17,checkout,request 629487 done in 101 ms
+2026-03-12 14:05:18,cart,request 261216 done in 20 ms
+2026-03-12 14:05:28,cart,request 670036 done in 78 ms
+2026-03-12 14:05:53,shop-web,request 91562 done in 57 ms
+2026-03-12 14:05:56,checkout,request 197711 done in 110 ms
+2026-03-12 14:05:56,stock,request 625326 done in 36 ms
+2026-03-12 14:06:29,checkout,request 696694 done in 96 ms
+2026-03-12 14:06:36,cart,request 546928 done in 96 ms
+2026-03-12 14:06:38,stock,request 216661 done in 26 ms
+2026-03-12 14:06:41,checkout,request 581552 done in 77 ms
+2026-03-12 14:06:47,stock,request 348106 done in 43 ms
+2026-03-12 14:06:49,cart,request 541757 done in 72 ms
+2026-03-12 14:06:52,shop-web,request 181201 done in 120 ms
+2026-03-12 14:06:53,shop-web,request 934037 done in 176 ms
+2026-03-12 14:07:08,checkout,could not reserve order 56271: stock answered with status code 503
+2026-03-12 14:07:11,checkout,could not reserve order 27778: stock answered with status code 503
+2026-03-12 14:07:11,shop-web,request 373164 done in 135 ms
+2026-03-12 14:07:13,shop-web,request 126240 done in 69 ms
+2026-03-12 14:07:17,shop-web,checkout failed for session 504029
+2026-03-12 14:07:17,stock,request 440887 done in 170 ms
+2026-03-12 14:07:24,checkout,request 168782 done in 173 ms
+2026-03-12 14:07:32,cart,request 570071 done in 70 ms
+2026-03-12 14:07:33,checkout,request 8164 done in 138 ms
+2026-03-12 14:07:33,stock,request 707946 done in 185 ms
+2026-03-12 14:07:38,shop-web,checkout failed for session 263957
+2026-03-12 14:07:44,cart,request 101224 done in 88 ms
+2026-03-12 14:07:46,stock,"Traceback (most recent call last):
+  File ""/app/stock/db.py"", line 88, in reserve
+    row = pool.get(timeout=5)
+PoolExhausted: 20 of 20 connections in use"
+2026-03-12 14:07:56,shop-web,checkout failed for session 784632
+2026-03-12 14:07:59,checkout,could not reserve order 7159: stock answered with status code 503
+2026-03-12 14:08:00,shop-web,checkout failed for session 73082
+2026-03-12 14:08:06,cart,request 2810 done in 185 ms
+2026-03-12 14:08:08,stock,request 989411 done in 155 ms
+2026-03-12 14:08:09,cart,request 271785 done in 162 ms
+2026-03-12 14:08:09,stock,"Traceback (most recent call last):
+  File ""/app/stock/db.py"", line 88, in reserve
+    row = pool.get(timeout=5)
+PoolExhausted: 20 of 20 connections in use"
+2026-03-12 14:08:24,checkout,request 862959 done in 108 ms
+2026-03-12 14:08:25,shop-web,request 294908 done in 189 ms
+2026-03-12 14:08:30,stock,"Traceback (most recent call last):
+  File ""/app/stock/db.py"", line 88, in reserve
+    row = pool.get(timeout=5)
+PoolExhausted: 20 of 20 connections in use"
+2026-03-12 14:08:36,checkout,could not reserve order 22821: stock answered with status code 503
+2026-03-12 14:08:41,checkout,could not reserve order 91287: stock answered with status code 503
+2026-03-12 14:08:44,stock,request 588975 done in 74 ms
+2026-03-12 14:08:47,checkout,could not reserve order 61760: stock answered with status code 503
+2026-03-12 14:08:51,shop-web,request 525571 done in 44 ms
+2026-03-12 14:08:59,checkout,request 55046 done in 156 ms
+2026-03-12 14:08:59,stock,"Traceback (most recent call last):
+  File ""/app/stock/db.py"", line 88, in reserve
+    row = pool.get(timeout=5)
+PoolExhausted: 20 of 20 connections in use"
+2026-03-12 14:09:04,cart,request 616616 done in 193 ms
+2026-03-12 14:09:17,shop-web,checkout failed for session 419755
+2026-03-12 14:09:18,cart,request 542714 done in 175 ms
+2026-03-12 14:09:29,stock,"Traceback (most recent call last):
+  File ""/app/stock/db.py"", line 88, in reserve
+    row = pool.get(timeout=5)
+PoolExhausted: 20 of 20 connections in use"
+2026-03-12 14:09:30,stock,request 298800 done in 81 ms
+2026-03-12 14:09:31,shop-web,request 619694 done in 124 ms
+2026-03-12 14:09:34,checkout,could not reserve order 37938: stock answered with status code 503
+2026-03-12 14:09:35,checkout,could not reserve order 1736: stock answered with status code 503
+2026-03-12 14:09:38,shop-web,checkout failed for session 773097
+2026-03-12 14:09:41,checkout,could not reserve order 79049: stock answered with status code 503
+2026-03-12 14:09:43,checkout,could not reserve order 650: stock answered with status code 503
+2026-03-12 14:09:48,shop-web,request 622044 done in 45 ms
+2026-03-12 14:09:53,checkout,request 131271 done in 76 ms
+2026-03-12 14:09:54,checkout,request 590728 done in 159 ms
+2026-03-12 14:09:57,stock,request 47742 done in 187 ms
+2026-03-12 14:10:04,shop-web,checkout failed for session 579549
+2026-03-12 14:10:10,checkout,could not reserve order 85523: stock answered with status code 503
+2026-03-12 14:10:15,checkout,could not reserve order 49368: stock answered with status code 503
+2026-03-12 14:10:16,cart,request 259095 done in 198 ms
+2026-03-12 14:10:16,stock,request 77314 done in 153 ms
+2026-03-12 14:10:20,stock,"Traceback (most recent call last):
+  File ""/app/stock/db.py"", line 88, in reserve
+    row = pool.get(timeout=5)
+PoolExhausted: 20 of 20 connections in use"
+2026-03-12 14:10:31,checkout,request 526143 done in 145 ms
+2026-03-12 14:10:34,cart,request 248575 done in 79 ms
+2026-03-12 14:10:36,stock,"Traceback (most recent call last):
+  File ""/app/stock/db.py"", line 88, in reserve
+    row = pool.get(timeout=5)
+PoolExhausted: 20 of 20 connections in use"
+2026-03-12 14:10:40,checkout,request 366296 done in 103 ms
+2026-03-12 14:10:47,shop-web,request 920042 done in 177 ms
+2026-03-12 14:10:48,stock,request 539541 done in 173 ms
+2026-03-12 14:10:56,shop-web,request 671480 done in 115 ms
+2026-03-12 14:11:05,shop-web,request 239683 done in 82 ms
+2026-03-12 14:11:06,stock,request 670212 done in 166 ms
+2026-03-12 14:11:12,cart,request 373232 done in 43 ms
+2026-03-12 14:11:12,checkout,request 591103 done in 86 ms
+2026-03-12 14:11:14,shop-web,request 873267 done in 80 ms
+2026-03-12 14:11:23,stock,"Traceback (most recent call last):
+  File ""/app/stock/db.py"", line 88, in reserve
+    row = pool.get(timeout=5)
+PoolExhausted: 20 of 20 connections in use"
+2026-03-12 14:11:28,checkout,could not reserve order 96521: stock answered with status code 503
+2026-03-12 14:11:29,shop-web,checkout failed for session 881068
+2026-03-12 14:11:29,stock,request 324617 done in 103 ms
+2026-03-12 14:11:33,stock,"Traceback (most recent call last):
+  File ""/app/stock/db.py"", line 88, in reserve
+    row = pool.get(timeout=5)
+PoolExhausted: 20 of 20 connections in use"
+2026-03-12 14:11:36,shop-web,checkout failed for session 817884
+2026-03-12 14:11:42,checkout,could not reserve order 86169: stock answered with status code 503
+2026-03-12 14:11:55,checkout,could not reserve order 52329: stock answered with status code 503
+2026-03-12 14:11:55,checkout,request 927967 done in 105 ms
+2026-03-12 14:11:58,cart,request 778023 done in 39 ms
+2026-03-12 14:12:01,checkout,could not reserve order 950: stock answered with status code 503
+2026-03-12 14:12:05,checkout,could not reserve order 68094: stock answered with status code 503
+2026-03-12 14:12:11,stock,"Traceback (most recent call last):
+  File ""/app/stock/db.py"", line 88, in reserve
+    row = pool.get(timeout=5)
+PoolExhausted: 20 of 20 connections in use"
+2026-03-12 14:12:19,shop-web,request 812946 done in 180 ms
+2026-03-12 14:12:28,checkout,could not reserve order 14129: stock answered with status code 503
+2026-03-12 14:12:29,checkout,could not reserve order 21582: stock answered with status code 503
+2026-03-12 14:12:29,checkout,request 732766 done in 124 ms
+2026-03-12 14:12:31,cart,request 319631 done in 76 ms
+2026-03-12 14:12:33,stock,request 610942 done in 49 ms
+2026-03-12 14:12:38,stock,"Traceback (most recent call last):
+  File ""/app/stock/db.py"", line 88, in reserve
+    row = pool.get(timeout=5)
+PoolExhausted: 20 of 20 connections in use"
+2026-03-12 14:12:45,shop-web,request 53400 done in 159 ms
+2026-03-12 14:12:47,stock,request 737997 done in 117 ms
+2026-03-12 14:12:52,shop-web,checkout failed for session 838057
+2026-03-12 14:12:52,stock,"Traceback (most recent call last):
+  File ""/app/stock/db.py"", line 88, in reserve
+    row = pool.get(timeout=5)
+PoolExhausted: 20 of 20 connections in use"
+2026-03-12 14:12:55,checkout,request 704982 done in 30 ms
+2026-03-12 14:12:59,cart,request 609020 done in 88 ms
+2026-03-12 14:13:00,cart,request 560925 done in 48 ms
+2026-03-12 14:13:05,shop-web,checkout failed for session 762340
+2026-03-12 14:13:10,cart,request 540425 done in 65 ms
+2026-03-12 14:13:10,shop-web,request 883440 done in 48 ms
+2026-03-12 14:13:18,shop-web,request 154514 done in 168 ms
+2026-03-12 14:13:28,checkout,request 329751 done in 161 ms
+2026-03-12 14:13:30,stock,"Traceback (most recent call last):
+  File ""/app/stock/db.py"", line 88, in reserve
+    row = pool.get(timeout=5)
+PoolExhausted: 20 of 20 connections in use"
+2026-03-12 14:13:35,stock,request 651728 done in 81 ms
+2026-03-12 14:13:45,checkout,could not reserve order 14784: stock answered with status code 503
+2026-03-12 14:13:45,checkout,could not reserve order 19055: stock answered with status code 503
+2026-03-12 14:13:48,stock,"Traceback (most recent call last):
+  File ""/app/stock/db.py"", line 88, in reserve
+    row = pool.get(timeout=5)
+PoolExhausted: 20 of 20 connections in use"
+2026-03-12 14:13:49,checkout,could not reserve order 26658: stock answered with status code 503
+2026-03-12 14:13:50,stock,request 21291 done in 181 ms
+2026-03-12 14:13:57,checkout,request 443061 done in 69 ms
+2026-03-12 14:14:00,shop-web,request 277653 done in 62 ms
+2026-03-12 14:14:04,stock,request 884833 done in 33 ms
+2026-03-12 14:14:06,checkout,could not reserve order 22739: stock answered with status code 503
+2026-03-12 14:14:06,checkout,request 212743 done in 142 ms
+2026-03-12 14:14:16,shop-web,checkout failed for session 14680
+2026-03-12 14:14:27,checkout,request 882392 done in 20 ms
+2026-03-12 14:14:31,checkout,could not reserve order 31053: stock answered with status code 503
+2026-03-12 14:14:31,stock,"Traceback (most recent call last):
+  File ""/app/stock/db.py"", line 88, in reserve
+    row = pool.get(timeout=5)
+PoolExhausted: 20 of 20 connections in use"
+2026-03-12 14:14:32,shop-web,checkout failed for session 332229
+2026-03-12 14:14:32,stock,"Traceback (most recent call last):
+  File ""/app/stock/db.py"", line 88, in reserve
+    row = pool.get(timeout=5)
+PoolExhausted: 20 of 20 connections in use"
+2026-03-12 14:14:32,stock,"Traceback (most recent call last):
+  File ""/app/stock/db.py"", line 88, in reserve
+    row = pool.get(timeout=5)
+PoolExhausted: 20 of 20 connections in use"
+2026-03-12 14:14:39,shop-web,request 201134 done in 53 ms
+2026-03-12 14:14:42,cart,request 144353 done in 129 ms
+2026-03-12 14:14:46,stock,request 505120 done in 33 ms
+2026-03-12 14:14:52,shop-web,checkout failed for session 835306
+2026-03-12 14:14:55,cart,request 90314 done in 27 ms
+2026-03-12 14:15:02,shop-web,checkout failed for session 902188
+2026-03-12 14:15:04,cart,request 298889 done in 42 ms
+2026-03-12 14:15:07,cart,request 121762 done in 163 ms
+2026-03-12 14:15:13,checkout,could not reserve order 42674: stock answered with status code 503
+2026-03-12 14:15:15,shop-web,checkout failed for session 493387
+2026-03-12 14:15:18,stock,request 335285 done in 58 ms
+2026-03-12 14:15:19,shop-web,checkout failed for session 887230
+2026-03-12 14:15:32,checkout,could not reserve order 61523: stock answered with status code 503
+2026-03-12 14:15:41,checkout,could not reserve order 50917: stock answered with status code 503
+2026-03-12 14:15:42,stock,request 883422 done in 116 ms
+2026-03-12 14:15:43,checkout,request 745975 done in 26 ms
+2026-03-12 14:15:45,shop-web,request 649553 done in 82 ms
+2026-03-12 14:15:47,checkout,could not reserve order 22536: stock answered with status code 503
+2026-03-12 14:15:49,stock,"Traceback (most recent call last):
+  File ""/app/stock/db.py"", line 88, in reserve
+    row = pool.get(timeout=5)
+PoolExhausted: 20 of 20 connections in use"
+2026-03-12 14:15:57,checkout,request 580676 done in 21 ms
+2026-03-12 14:15:57,shop-web,request 891367 done in 163 ms
+2026-03-12 14:15:58,stock,"Traceback (most recent call last):
+  File ""/app/stock/db.py"", line 88, in reserve
+    row = pool.get(timeout=5)
+PoolExhausted: 20 of 20 connections in use"
+2026-03-12 14:16:01,shop-web,request 57248 done in 61 ms
+2026-03-12 14:16:02,shop-web,checkout failed for session 2820
+2026-03-12 14:16:03,cart,request 889764 done in 43 ms
+2026-03-12 14:16:15,checkout,could not reserve order 57382: stock answered with status code 503
+2026-03-12 14:16:19,checkout,could not reserve order 19453: stock answered with status code 503
+2026-03-12 14:16:20,checkout,request 201554 done in 180 ms
+2026-03-12 14:16:22,checkout,could not reserve order 23682: stock answered with status code 503
+2026-03-12 14:16:28,checkout,could not reserve order 28991: stock answered with status code 503
+2026-03-12 14:16:28,stock,request 130380 done in 171 ms
+2026-03-12 14:16:29,cart,request 116735 done in 161 ms
+2026-03-12 14:16:29,shop-web,request 225307 done in 190 ms
+2026-03-12 14:16:30,checkout,request 862955 done in 174 ms
+2026-03-12 14:16:30,stock,request 199138 done in 163 ms
+2026-03-12 14:16:34,stock,"Traceback (most recent call last):
+  File ""/app/stock/db.py"", line 88, in reserve
+    row = pool.get(timeout=5)
+PoolExhausted: 20 of 20 connections in use"
+2026-03-12 14:16:44,checkout,could not reserve order 74540: stock answered with status code 503
+2026-03-12 14:17:01,checkout,request 728884 done in 118 ms
+2026-03-12 14:17:05,checkout,could not reserve order 71945: stock answered with status code 503
+2026-03-12 14:17:09,stock,request 439805 done in 27 ms
+2026-03-12 14:17:11,shop-web,request 717243 done in 171 ms
+2026-03-12 14:17:15,checkout,could not reserve order 36669: stock answered with status code 503
+2026-03-12 14:17:15,checkout,request 312149 done in 104 ms
+2026-03-12 14:17:26,checkout,could not reserve order 76447: stock answered with status code 503
+2026-03-12 14:17:30,stock,"Traceback (most recent call last):
+  File ""/app/stock/db.py"", line 88, in reserve
+    row = pool.get(timeout=5)
+PoolExhausted: 20 of 20 connections in use"
+2026-03-12 14:17:31,checkout,could not reserve order 77391: stock answered with status code 503
+2026-03-12 14:17:37,stock,"Traceback (most recent call last):
+  File ""/app/stock/db.py"", line 88, in reserve
+    row = pool.get(timeout=5)
+PoolExhausted: 20 of 20 connections in use"
+2026-03-12 14:17:38,shop-web,checkout failed for session 882249
+2026-03-12 14:17:46,stock,request 56883 done in 108 ms
+2026-03-12 14:17:50,cart,request 382401 done in 168 ms
+2026-03-12 14:17:53,cart,request 553260 done in 183 ms
+2026-03-12 14:17:54,shop-web,request 441351 done in 105 ms
+2026-03-12 14:17:54,stock,"Traceback (most recent call last):
+  File ""/app/stock/db.py"", line 88, in reserve
+    row = pool.get(timeout=5)
+PoolExhausted: 20 of 20 connections in use"
+2026-03-12 14:18:01,shop-web,checkout failed for session 571215
+2026-03-12 14:18:02,checkout,could not reserve order 84241: stock answered with status code 503
+2026-03-12 14:18:16,cart,request 954738 done in 140 ms
+2026-03-12 14:18:19,shop-web,request 294075 done in 154 ms
+2026-03-12 14:18:20,stock,"Traceback (most recent call last):
+  File ""/app/stock/db.py"", line 88, in reserve
+    row = pool.get(timeout=5)
+PoolExhausted: 20 of 20 connections in use"
+2026-03-12 14:18:24,checkout,could not reserve order 74287: stock answered with status code 503
+2026-03-12 14:18:25,shop-web,request 117777 done in 182 ms
+2026-03-12 14:18:29,stock,request 137432 done in 85 ms
+2026-03-12 14:18:30,stock,"Traceback (most recent call last):
+  File ""/app/stock/db.py"", line 88, in reserve
+    row = pool.get(timeout=5)
+PoolExhausted: 20 of 20 connections in use"
+2026-03-12 14:18:35,checkout,request 648183 done in 29 ms
+2026-03-12 14:18:37,cart,request 998676 done in 170 ms
+2026-03-12 14:18:45,stock,request 214689 done in 41 ms
+2026-03-12 14:18:49,checkout,request 892802 done in 64 ms
+2026-03-12 14:19:04,cart,request 723537 done in 114 ms
+2026-03-12 14:19:04,checkout,could not reserve order 94914: stock answered with status code 503
+2026-03-12 14:19:12,checkout,could not reserve order 45952: stock answered with status code 503
+2026-03-12 14:19:18,stock,request 185886 done in 67 ms
+2026-03-12 14:19:29,checkout,could not reserve order 39840: stock answered with status code 503
+2026-03-12 14:19:30,checkout,request 622642 done in 121 ms
+2026-03-12 14:19:31,checkout,request 184082 done in 105 ms
+2026-03-12 14:19:40,shop-web,request 116551 done in 182 ms
+2026-03-12 14:19:40,stock,"Traceback (most recent call last):
+  File ""/app/stock/db.py"", line 88, in reserve
+    row = pool.get(timeout=5)
+PoolExhausted: 20 of 20 connections in use"
+2026-03-12 14:19:40,stock,request 119254 done in 125 ms
+2026-03-12 14:19:43,stock,"Traceback (most recent call last):
+  File ""/app/stock/db.py"", line 88, in reserve
+    row = pool.get(timeout=5)
+PoolExhausted: 20 of 20 connections in use"
+2026-03-12 14:19:46,stock,"Traceback (most recent call last):
+  File ""/app/stock/db.py"", line 88, in reserve
+    row = pool.get(timeout=5)
+PoolExhausted: 20 of 20 connections in use"
+2026-03-12 14:19:47,shop-web,checkout failed for session 394775
+2026-03-12 14:19:50,shop-web,checkout failed for session 6951
+2026-03-12 14:19:52,shop-web,request 882832 done in 173 ms
+2026-03-12 14:19:58,cart,request 681031 done in 144 ms
+2026-03-12 14:19:58,shop-web,checkout failed for session 766795
+2026-03-12 14:20:02,cart,request 650469 done in 71 ms
+2026-03-12 14:20:04,checkout,request 58621 done in 186 ms
+2026-03-12 14:20:14,stock,"Traceback (most recent call last):
+  File ""/app/stock/db.py"", line 88, in reserve
+    row = pool.get(timeout=5)
+PoolExhausted: 20 of 20 connections in use"
+2026-03-12 14:20:18,shop-web,checkout failed for session 775850
+2026-03-12 14:20:20,checkout,could not reserve order 93721: stock answered with status code 503
+2026-03-12 14:20:26,stock,request 591329 done in 125 ms
+2026-03-12 14:20:29,checkout,could not reserve order 6302: stock answered with status code 503
+2026-03-12 14:20:32,checkout,request 474806 done in 85 ms
+2026-03-12 14:20:32,stock,request 235566 done in 133 ms
+2026-03-12 14:20:37,shop-web,request 111308 done in 193 ms
+2026-03-12 14:20:40,checkout,could not reserve order 42747: stock answered with status code 503
+2026-03-12 14:20:51,cart,request 904165 done in 93 ms
+2026-03-12 14:20:53,shop-web,request 711641 done in 177 ms
+2026-03-12 14:21:08,checkout,could not reserve order 50350: stock answered with status code 503
+2026-03-12 14:21:11,checkout,request 730233 done in 193 ms
+2026-03-12 14:21:14,shop-web,checkout failed for session 566189
+2026-03-12 14:21:14,shop-web,request 841230 done in 128 ms
+2026-03-12 14:21:19,shop-web,checkout failed for session 555394
+2026-03-12 14:21:25,stock,"Traceback (most recent call last):
+  File ""/app/stock/db.py"", line 88, in reserve
+    row = pool.get(timeout=5)
+PoolExhausted: 20 of 20 connections in use"
+2026-03-12 14:21:26,shop-web,request 744193 done in 148 ms
+2026-03-12 14:21:30,stock,request 927914 done in 124 ms
+2026-03-12 14:21:31,cart,request 375376 done in 119 ms
+2026-03-12 14:21:34,stock,request 81334 done in 135 ms
+2026-03-12 14:21:35,checkout,could not reserve order 6228: stock answered with status code 503
+2026-03-12 14:21:36,stock,"Traceback (most recent call last):
+  File ""/app/stock/db.py"", line 88, in reserve
+    row = pool.get(timeout=5)
+PoolExhausted: 20 of 20 connections in use"
+2026-03-12 14:21:37,stock,"Traceback (most recent call last):
+  File ""/app/stock/db.py"", line 88, in reserve
+    row = pool.get(timeout=5)
+PoolExhausted: 20 of 20 connections in use"
+2026-03-12 14:21:45,checkout,request 648313 done in 42 ms
+2026-03-12 14:21:46,checkout,could not reserve order 84480: stock answered with status code 503
+2026-03-12 14:21:47,cart,request 188572 done in 24 ms
+2026-03-12 14:21:47,shop-web,checkout failed for session 894031
+2026-03-12 14:21:51,checkout,could not reserve order 53732: stock answered with status code 503
+2026-03-12 14:22:02,stock,"Traceback (most recent call last):
+  File ""/app/stock/db.py"", line 88, in reserve
+    row = pool.get(timeout=5)
+PoolExhausted: 20 of 20 connections in use"
+2026-03-12 14:22:03,shop-web,request 89651 done in 40 ms
+2026-03-12 14:22:06,stock,request 363778 done in 168 ms
+2026-03-12 14:22:08,shop-web,checkout failed for session 117333
+2026-03-12 14:22:09,checkout,could not reserve order 21919: stock answered with status code 503
+2026-03-12 14:22:10,checkout,could not reserve order 77735: stock answered with status code 503
+2026-03-12 14:22:10,checkout,request 452787 done in 44 ms
+2026-03-12 14:22:14,shop-web,checkout failed for session 553344
+2026-03-12 14:22:15,shop-web,request 880989 done in 148 ms
+2026-03-12 14:22:19,shop-web,checkout failed for session 259608
+2026-03-12 14:22:35,stock,"Traceback (most recent call last):
+  File ""/app/stock/db.py"", line 88, in reserve
+    row = pool.get(timeout=5)
+PoolExhausted: 20 of 20 connections in use"
+2026-03-12 14:22:38,stock,"Traceback (most recent call last):
+  File ""/app/stock/db.py"", line 88, in reserve
+    row = pool.get(timeout=5)
+PoolExhausted: 20 of 20 connections in use"
+2026-03-12 14:22:39,checkout,could not reserve order 41813: stock answered with status code 503
+2026-03-12 14:22:40,cart,request 745856 done in 96 ms
+2026-03-12 14:22:40,checkout,could not reserve order 23122: stock answered with status code 503
+2026-03-12 14:22:42,cart,request 933546 done in 28 ms
+2026-03-12 14:22:45,checkout,request 188143 done in 38 ms
+2026-03-12 14:22:51,checkout,could not reserve order 21691: stock answered with status code 503
+2026-03-12 14:22:53,stock,request 782606 done in 76 ms
+2026-03-12 14:23:00,cart,request 557825 done in 145 ms
+2026-03-12 14:23:02,stock,"Traceback (most recent call last):
+  File ""/app/stock/db.py"", line 88, in reserve
+    row = pool.get(timeout=5)
+PoolExhausted: 20 of 20 connections in use"
+2026-03-12 14:23:05,checkout,could not reserve order 43478: stock answered with status code 503
+2026-03-12 14:23:07,shop-web,checkout failed for session 408892
+2026-03-12 14:23:12,stock,request 183159 done in 169 ms
+2026-03-12 14:23:16,shop-web,request 844325 done in 134 ms
+2026-03-12 14:23:18,stock,request 123841 done in 63 ms
+2026-03-12 14:23:19,stock,"Traceback (most recent call last):
+  File ""/app/stock/db.py"", line 88, in reserve
+    row = pool.get(timeout=5)
+PoolExhausted: 20 of 20 connections in use"
+2026-03-12 14:23:22,checkout,could not reserve order 21963: stock answered with status code 503
+2026-03-12 14:23:28,shop-web,request 775650 done in 89 ms
+2026-03-12 14:23:34,checkout,could not reserve order 10786: stock answered with status code 503
+2026-03-12 14:23:39,checkout,request 632091 done in 45 ms
+2026-03-12 14:23:43,checkout,could not reserve order 97256: stock answered with status code 503
+2026-03-12 14:23:43,checkout,request 51750 done in 77 ms
+2026-03-12 14:23:47,cart,request 665766 done in 71 ms
+2026-03-12 14:23:53,stock,"Traceback (most recent call last):
+  File ""/app/stock/db.py"", line 88, in reserve
+    row = pool.get(timeout=5)
+PoolExhausted: 20 of 20 connections in use"
+2026-03-12 14:23:56,shop-web,checkout failed for session 284836
+2026-03-12 14:24:10,cart,request 318599 done in 22 ms
+2026-03-12 14:24:19,checkout,request 773161 done in 35 ms
+2026-03-12 14:24:22,checkout,request 1301 done in 41 ms
+2026-03-12 14:24:24,stock,request 499824 done in 45 ms
+2026-03-12 14:24:30,checkout,could not reserve order 3927: stock answered with status code 503
+2026-03-12 14:24:31,stock,"Traceback (most recent call last):
+  File ""/app/stock/db.py"", line 88, in reserve
+    row = pool.get(timeout=5)
+PoolExhausted: 20 of 20 connections in use"
+2026-03-12 14:24:34,checkout,could not reserve order 30554: stock answered with status code 503
+2026-03-12 14:24:35,stock,request 567487 done in 65 ms
+2026-03-12 14:24:45,shop-web,checkout failed for session 552836
+2026-03-12 14:24:47,cart,request 77739 done in 102 ms
+2026-03-12 14:24:49,shop-web,request 512687 done in 172 ms
+2026-03-12 14:24:50,shop-web,request 467615 done in 100 ms
+2026-03-12 14:24:59,shop-web,checkout failed for session 187697
+2026-03-12 14:25:00,stock,request 493255 done in 65 ms
+2026-03-12 14:25:08,checkout,could not reserve order 65126: stock answered with status code 503
+2026-03-12 14:25:10,checkout,request 228304 done in 151 ms
+2026-03-12 14:25:19,checkout,could not reserve order 8885: stock answered with status code 503
+2026-03-12 14:25:22,cart,request 636237 done in 68 ms
+2026-03-12 14:25:29,checkout,request 668381 done in 22 ms
+2026-03-12 14:25:31,checkout,could not reserve order 55971: stock answered with status code 503
+2026-03-12 14:25:32,cart,request 777810 done in 51 ms
+2026-03-12 14:25:33,shop-web,checkout failed for session 545806
+2026-03-12 14:25:40,stock,"Traceback (most recent call last):
+  File ""/app/stock/db.py"", line 88, in reserve
+    row = pool.get(timeout=5)
+PoolExhausted: 20 of 20 connections in use"
+2026-03-12 14:25:57,checkout,could not reserve order 14679: stock answered with status code 503
+2026-03-12 14:25:57,shop-web,request 568718 done in 138 ms
+2026-03-12 14:25:57,stock,request 923801 done in 72 ms
+2026-03-12 14:25:58,shop-web,request 762456 done in 87 ms
+2026-03-12 14:26:00,checkout,could not reserve order 28334: stock answered with status code 503
+2026-03-12 14:26:19,checkout,could not reserve order 99935: stock answered with status code 503
+2026-03-12 14:26:21,checkout,could not reserve order 96033: stock answered with status code 503
+2026-03-12 14:26:23,checkout,request 352945 done in 70 ms
+2026-03-12 14:26:23,shop-web,request 802111 done in 170 ms
+2026-03-12 14:26:25,stock,"Traceback (most recent call last):
+  File ""/app/stock/db.py"", line 88, in reserve
+    row = pool.get(timeout=5)
+PoolExhausted: 20 of 20 connections in use"
+2026-03-12 14:26:26,cart,request 907962 done in 106 ms
+2026-03-12 14:26:26,stock,"Traceback (most recent call last):
+  File ""/app/stock/db.py"", line 88, in reserve
+    row = pool.get(timeout=5)
+PoolExhausted: 20 of 20 connections in use"
+2026-03-12 14:26:39,stock,request 32336 done in 192 ms
+2026-03-12 14:26:43,stock,"Traceback (most recent call last):
+  File ""/app/stock/db.py"", line 88, in reserve
+    row = pool.get(timeout=5)
+PoolExhausted: 20 of 20 connections in use"
+2026-03-12 14:26:43,stock,request 575154 done in 135 ms
+2026-03-12 14:26:44,shop-web,checkout failed for session 22656
+2026-03-12 14:26:44,shop-web,request 688975 done in 44 ms
+2026-03-12 14:26:54,checkout,request 883343 done in 166 ms
+2026-03-12 14:26:58,cart,request 285537 done in 60 ms
+2026-03-12 14:27:03,cart,request 200260 done in 38 ms
+2026-03-12 14:27:04,stock,request 209777 done in 113 ms
+2026-03-12 14:27:12,stock,"Traceback (most recent call last):
+  File ""/app/stock/db.py"", line 88, in reserve
+    row = pool.get(timeout=5)
+PoolExhausted: 20 of 20 connections in use"
+2026-03-12 14:27:12,stock,request 202322 done in 102 ms
+2026-03-12 14:27:22,checkout,request 811183 done in 48 ms
+2026-03-12 14:27:24,checkout,could not reserve order 17000: stock answered with status code 503
+2026-03-12 14:27:24,shop-web,checkout failed for session 846017
+2026-03-12 14:27:28,checkout,could not reserve order 77308: stock answered with status code 503
+2026-03-12 14:27:30,shop-web,request 561919 done in 96 ms
+2026-03-12 14:27:35,cart,request 52145 done in 87 ms
+2026-03-12 14:27:35,shop-web,request 872517 done in 197 ms
+2026-03-12 14:27:46,checkout,could not reserve order 94333: stock answered with status code 503
+2026-03-12 14:27:54,checkout,could not reserve order 9213: stock answered with status code 503
+2026-03-12 14:27:57,checkout,could not reserve order 40096: stock answered with status code 503
+2026-03-12 14:27:58,checkout,request 124937 done in 163 ms
+2026-03-12 14:28:10,shop-web,checkout failed for session 666740
+2026-03-12 14:28:11,stock,"Traceback (most recent call last):
+  File ""/app/stock/db.py"", line 88, in reserve
+    row = pool.get(timeout=5)
+PoolExhausted: 20 of 20 connections in use"
+2026-03-12 14:28:24,checkout,could not reserve order 86601: stock answered with status code 503
+2026-03-12 14:28:24,checkout,could not reserve order 95818: stock answered with status code 503
+2026-03-12 14:28:27,checkout,could not reserve order 92269: stock answered with status code 503
+2026-03-12 14:28:27,stock,request 406768 done in 74 ms
+2026-03-12 14:28:31,cart,request 501347 done in 141 ms
+2026-03-12 14:28:35,shop-web,checkout failed for session 615515
+2026-03-12 14:28:37,shop-web,request 636745 done in 190 ms
+2026-03-12 14:28:40,cart,request 508885 done in 70 ms
+2026-03-12 14:28:42,stock,"Traceback (most recent call last):
+  File ""/app/stock/db.py"", line 88, in reserve
+    row = pool.get(timeout=5)
+PoolExhausted: 20 of 20 connections in use"
+2026-03-12 14:28:45,checkout,request 526734 done in 165 ms
+2026-03-12 14:28:45,shop-web,checkout failed for session 86541
+2026-03-12 14:28:48,checkout,request 777101 done in 112 ms
+2026-03-12 14:28:52,shop-web,request 178375 done in 192 ms
+2026-03-12 14:28:59,stock,request 334866 done in 107 ms
+2026-03-12 14:29:04,checkout,could not reserve order 62779: stock answered with status code 503
+2026-03-12 14:29:06,cart,request 373834 done in 126 ms
+2026-03-12 14:29:07,shop-web,request 631167 done in 76 ms
+2026-03-12 14:29:07,stock,"Traceback (most recent call last):
+  File ""/app/stock/db.py"", line 88, in reserve
+    row = pool.get(timeout=5)
+PoolExhausted: 20 of 20 connections in use"
+2026-03-12 14:29:08,stock,"Traceback (most recent call last):
+  File ""/app/stock/db.py"", line 88, in reserve
+    row = pool.get(timeout=5)
+PoolExhausted: 20 of 20 connections in use"
+2026-03-12 14:29:13,checkout,could not reserve order 4851: stock answered with status code 503
+2026-03-12 14:29:13,shop-web,checkout failed for session 66334
+2026-03-12 14:29:14,stock,request 795051 done in 131 ms
+2026-03-12 14:29:15,shop-web,request 954969 done in 164 ms
+2026-03-12 14:29:16,checkout,could not reserve order 34427: stock answered with status code 503
+2026-03-12 14:29:16,checkout,could not reserve order 54688: stock answered with status code 503
+2026-03-12 14:29:21,checkout,request 903697 done in 156 ms
+2026-03-12 14:29:25,checkout,request 663074 done in 148 ms
+2026-03-12 14:29:26,cart,request 175132 done in 151 ms
+2026-03-12 14:29:33,checkout,could not reserve order 89415: stock answered with status code 503
+2026-03-12 14:29:37,stock,"Traceback (most recent call last):
+  File ""/app/stock/db.py"", line 88, in reserve
+    row = pool.get(timeout=5)
+PoolExhausted: 20 of 20 connections in use"
+2026-03-12 14:29:58,stock,request 414131 done in 149 ms
+2026-03-12 14:30:06,shop-web,request 129590 done in 86 ms
+2026-03-12 14:30:17,stock,request 974858 done in 158 ms
+2026-03-12 14:30:24,checkout,request 491173 done in 28 ms
+2026-03-12 14:30:27,stock,"Traceback (most recent call last):
+  File ""/app/stock/db.py"", line 88, in reserve
+    row = pool.get(timeout=5)
+PoolExhausted: 20 of 20 connections in use"
+2026-03-12 14:30:29,cart,request 516006 done in 120 ms
+2026-03-12 14:30:29,cart,request 555207 done in 199 ms
+2026-03-12 14:30:32,checkout,could not reserve order 57293: stock answered with status code 503
+2026-03-12 14:30:42,checkout,could not reserve order 44949: stock answered with status code 503
+2026-03-12 14:30:44,stock,request 913639 done in 31 ms
+2026-03-12 14:30:45,checkout,could not reserve order 2259: stock answered with status code 503
+2026-03-12 14:30:51,shop-web,request 99632 done in 74 ms
+2026-03-12 14:30:54,shop-web,checkout failed for session 46077
+2026-03-12 14:30:56,checkout,could not reserve order 13398: stock answered with status code 503
+2026-03-12 14:30:56,checkout,request 640898 done in 149 ms
+2026-03-12 14:30:57,checkout,could not reserve order 2568: stock answered with status code 503
+2026-03-12 14:30:57,shop-web,checkout failed for session 945122
+2026-03-12 14:31:01,checkout,could not reserve order 10477: stock answered with status code 503
+2026-03-12 14:31:02,stock,request 75542 done in 142 ms
+2026-03-12 14:31:03,shop-web,request 538363 done in 178 ms
+2026-03-12 14:31:10,checkout,request 633597 done in 44 ms
+2026-03-12 14:31:11,cart,request 121321 done in 21 ms
+2026-03-12 14:31:12,checkout,request 933503 done in 112 ms
+2026-03-12 14:31:18,stock,request 771180 done in 91 ms
+2026-03-12 14:31:22,checkout,could not reserve order 52061: stock answered with status code 503
+2026-03-12 14:31:23,shop-web,checkout failed for session 55563
+2026-03-12 14:31:30,shop-web,checkout failed for session 550730
+2026-03-12 14:31:40,shop-web,request 430822 done in 199 ms
+2026-03-12 14:31:40,stock,"Traceback (most recent call last):
+  File ""/app/stock/db.py"", line 88, in reserve
+    row = pool.get(timeout=5)
+PoolExhausted: 20 of 20 connections in use"
+2026-03-12 14:31:43,cart,request 403716 done in 119 ms
+2026-03-12 14:31:49,stock,"Traceback (most recent call last):
+  File ""/app/stock/db.py"", line 88, in reserve
+    row = pool.get(timeout=5)
+PoolExhausted: 20 of 20 connections in use"
+2026-03-12 14:31:59,checkout,could not reserve order 71088: stock answered with status code 503
+2026-03-12 14:32:04,checkout,could not reserve order 42563: stock answered with status code 503
+2026-03-12 14:32:05,cart,request 448416 done in 106 ms
+2026-03-12 14:32:09,cart,request 555496 done in 131 ms
+2026-03-12 14:32:10,shop-web,request 88853 done in 133 ms
+2026-03-12 14:32:10,shop-web,request 979095 done in 42 ms
+2026-03-12 14:32:12,stock,request 155931 done in 85 ms
+2026-03-12 14:32:37,stock,request 878213 done in 83 ms
+2026-03-12 14:32:38,checkout,request 166698 done in 182 ms
+2026-03-12 14:32:44,shop-web,checkout failed for session 152045
+2026-03-12 14:32:47,checkout,request 469434 done in 137 ms
+2026-03-12 14:32:48,checkout,could not reserve order 92110: stock answered with status code 503
+2026-03-12 14:32:53,stock,"Traceback (most recent call last):
+  File ""/app/stock/db.py"", line 88, in reserve
+    row = pool.get(timeout=5)
+PoolExhausted: 20 of 20 connections in use"
+2026-03-12 14:32:59,stock,"Traceback (most recent call last):
+  File ""/app/stock/db.py"", line 88, in reserve
+    row = pool.get(timeout=5)
+PoolExhausted: 20 of 20 connections in use"
+2026-03-12 14:33:01,checkout,request 127686 done in 30 ms
+2026-03-12 14:33:07,shop-web,request 144405 done in 197 ms
+2026-03-12 14:33:08,shop-web,checkout failed for session 173479
+2026-03-12 14:33:09,shop-web,request 78030 done in 111 ms
+2026-03-12 14:33:19,stock,"Traceback (most recent call last):
+  File ""/app/stock/db.py"", line 88, in reserve
+    row = pool.get(timeout=5)
+PoolExhausted: 20 of 20 connections in use"
+2026-03-12 14:33:22,shop-web,checkout failed for session 911739
+2026-03-12 14:33:23,cart,request 373319 done in 118 ms
+2026-03-12 14:33:26,stock,"Traceback (most recent call last):
+  File ""/app/stock/db.py"", line 88, in reserve
+    row = pool.get(timeout=5)
+PoolExhausted: 20 of 20 connections in use"
+2026-03-12 14:33:26,stock,request 987768 done in 192 ms
+2026-03-12 14:33:29,checkout,could not reserve order 36144: stock answered with status code 503
+2026-03-12 14:33:34,cart,request 629165 done in 80 ms
+2026-03-12 14:33:39,stock,request 967460 done in 105 ms
+2026-03-12 14:33:40,checkout,request 880876 done in 144 ms
+2026-03-12 14:33:49,checkout,could not reserve order 88984: stock answered with status code 503
+2026-03-12 14:33:53,shop-web,checkout failed for session 531923
+2026-03-12 14:34:02,shop-web,request 498861 done in 81 ms
+2026-03-12 14:34:04,checkout,request 975787 done in 94 ms
+2026-03-12 14:34:04,stock,request 671665 done in 122 ms
+2026-03-12 14:34:05,stock,request 677551 done in 138 ms
+2026-03-12 14:34:12,checkout,could not reserve order 69981: stock answered with status code 503
+2026-03-12 14:34:13,cart,request 554460 done in 184 ms
+2026-03-12 14:34:20,cart,request 159784 done in 91 ms
+2026-03-12 14:34:29,shop-web,checkout failed for session 40088
+2026-03-12 14:34:42,checkout,could not reserve order 3622: stock answered with status code 503
+2026-03-12 14:34:46,checkout,request 470816 done in 46 ms
+2026-03-12 14:34:49,shop-web,request 948044 done in 114 ms
+2026-03-12 14:34:52,stock,"Traceback (most recent call last):
+  File ""/app/stock/db.py"", line 88, in reserve
+    row = pool.get(timeout=5)
+PoolExhausted: 20 of 20 connections in use"
+2026-03-12 14:34:59,stock,"Traceback (most recent call last):
+  File ""/app/stock/db.py"", line 88, in reserve
+    row = pool.get(timeout=5)
+PoolExhausted: 20 of 20 connections in use"
+2026-03-12 14:35:03,checkout,could not reserve order 41941: stock answered with status code 503
+2026-03-12 14:35:05,shop-web,request 802662 done in 57 ms
+2026-03-12 14:35:07,shop-web,request 79356 done in 46 ms
+2026-03-12 14:35:14,stock,request 570248 done in 82 ms
+2026-03-12 14:35:16,stock,"Traceback (most recent call last):
+  File ""/app/stock/db.py"", line 88, in reserve
+    row = pool.get(timeout=5)
+PoolExhausted: 20 of 20 connections in use"
+2026-03-12 14:35:21,checkout,request 680031 done in 93 ms
+2026-03-12 14:35:28,cart,request 960448 done in 45 ms
+2026-03-12 14:35:28,checkout,request 697228 done in 163 ms
+2026-03-12 14:35:28,stock,"Traceback (most recent call last):
+  File ""/app/stock/db.py"", line 88, in reserve
+    row = pool.get(timeout=5)
+PoolExhausted: 20 of 20 connections in use"
+2026-03-12 14:35:29,checkout,could not reserve order 73318: stock answered with status code 503
+2026-03-12 14:35:29,shop-web,checkout failed for session 228061
+2026-03-12 14:35:32,checkout,could not reserve order 48531: stock answered with status code 503
+2026-03-12 14:35:35,stock,request 86983 done in 195 ms
+2026-03-12 14:35:40,checkout,could not reserve order 73291: stock answered with status code 503
+2026-03-12 14:35:47,checkout,could not reserve order 5580: stock answered with status code 503
+2026-03-12 14:35:50,cart,request 639072 done in 151 ms
+2026-03-12 14:35:53,shop-web,checkout failed for session 70572
+2026-03-12 14:35:56,shop-web,checkout failed for session 137645
+2026-03-12 14:36:02,checkout,could not reserve order 57504: stock answered with status code 503
+2026-03-12 14:36:09,checkout,request 96160 done in 132 ms
+2026-03-12 14:36:10,checkout,could not reserve order 50383: stock answered with status code 503
+2026-03-12 14:36:12,shop-web,checkout failed for session 497355
+2026-03-12 14:36:13,checkout,could not reserve order 68654: stock answered with status code 503
+2026-03-12 14:36:17,stock,request 841696 done in 194 ms
+2026-03-12 14:36:21,stock,request 221346 done in 81 ms
+2026-03-12 14:36:39,checkout,could not reserve order 18791: stock answered with status code 503
+2026-03-12 14:36:46,cart,request 589593 done in 177 ms
+2026-03-12 14:36:47,checkout,request 692485 done in 50 ms
+2026-03-12 14:36:48,shop-web,request 391595 done in 195 ms
+2026-03-12 14:36:48,stock,"Traceback (most recent call last):
+  File ""/app/stock/db.py"", line 88, in reserve
+    row = pool.get(timeout=5)
+PoolExhausted: 20 of 20 connections in use"
+2026-03-12 14:36:55,checkout,could not reserve order 68356: stock answered with status code 503
+2026-03-12 14:36:56,cart,request 532258 done in 76 ms
+2026-03-12 14:36:57,shop-web,request 925917 done in 147 ms
+2026-03-12 14:37:02,shop-web,checkout failed for session 668631
+2026-03-12 14:37:08,checkout,could not reserve order 91397: stock answered with status code 503
+2026-03-12 14:37:14,shop-web,request 729369 done in 84 ms
+2026-03-12 14:37:15,shop-web,checkout failed for session 304295
+2026-03-12 14:37:20,stock,"Traceback (most recent call last):
+  File ""/app/stock/db.py"", line 88, in reserve
+    row = pool.get(timeout=5)
+PoolExhausted: 20 of 20 connections in use"
+2026-03-12 14:37:27,checkout,request 978344 done in 74 ms
+2026-03-12 14:37:30,cart,request 393198 done in 44 ms
+2026-03-12 14:37:33,checkout,could not reserve order 42281: stock answered with status code 503
+2026-03-12 14:37:36,cart,request 838550 done in 103 ms
+2026-03-12 14:37:42,shop-web,request 686321 done in 102 ms
+2026-03-12 14:37:43,stock,"Traceback (most recent call last):
+  File ""/app/stock/db.py"", line 88, in reserve
+    row = pool.get(timeout=5)
+PoolExhausted: 20 of 20 connections in use"
+2026-03-12 14:37:50,stock,request 546300 done in 44 ms
+2026-03-12 14:37:51,checkout,request 641174 done in 134 ms
+2026-03-12 14:37:57,stock,request 106120 done in 137 ms
+2026-03-12 14:37:58,checkout,could not reserve order 47580: stock answered with status code 503
+2026-03-12 14:38:01,cart,request 86855 done in 107 ms
+2026-03-12 14:38:04,checkout,could not reserve order 41864: stock answered with status code 503
+2026-03-12 14:38:12,checkout,request 468365 done in 104 ms
+2026-03-12 14:38:21,stock,"Traceback (most recent call last):
+  File ""/app/stock/db.py"", line 88, in reserve
+    row = pool.get(timeout=5)
+PoolExhausted: 20 of 20 connections in use"
+2026-03-12 14:38:22,checkout,request 151675 done in 44 ms
+2026-03-12 14:38:27,shop-web,checkout failed for session 951865
+2026-03-12 14:38:29,stock,request 950371 done in 97 ms
+2026-03-12 14:38:30,shop-web,checkout failed for session 93691
+2026-03-12 14:38:30,stock,"Traceback (most recent call last):
+  File ""/app/stock/db.py"", line 88, in reserve
+    row = pool.get(timeout=5)
+PoolExhausted: 20 of 20 connections in use"
+2026-03-12 14:38:33,cart,request 730495 done in 32 ms
+2026-03-12 14:38:34,checkout,could not reserve order 85784: stock answered with status code 503
+2026-03-12 14:38:36,stock,request 154970 done in 115 ms
+2026-03-12 14:38:38,shop-web,request 860664 done in 56 ms
+2026-03-12 14:38:40,shop-web,checkout failed for session 997684
+2026-03-12 14:38:43,shop-web,request 7366 done in 73 ms
+2026-03-12 14:39:03,stock,request 88137 done in 191 ms
+2026-03-12 14:39:06,checkout,could not reserve order 6027: stock answered with status code 503
+2026-03-12 14:39:10,checkout,request 142848 done in 195 ms
+2026-03-12 14:39:11,shop-web,checkout failed for session 615287
+2026-03-12 14:39:16,stock,"Traceback (most recent call last):
+  File ""/app/stock/db.py"", line 88, in reserve
+    row = pool.get(timeout=5)
+PoolExhausted: 20 of 20 connections in use"
+2026-03-12 14:39:20,cart,request 899201 done in 145 ms
+2026-03-12 14:39:26,cart,request 168221 done in 68 ms
+2026-03-12 14:39:29,shop-web,checkout failed for session 854192
+2026-03-12 14:39:34,stock,"Traceback (most recent call last):
+  File ""/app/stock/db.py"", line 88, in reserve
+    row = pool.get(timeout=5)
+PoolExhausted: 20 of 20 connections in use"
+2026-03-12 14:39:35,checkout,could not reserve order 51183: stock answered with status code 503
+2026-03-12 14:39:39,checkout,request 864615 done in 81 ms
+2026-03-12 14:39:41,checkout,could not reserve order 327: stock answered with status code 503
+2026-03-12 14:39:42,shop-web,checkout failed for session 528092
+2026-03-12 14:39:44,stock,request 653189 done in 62 ms
+2026-03-12 14:39:51,shop-web,request 102902 done in 82 ms
+2026-03-12 14:39:52,shop-web,request 284767 done in 180 ms
+2026-03-12 14:40:00,shop-web,checkout failed for session 755146
+2026-03-12 14:40:01,checkout,could not reserve order 59917: stock answered with status code 503
+2026-03-12 14:40:05,stock,"Traceback (most recent call last):
+  File ""/app/stock/db.py"", line 88, in reserve
+    row = pool.get(timeout=5)
+PoolExhausted: 20 of 20 connections in use"
+2026-03-12 14:40:11,checkout,request 71673 done in 76 ms
+2026-03-12 14:40:17,cart,request 124224 done in 148 ms
+2026-03-12 14:40:17,stock,request 936652 done in 147 ms
+2026-03-12 14:40:22,shop-web,request 33973 done in 135 ms
+2026-03-12 14:40:24,shop-web,checkout failed for session 692704
+2026-03-12 14:40:27,stock,"Traceback (most recent call last):
+  File ""/app/stock/db.py"", line 88, in reserve
+    row = pool.get(timeout=5)
+PoolExhausted: 20 of 20 connections in use"
+2026-03-12 14:40:36,shop-web,request 212232 done in 128 ms
+2026-03-12 14:40:39,checkout,could not reserve order 92458: stock answered with status code 503
+2026-03-12 14:40:46,cart,request 430887 done in 144 ms
+2026-03-12 14:40:47,stock,"Traceback (most recent call last):
+  File ""/app/stock/db.py"", line 88, in reserve
+    row = pool.get(timeout=5)
+PoolExhausted: 20 of 20 connections in use"
+2026-03-12 14:40:53,checkout,request 872197 done in 48 ms
+2026-03-12 14:40:54,stock,request 404985 done in 182 ms
+2026-03-12 14:40:55,shop-web,checkout failed for session 335747
+2026-03-12 14:41:02,shop-web,request 845592 done in 164 ms
+2026-03-12 14:41:03,checkout,could not reserve order 744: stock answered with status code 503
+2026-03-12 14:41:04,shop-web,checkout failed for session 762204
+2026-03-12 14:41:12,checkout,could not reserve order 56600: stock answered with status code 503
+2026-03-12 14:41:15,shop-web,checkout failed for session 970837
+2026-03-12 14:41:16,stock,"Traceback (most recent call last):
+  File ""/app/stock/db.py"", line 88, in reserve
+    row = pool.get(timeout=5)
+PoolExhausted: 20 of 20 connections in use"
+2026-03-12 14:41:17,checkout,could not reserve order 50587: stock answered with status code 503
+2026-03-12 14:41:18,stock,request 707752 done in 146 ms
+2026-03-12 14:41:21,checkout,could not reserve order 92019: stock answered with status code 503
+2026-03-12 14:41:33,checkout,request 211129 done in 120 ms
+2026-03-12 14:41:36,shop-web,request 571034 done in 156 ms
+2026-03-12 14:41:40,shop-web,checkout failed for session 879633
+2026-03-12 14:41:49,cart,request 153787 done in 97 ms
+2026-03-12 14:41:49,checkout,request 405268 done in 49 ms
+2026-03-12 14:41:55,stock,request 356077 done in 84 ms
+2026-03-12 14:41:56,cart,request 224735 done in 193 ms
+2026-03-12 14:41:58,checkout,could not reserve order 33973: stock answered with status code 503
+2026-03-12 14:42:00,checkout,could not reserve order 16932: stock answered with status code 503
+2026-03-12 14:42:02,stock,request 731045 done in 124 ms
+2026-03-12 14:42:03,shop-web,checkout failed for session 710951
+2026-03-12 14:42:05,checkout,could not reserve order 71598: stock answered with status code 503
+2026-03-12 14:42:06,checkout,could not reserve order 20417: stock answered with status code 503
+2026-03-12 14:42:09,checkout,could not reserve order 96753: stock answered with status code 503
+2026-03-12 14:42:18,checkout,request 251483 done in 149 ms
+2026-03-12 14:42:19,shop-web,request 831988 done in 151 ms
+2026-03-12 14:42:20,cart,request 412406 done in 160 ms
+2026-03-12 14:42:25,checkout,request 836260 done in 108 ms
+2026-03-12 14:42:26,shop-web,request 931803 done in 79 ms
+2026-03-12 14:42:39,cart,request 396518 done in 144 ms
+2026-03-12 14:42:48,stock,request 958116 done in 101 ms
+2026-03-12 14:42:56,shop-web,checkout failed for session 545481
+2026-03-12 14:42:56,stock,"Traceback (most recent call last):
+  File ""/app/stock/db.py"", line 88, in reserve
+    row = pool.get(timeout=5)
+PoolExhausted: 20 of 20 connections in use"
+2026-03-12 14:43:00,cart,request 173786 done in 63 ms
+2026-03-12 14:43:08,checkout,request 524468 done in 67 ms
+2026-03-12 14:43:17,checkout,could not reserve order 50094: stock answered with status code 503
+2026-03-12 14:43:18,checkout,request 527962 done in 194 ms
+2026-03-12 14:43:21,shop-web,request 127065 done in 176 ms
+2026-03-12 14:43:26,checkout,could not reserve order 95113: stock answered with status code 503
+2026-03-12 14:43:30,checkout,could not reserve order 80895: stock answered with status code 503
+2026-03-12 14:43:35,stock,"Traceback (most recent call last):
+  File ""/app/stock/db.py"", line 88, in reserve
+    row = pool.get(timeout=5)
+PoolExhausted: 20 of 20 connections in use"
+2026-03-12 14:43:37,cart,request 754900 done in 130 ms
+2026-03-12 14:43:46,shop-web,request 821683 done in 26 ms
+2026-03-12 14:43:47,stock,request 165846 done in 145 ms
+2026-03-12 14:43:49,stock,request 118255 done in 114 ms
+2026-03-12 14:43:52,stock,"Traceback (most recent call last):
+  File ""/app/stock/db.py"", line 88, in reserve
+    row = pool.get(timeout=5)
+PoolExhausted: 20 of 20 connections in use"
+2026-03-12 14:43:53,stock,"Traceback (most recent call last):
+  File ""/app/stock/db.py"", line 88, in reserve
+    row = pool.get(timeout=5)
+PoolExhausted: 20 of 20 connections in use"
+2026-03-12 14:43:57,shop-web,checkout failed for session 360475
+2026-03-12 14:44:04,cart,request 548679 done in 61 ms
+2026-03-12 14:44:09,shop-web,request 425121 done in 105 ms
+2026-03-12 14:44:16,shop-web,checkout failed for session 627851
+2026-03-12 14:44:20,shop-web,checkout failed for session 151041
+2026-03-12 14:44:22,cart,request 962290 done in 82 ms
+2026-03-12 14:44:25,shop-web,checkout failed for session 612579
+2026-03-12 14:44:26,stock,"Traceback (most recent call last):
+  File ""/app/stock/db.py"", line 88, in reserve
+    row = pool.get(timeout=5)
+PoolExhausted: 20 of 20 connections in use"
+2026-03-12 14:44:28,checkout,could not reserve order 60374: stock answered with status code 503
+2026-03-12 14:44:28,checkout,request 480301 done in 117 ms
+2026-03-12 14:44:35,stock,request 62799 done in 192 ms
+2026-03-12 14:44:45,checkout,could not reserve order 92264: stock answered with status code 503
+2026-03-12 14:44:47,checkout,request 774346 done in 46 ms
+2026-03-12 14:44:49,shop-web,request 472696 done in 56 ms
+2026-03-12 14:44:56,stock,request 51817 done in 134 ms
+2026-03-12 14:45:00,checkout,could not reserve order 88469: stock answered with status code 503
+2026-03-12 14:45:05,shop-web,checkout failed for session 545446
+2026-03-12 14:45:09,stock,request 457623 done in 59 ms
+2026-03-12 14:45:14,checkout,request 891118 done in 150 ms
+2026-03-12 14:45:17,shop-web,checkout failed for session 38375
+2026-03-12 14:45:25,shop-web,request 455691 done in 171 ms
+2026-03-12 14:45:30,checkout,could not reserve order 56035: stock answered with status code 503
+2026-03-12 14:45:34,stock,"Traceback (most recent call last):
+  File ""/app/stock/db.py"", line 88, in reserve
+    row = pool.get(timeout=5)
+PoolExhausted: 20 of 20 connections in use"
+2026-03-12 14:45:38,cart,request 285294 done in 142 ms
+2026-03-12 14:45:43,shop-web,request 634038 done in 199 ms
+2026-03-12 14:45:44,checkout,could not reserve order 59801: stock answered with status code 503
+2026-03-12 14:45:47,stock,request 225431 done in 153 ms
+2026-03-12 14:45:53,shop-web,checkout failed for session 275578
+2026-03-12 14:45:53,stock,"Traceback (most recent call last):
+  File ""/app/stock/db.py"", line 88, in reserve
+    row = pool.get(timeout=5)
+PoolExhausted: 20 of 20 connections in use"
+2026-03-12 14:45:54,cart,request 819178 done in 119 ms
+2026-03-12 14:45:56,checkout,request 730505 done in 52 ms
+2026-03-12 14:45:59,checkout,could not reserve order 26966: stock answered with status code 503
+2026-03-12 14:46:02,shop-web,checkout failed for session 186184
+2026-03-12 14:46:03,stock,"Traceback (most recent call last):
+  File ""/app/stock/db.py"", line 88, in reserve
+    row = pool.get(timeout=5)
+PoolExhausted: 20 of 20 connections in use"
+2026-03-12 14:46:14,shop-web,request 348176 done in 26 ms
+2026-03-12 14:46:18,stock,request 448199 done in 42 ms
+2026-03-12 14:46:22,checkout,request 360523 done in 191 ms
+2026-03-12 14:46:23,checkout,could not reserve order 89050: stock answered with status code 503
+2026-03-12 14:46:27,cart,request 624350 done in 63 ms
+2026-03-12 14:46:28,checkout,could not reserve order 10204: stock answered with status code 503
+2026-03-12 14:46:28,checkout,request 831838 done in 82 ms
+2026-03-12 14:46:33,cart,request 687630 done in 106 ms
+2026-03-12 14:46:35,shop-web,request 575489 done in 47 ms
+2026-03-12 14:46:43,stock,"Traceback (most recent call last):
+  File ""/app/stock/db.py"", line 88, in reserve
+    row = pool.get(timeout=5)
+PoolExhausted: 20 of 20 connections in use"
+2026-03-12 14:46:55,checkout,could not reserve order 88080: stock answered with status code 503
+2026-03-12 14:46:57,stock,request 397069 done in 181 ms
+2026-03-12 14:47:16,shop-web,request 804999 done in 168 ms
+2026-03-12 14:47:24,stock,request 949267 done in 171 ms
+2026-03-12 14:47:26,cart,request 676343 done in 77 ms
+2026-03-12 14:47:27,cart,request 468507 done in 62 ms
+2026-03-12 14:47:33,stock,"Traceback (most recent call last):
+  File ""/app/stock/db.py"", line 88, in reserve
+    row = pool.get(timeout=5)
+PoolExhausted: 20 of 20 connections in use"
+2026-03-12 14:47:35,checkout,request 375417 done in 42 ms
+2026-03-12 14:47:35,shop-web,checkout failed for session 667390
+2026-03-12 14:47:41,shop-web,request 522570 done in 109 ms
+2026-03-12 14:47:46,checkout,could not reserve order 37934: stock answered with status code 503
+2026-03-12 14:47:55,stock,request 719296 done in 63 ms
+2026-03-12 14:47:57,checkout,could not reserve order 26892: stock answered with status code 503
+2026-03-12 14:47:57,shop-web,checkout failed for session 462535
+2026-03-12 14:47:58,checkout,request 312002 done in 89 ms
+2026-03-12 14:48:00,stock,request 203445 done in 24 ms
+2026-03-12 14:48:01,checkout,could not reserve order 77989: stock answered with status code 503
+2026-03-12 14:48:03,checkout,request 961420 done in 107 ms
+2026-03-12 14:48:12,stock,request 561423 done in 139 ms
+2026-03-12 14:48:19,shop-web,checkout failed for session 767433
+2026-03-12 14:48:24,cart,request 143478 done in 198 ms
+2026-03-12 14:48:28,checkout,could not reserve order 93294: stock answered with status code 503
+2026-03-12 14:48:28,stock,"Traceback (most recent call last):
+  File ""/app/stock/db.py"", line 88, in reserve
+    row = pool.get(timeout=5)
+PoolExhausted: 20 of 20 connections in use"
+2026-03-12 14:48:33,checkout,could not reserve order 48481: stock answered with status code 503
+2026-03-12 14:48:38,checkout,request 393173 done in 166 ms
+2026-03-12 14:48:43,cart,request 645545 done in 180 ms
+2026-03-12 14:48:48,checkout,could not reserve order 53875: stock answered with status code 503
+2026-03-12 14:48:49,shop-web,request 102914 done in 189 ms
+2026-03-12 14:48:56,shop-web,request 324135 done in 50 ms
+2026-03-12 14:49:00,stock,"Traceback (most recent call last):
+  File ""/app/stock/db.py"", line 88, in reserve
+    row = pool.get(timeout=5)
+PoolExhausted: 20 of 20 connections in use"
+2026-03-12 14:49:08,checkout,request 753287 done in 142 ms
+2026-03-12 14:49:13,checkout,request 553009 done in 48 ms
+2026-03-12 14:49:19,checkout,could not reserve order 3177: stock answered with status code 503
+2026-03-12 14:49:20,cart,request 801956 done in 159 ms
+2026-03-12 14:49:22,stock,request 367820 done in 58 ms
+2026-03-12 14:49:27,shop-web,checkout failed for session 349551
+2026-03-12 14:49:28,checkout,could not reserve order 51510: stock answered with status code 503
+2026-03-12 14:49:29,checkout,could not reserve order 15073: stock answered with status code 503
+2026-03-12 14:49:29,shop-web,request 203425 done in 44 ms
+2026-03-12 14:49:38,shop-web,request 307850 done in 144 ms
+2026-03-12 14:49:39,shop-web,checkout failed for session 292816
+2026-03-12 14:49:47,stock,"Traceback (most recent call last):
+  File ""/app/stock/db.py"", line 88, in reserve
+    row = pool.get(timeout=5)
+PoolExhausted: 20 of 20 connections in use"
+2026-03-12 14:49:50,cart,request 389858 done in 86 ms
+2026-03-12 14:49:56,stock,request 563739 done in 55 ms
+2026-03-12 14:49:58,stock,"Traceback (most recent call last):
+  File ""/app/stock/db.py"", line 88, in reserve
+    row = pool.get(timeout=5)
+PoolExhausted: 20 of 20 connections in use"

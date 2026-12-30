@@ -23,10 +23,11 @@ pub async fn list_connections(State(state): State<Arc<AppState>>) -> impl IntoRe
     }])
 }
 
-/// The real hash-chained audit trail, newest first, for the Administration
-/// screen — every authorization decision the policy engine has made.
+/// The hash-chained audit trail, newest first: the latest 1,000 decisions
+/// and administrative actions.
 pub async fn list_audit(State(state): State<Arc<AppState>>) -> impl IntoResponse {
-    match state.audit.read_all() {
+    let (events, _) = state.audit_status();
+    match state.audit.after(events.saturating_sub(1000)) {
         Ok(mut events) => {
             events.reverse();
             Json(events).into_response()

@@ -1,0 +1,4 @@
+solver: cloud-costs
+objective: Find what made the hosting bill of an invented shop go up
+datasets:
+  bill: bill.csv

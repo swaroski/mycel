@@ -1,7 +1,8 @@
 import {
-  Activity as ActivityIcon, BarChart3, Bot, CalendarClock, Check, ChevronsUpDown, Database, FileText, FlaskConical, FolderKanban,
+  Activity as ActivityIcon, BarChart3, Bot, CalendarClock, Check, ChevronsUpDown, Database, FilePenLine, FileText, FlaskConical, FolderKanban,
   Globe, HeartPulse, Home as HomeIcon, Inbox as InboxIcon, LayoutDashboard, ListChecks, PanelLeft, Plug, Puzzle, Search,
-  Settings as SettingsIcon, ShieldCheck, TrendingUp, Users, type LucideIcon,
+  Settings as SettingsIcon, ShieldCheck, Sigma, TrendingUp, Users, type LucideIcon,
+  Scale,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { NavLink, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
@@ -10,10 +11,16 @@ import { listPendingApprovals, listWorkspaces } from '../lib/api';
 import { useLocalState, useRemote, useTheme } from '../lib/hooks';
 import { OrgCtx, useOrg, useWork, type Org } from './data';
 import { REQUESTS } from './demo';
+import { Gate } from './Gate';
 import Objective from './Objective';
 import { Automations, Home, Inbox, Projects, Swarms, Work } from './Pages';
 import { Activity, Artifacts, Connections, Evaluations, Learning, Memory, Security, Settings, Skills, Usage } from './More';
 import { Dashboard, External, Fleet, Healing } from './Ops';
+import { SolveRun, Solvers } from './Solve';
+import { ChangeOne, Changes } from './Changes';
+import { FlowBuilder } from './Flow';
+import { Rules } from './Rules';
+import { SolverEditor } from './Write';
 
 type NavItem = [label: string, to: string, icon: LucideIcon, key?: string];
 const NAV: [section: string, items: NavItem[]][] = [
@@ -24,6 +31,8 @@ const NAV: [section: string, items: NavItem[]][] = [
   ]],
   ['Work', [
     ['Work', 'work', ListChecks, 'w'],
+    ['Policy changes', 'changes', FilePenLine, 'b'],
+    ['Solve', 'solve', Sigma, 'o'],
     ['Projects', 'projects', FolderKanban, 'p'],
     ['Automations', 'automations', CalendarClock, 'a'],
     ['Artifacts', 'artifacts', FileText, 'f'],
@@ -41,6 +50,7 @@ const NAV: [section: string, items: NavItem[]][] = [
   ]],
   ['Govern', [
     ['Connections', 'connections', Plug, 'c'],
+    ['Rules', 'rules', Scale, 'x'],
     ['Security', 'security', ShieldCheck, 'y'],
     ['Evaluations', 'evaluations', FlaskConical, 'v'],
     ['Usage', 'usage', BarChart3, 'u'],
@@ -366,6 +376,12 @@ function Shell() {
             <Route index element={<Home />} />
             <Route path="objective/:id" element={<Objective />} />
             <Route path="work" element={<Work />} />
+            <Route path="solve" element={<Solvers />} />
+            <Route path="solve/build" element={<FlowBuilder />} />
+            <Route path="solve/write" element={<SolverEditor />} />
+            <Route path="changes" element={<Changes />} />
+            <Route path="changes/:id" element={<ChangeOne />} />
+            <Route path="solve/:id" element={<SolveRun />} />
             <Route path="projects" element={<Projects />} />
             <Route path="swarms" element={<Swarms />} />
             <Route path="automations" element={<Automations />} />
@@ -380,6 +396,7 @@ function Shell() {
             <Route path="learning" element={<Learning />} />
             <Route path="knowledge" element={<Navigate to="/app/memory" replace />} />
             <Route path="connections" element={<Connections />} />
+            <Route path="rules" element={<Rules />} />
             <Route path="activity" element={<Activity />} />
             <Route path="evaluations" element={<Evaluations />} />
             <Route path="security" element={<Security />} />
@@ -398,13 +415,18 @@ function Shell() {
 export default function App() {
   const [stored, setStored] = useLocalState<Org | null>('mycel-org', null);
   const [probe, setProbe] = useState<Org | null>(null);
+  const [locked, setLocked] = useState<boolean | null>(null);
+  useEffect(() => {
+    fetch('/api/session').then((r) => r.json()).then((s: { signed_in: boolean }) => setLocked(!s.signed_in), () => setLocked(false));
+  }, []);
   // First visit: use the local server if it answers, otherwise open the demonstration.
   useEffect(() => {
-    if (stored) return;
+    if (stored || locked !== false) return;
     listWorkspaces().then(() => setProbe('local'), () => setProbe('demo'));
-  }, [stored]);
+  }, [stored, locked]);
   const org = stored ?? probe;
-  if (!org) return <div className="grid h-dvh place-items-center text-[13px] text-muted">Looking for a Mycel server…</div>;
+  if (locked && org !== 'demo') return <Gate onOpen={() => setLocked(false)} onDemo={() => setStored('demo')} />;
+  if (!org || (locked === null && org !== 'demo')) return <div className="grid h-dvh place-items-center text-[13px] text-muted">Looking for a Mycel server…</div>;
   return (
     <OrgCtx.Provider value={{ org, setOrg: setStored }}>
       <Shell key={org} />

@@ -1,0 +1,44 @@
+name: traffic-planner
+version: 1.0.1
+mycel: ">=0.1.0"
+summary: Works out where traffic goes on a road network, which roads hold it up, and which of the works you are considering save drivers the most time within a budget.
+entry: solver:TrafficPlanner
+problem_types: [traffic_assignment, bottleneck_analysis, road_investment]
+keywords: [traffic, road, congestion, bottleneck, jam, queue, commute, street, bridge, junction, widening, capacity, city, transport, infrastructure, budget, trips]
+objective: Find what holds traffic up, and save drivers as much time as possible
+datasets:
+  roads:
+    description: One row per road and direction, with what it can carry in the period you look at (`capacity`) and the `minutes` it takes when empty. For works you are considering, give the `cost` and the capacity they `add`. `b` and `power` shape how a road slows down, 0.15 and 4 if left out.
+    columns: [from, to, capacity, minutes]
+    optional_columns: [b, power, add, cost]
+  trips:
+    description: How many vehicles go from one place to another in the same period.
+    columns: [from, to, trips]
+constraints:
+  budget: The most the works may cost, `<=`. Without it, no works are chosen.
+outputs:
+  roads:
+    description: Every road with its traffic, how full it is and the time lost on it.
+    columns: [from, to, flow, minutes, full, hours_lost, widened]
+  works:
+    description: The works under consideration with the time each would save by itself.
+    columns: [from, to, cost, saves_hours, chosen]
+compute: [scipy]
+skills: [tables.read, constraints.at_most, simulation.traffic]
+strategies:
+  as if the roads were empty: Everybody on the way that is quickest without traffic.
+  drivers settled on their ways: Finds the flows at which no driver gains by changing roads, then tries works by the time they save.
+verification:
+  - The traffic that enters and leaves every place adds up to the trips
+  - The quickest ways found again by a second program, which shows how little anyone could gain by switching
+  - Times, delays and costs computed again from the files
+  - The network without the works balanced and checked in the same way, so the saving compares two checked results
+metrics: [vehicle_hours, hours_lost, hours_saved, cost, gap]
+resources: { memory_mb: 2048, seconds: 120, processors: 1 }
+permissions: { network: false, write_files: false }
+agent_brief: Capacity and trips must cover the same period, usually the busiest hour. Ask where the trip counts come from. Counts at the roadside are not trips. Say that the saving is for that period only.
+limitations:
+  - Every driver is taken to know the quickest way. Signals, accidents and queues that reach back into the road before are not modeled.
+  - The number of trips stays the same after the works. Wider roads usually draw more traffic, so real savings are smaller.
+  - With more than six works to choose from, sets are built up one work at a time, and a better set may exist.
+  - Up to 5,000 roads and 1,000 places where trips start.

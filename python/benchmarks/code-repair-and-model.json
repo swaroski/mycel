@@ -1,0 +1,193 @@
+{
+  "model": "anthropic/claude-haiku-5.5",
+  "date": "2026-12-29",
+  "summary": {
+    "model_passes_seen_tests": "28 of 30",
+    "model_right_on_hidden_tests_too": "28 of 30",
+    "search_right_on_hidden_tests_too": "20 of 30",
+    "search_then_model": "27 of 30",
+    "model_cost_dollars": 0.0087
+  },
+  "cases": [
+    {
+      "case": "price 1",
+      "passes_seen_tests": true,
+      "passes_hidden_tests": true,
+      "cost": 0.000255
+    },
+    {
+      "case": "price 2",
+      "passes_seen_tests": true,
+      "passes_hidden_tests": true,
+      "cost": 0.0004341
+    },
+    {
+      "case": "price 3",
+      "passes_seen_tests": true,
+      "passes_hidden_tests": true,
+      "cost": 0.0006232
+    },
+    {
+      "case": "average 1",
+      "passes_seen_tests": true,
+      "passes_hidden_tests": true,
+      "cost": 0.0001578
+    },
+    {
+      "case": "average 2",
+      "passes_seen_tests": true,
+      "passes_hidden_tests": true,
+      "cost": 0.0001422
+    },
+    {
+      "case": "average 3",
+      "passes_seen_tests": true,
+      "passes_hidden_tests": true,
+      "cost": 0.0002814
+    },
+    {
+      "case": "overlap 1",
+      "passes_seen_tests": true,
+      "passes_hidden_tests": true,
+      "cost": 0.0002124
+    },
+    {
+      "case": "overlap 2",
+      "passes_seen_tests": true,
+      "passes_hidden_tests": true,
+      "cost": 0.0001914
+    },
+    {
+      "case": "overlap 3",
+      "passes_seen_tests": true,
+      "passes_hidden_tests": true,
+      "cost": 0.0003469
+    },
+    {
+      "case": "pages 1",
+      "passes_seen_tests": true,
+      "passes_hidden_tests": true,
+      "cost": 0.0004058
+    },
+    {
+      "case": "pages 2",
+      "passes_seen_tests": true,
+      "passes_hidden_tests": true,
+      "cost": 0.0004085
+    },
+    {
+      "case": "pages 3",
+      "passes_seen_tests": true,
+      "passes_hidden_tests": true,
+      "cost": 0.0003861
+    },
+    {
+      "case": "find 1",
+      "passes_seen_tests": true,
+      "passes_hidden_tests": true,
+      "cost": 0.0002251
+    },
+    {
+      "case": "find 2",
+      "passes_seen_tests": true,
+      "passes_hidden_tests": true,
+      "cost": 0.0002479
+    },
+    {
+      "case": "find 3",
+      "passes_seen_tests": true,
+      "passes_hidden_tests": true,
+      "cost": 0.0002447
+    },
+    {
+      "case": "words 1",
+      "passes_seen_tests": true,
+      "passes_hidden_tests": true,
+      "cost": 0.0002566
+    },
+    {
+      "case": "words 2",
+      "passes_seen_tests": false,
+      "passes_hidden_tests": false,
+      "cost": 0.0002227
+    },
+    {
+      "case": "words 3",
+      "passes_seen_tests": true,
+      "passes_hidden_tests": true,
+      "cost": 0.0003775
+    },
+    {
+      "case": "merge 1",
+      "passes_seen_tests": true,
+      "passes_hidden_tests": true,
+      "cost": 0.000164
+    },
+    {
+      "case": "merge 2",
+      "passes_seen_tests": true,
+      "passes_hidden_tests": true,
+      "cost": 0.0001887
+    },
+    {
+      "case": "merge 3",
+      "passes_seen_tests": true,
+      "passes_hidden_tests": true,
+      "cost": 0.0002733
+    },
+    {
+      "case": "account 1",
+      "passes_seen_tests": true,
+      "passes_hidden_tests": true,
+      "cost": 0.0002555
+    },
+    {
+      "case": "account 2",
+      "passes_seen_tests": true,
+      "passes_hidden_tests": true,
+      "cost": 0.0001958
+    },
+    {
+      "case": "account 3",
+      "passes_seen_tests": true,
+      "passes_hidden_tests": true,
+      "cost": 0.0002248
+    },
+    {
+      "case": "leap 1",
+      "passes_seen_tests": false,
+      "passes_hidden_tests": false,
+      "cost": 0.0002179
+    },
+    {
+      "case": "leap 2",
+      "passes_seen_tests": true,
+      "passes_hidden_tests": true,
+      "cost": 0.0002272
+    },
+    {
+      "case": "leap 3",
+      "passes_seen_tests": true,
+      "passes_hidden_tests": true,
+      "cost": 0.0001987
+    },
+    {
+      "case": "retry 1",
+      "passes_seen_tests": true,
+      "passes_hidden_tests": true,
+      "cost": 0.0004348
+    },
+    {
+      "case": "retry 2",
+      "passes_seen_tests": true,
+      "passes_hidden_tests": true,
+      "cost": 0.000568
+    },
+    {
+      "case": "retry 3",
+      "passes_seen_tests": true,
+      "passes_hidden_tests": true,
+      "cost": 0.0003083
+    }
+  ]
+}

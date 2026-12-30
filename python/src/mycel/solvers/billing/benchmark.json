@@ -1,0 +1,85 @@
+{
+  "solver": "cloud-costs",
+  "version": "1.0.0",
+  "mycel": "0.1.0",
+  "about": "Invented bills of 12 services over 120 days, with weekends, noise, monthly fees, credits and slow growth. Each hides four rises whose first day and resource are known. No provider's real bill was used.",
+  "python": "3.10.12",
+  "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+  "quick": false,
+  "model_tokens": 0,
+  "summary": {
+    "bills_that_pass_every_check": "100 of 100",
+    "rises_found": "381 of 400",
+    "false_finds": 7,
+    "first_day_within_2": "376 of 381",
+    "last_week_rule_found": "330 of 400",
+    "last_week_rule_false_finds": 300
+  },
+  "cases": [
+    {
+      "case": "steps",
+      "bills": 20,
+      "rises": 80,
+      "found": 75,
+      "first_day_within_2": 74,
+      "right_resource": 75,
+      "false_finds": 0,
+      "week_rule_found": 66,
+      "week_rule_false": 60,
+      "bills_checked": 20,
+      "seconds": 6.4
+    },
+    {
+      "case": "small steps",
+      "bills": 20,
+      "rises": 80,
+      "found": 72,
+      "first_day_within_2": 71,
+      "right_resource": 72,
+      "false_finds": 0,
+      "week_rule_found": 38,
+      "week_rule_false": 60,
+      "bills_checked": 20,
+      "seconds": 6.6
+    },
+    {
+      "case": "spikes",
+      "bills": 20,
+      "rises": 80,
+      "found": 80,
+      "first_day_within_2": 80,
+      "right_resource": 80,
+      "false_finds": 0,
+      "week_rule_found": 77,
+      "week_rule_false": 60,
+      "bills_checked": 20,
+      "seconds": 6.8
+    },
+    {
+      "case": "price",
+      "bills": 20,
+      "rises": 80,
+      "found": 78,
+      "first_day_within_2": 77,
+      "right_resource": null,
+      "false_finds": 1,
+      "week_rule_found": 70,
+      "week_rule_false": 60,
+      "bills_checked": 20,
+      "seconds": 6.2
+    },
+    {
+      "case": "noisy",
+      "bills": 20,
+      "rises": 80,
+      "found": 76,
+      "first_day_within_2": 74,
+      "right_resource": 76,
+      "false_finds": 6,
+      "week_rule_found": 79,
+      "week_rule_false": 60,
+      "bills_checked": 20,
+      "seconds": 6.1
+    }
+  ]
+}

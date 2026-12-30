@@ -1,0 +1,96 @@
+{
+  "solver": "vehicle-router",
+  "version": "1.0.0",
+  "mycel": "0.1.0",
+  "about": "public vehicle routing instances, against the best costs published with them. Lower is better. The X instances (Uchoa et al., 2017) limit what a vehicle carries; RC208 (Solomon, 1987) adds delivery windows.",
+  "python": "3.10.12",
+  "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+  "quick": false,
+  "model_tokens": 0,
+  "summary": {
+    "plans_that_pass_every_check": "7 of 7",
+    "best_known_cost_reached": "1 of 7",
+    "mean_above_best": 0.0024,
+    "worst_above_best": 0.0056,
+    "better_than_best_known": 0
+  },
+  "cases": [
+    {
+      "case": "RC208",
+      "status": "solved",
+      "cost": 776.1,
+      "best_known": 776.1,
+      "above_best": 0.0,
+      "nearest_stop_cost": 1391.5,
+      "nearest_stop_above_best": 0.7929,
+      "stopped_on_time": false,
+      "seconds": 8.6
+    },
+    {
+      "case": "X-n101-k25",
+      "status": "solved",
+      "cost": 27610.0,
+      "best_known": 27591,
+      "above_best": 0.0007,
+      "nearest_stop_cost": 41944.0,
+      "nearest_stop_above_best": 0.5202,
+      "stopped_on_time": false,
+      "seconds": 8.4
+    },
+    {
+      "case": "X-n120-k6",
+      "status": "solved",
+      "cost": 13333.0,
+      "best_known": 13332,
+      "above_best": 0.0001,
+      "nearest_stop_cost": 15889.0,
+      "nearest_stop_above_best": 0.1918,
+      "stopped_on_time": false,
+      "seconds": 15.6
+    },
+    {
+      "case": "X-n143-k7",
+      "status": "solved",
+      "cost": 15780.0,
+      "best_known": 15700,
+      "above_best": 0.0051,
+      "nearest_stop_cost": 22533.0,
+      "nearest_stop_above_best": 0.4352,
+      "stopped_on_time": false,
+      "seconds": 19.5
+    },
+    {
+      "case": "X-n162-k11",
+      "status": "solved",
+      "cost": 14148.0,
+      "best_known": 14138,
+      "above_best": 0.0007,
+      "nearest_stop_cost": 17889.0,
+      "nearest_stop_above_best": 0.2653,
+      "stopped_on_time": false,
+      "seconds": 19.9
+    },
+    {
+      "case": "X-n181-k23",
+      "status": "solved",
+      "cost": 25712.0,
+      "best_known": 25569,
+      "above_best": 0.0056,
+      "nearest_stop_cost": 27718.0,
+      "nearest_stop_above_best": 0.084,
+      "stopped_on_time": false,
+      "seconds": 22.1
+    },
+    {
+      "case": "X-n200-k36",
+      "status": "solved",
+      "cost": 58864.0,
+      "best_known": 58578,
+      "above_best": 0.0049,
+      "nearest_stop_cost": 69192.0,
+      "nearest_stop_above_best": 0.1812,
+      "stopped_on_time": false,
+      "seconds": 30.3
+    }
+  ]
+}

@@ -1,0 +1,73 @@
+{
+  "solver": "spending-review",
+  "version": "1.0.0",
+  "mycel": "0.1.0",
+  "about": "22,640 contracts that the City of Chicago approved from 2015 to 2019, as published on data.cityofchicago.org, with splits and repeats added to them. Higher is better for what was added and found.",
+  "python": "3.10.12",
+  "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+  "quick": false,
+  "model_tokens": 0,
+  "summary": {
+    "reviews_that_pass_every_check": "5 of 5",
+    "added_splits_found": "200 of 200",
+    "added_repeats_found": "200 of 200",
+    "questions_in_the_untouched_register": 528
+  },
+  "cases": [
+    {
+      "case": "2015",
+      "contracts": 4976,
+      "checked": true,
+      "splits_found": 40,
+      "repeats_found": 40,
+      "of_each": 40,
+      "splits_untouched": 112,
+      "repeats_untouched": 19,
+      "seconds": 2.7
+    },
+    {
+      "case": "2016",
+      "contracts": 3736,
+      "checked": true,
+      "splits_found": 40,
+      "repeats_found": 40,
+      "of_each": 40,
+      "splits_untouched": 58,
+      "repeats_untouched": 3,
+      "seconds": 1.7
+    },
+    {
+      "case": "2017",
+      "contracts": 4373,
+      "checked": true,
+      "splits_found": 40,
+      "repeats_found": 40,
+      "of_each": 40,
+      "splits_untouched": 73,
+      "repeats_untouched": 1,
+      "seconds": 2.1
+    },
+    {
+      "case": "2018",
+      "contracts": 4199,
+      "checked": true,
+      "splits_found": 40,
+      "repeats_found": 40,
+      "of_each": 40,
+      "splits_untouched": 98,
+      "repeats_untouched": 12,
+      "seconds": 1.8
+    },
+    {
+      "case": "2019",
+      "contracts": 5356,
+      "checked": true,
+      "splits_found": 40,
+      "repeats_found": 40,
+      "of_each": 40,
+      "splits_untouched": 144,
+      "repeats_untouched": 8,
+      "seconds": 1.8
+    }
+  ]
+}

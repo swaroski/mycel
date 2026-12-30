@@ -1,0 +1,9 @@
+HALDEN LOGISTICS GMBH
+
+Invoice Number: INV-0106
+Invoice Date: 2025-03-18
+
+Item            Qty    Price     Amount
+pallet move     15     48.00     720.00
+
+Total due: 720.00

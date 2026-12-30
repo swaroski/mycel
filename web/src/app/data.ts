@@ -4,7 +4,7 @@ import { listAutomations, listEvents, listPendingApprovals, listWorkspaces, subs
 import { useRemote, type Remote } from '../lib/hooks';
 import { SCENARIOS, type Scenario } from '../marketing/Scene';
 import { WORK, type DemoWork, type WorkState } from './demo';
-import { buildSwarm, demoEvents, type GNode, type Swarm } from './swarm';
+import { buildSwarm, demoEvents, ended, type GNode, type Swarm } from './swarm';
 
 export type Org = 'local' | 'demo';
 export const OrgCtx = createContext<{ org: Org; setOrg: (o: Org) => void }>({ org: 'demo', setOrg: () => {} });
@@ -16,6 +16,11 @@ export interface Row extends Partial<Omit<DemoWork, 'id' | 'objective' | 'state'
   state: WorkState;
   created?: string;
   result?: string | null;
+  /** Local server only: model tokens used and seconds run so far. */
+  tokens?: number;
+  seconds?: number;
+  /** Local server only: you paused it. */
+  held?: boolean;
 }
 
 const ready = <T,>(data: T): Remote<T> => ({ state: 'ready', data, refresh: () => {} });
@@ -26,6 +31,13 @@ export function ago(iso: string): string {
   if (s < 3600) return `${Math.round(s / 60)} min ago`;
   if (s < 86400) return `${Math.round(s / 3600)} h ago`;
   return `${Math.round(s / 86400)} d ago`;
+}
+
+/** A length of time in the largest unit that reads well. */
+export function span(seconds: number) {
+  if (seconds < 60) return `${seconds} s`;
+  if (seconds < 3600) return `${Math.floor(seconds / 60)} min ${seconds % 60} s`;
+  return `${Math.floor(seconds / 3600)} h ${Math.floor((seconds % 3600) / 60)} min`;
 }
 
 export function every(seconds: number): string {
@@ -43,12 +55,16 @@ export function useWork(): Remote<Row[]> {
       if (org === 'demo') return [];
       const [ws, approvals, autos] = await Promise.all([listWorkspaces(), listPendingApprovals(), listAutomations()]);
       const waiting = new Map<string, number>();
-      approvals.forEach((a) => waiting.set(a.workspace_id, (waiting.get(a.workspace_id) ?? 0) + 1));
+      for (const { workspace_id: id } of approvals) if (id) waiting.set(id, (waiting.get(id) ?? 0) + 1);
       const rows: Row[] = ws.map((w) => ({
         id: w.id,
         objective: w.objective,
         state: waiting.has(w.id) ? 'Awaiting input' : w.status === 'completed' ? 'Completed' : w.status === 'failed' ? 'Failed' : 'In progress',
         created: w.created_at,
+        project: w.project ?? undefined,
+        tokens: w.tokens,
+        seconds: w.seconds,
+        held: w.paused,
         result: w.result,
         decisions: waiting.get(w.id) ?? 0,
         deliverables: w.result ? 1 : 0,
@@ -125,8 +141,7 @@ export function useRun(id: string, hold = false): Run {
         setTick((v) => v + 1);
       },
     };
-  const done = events.some((e) => e.kind === 'objective.completed' || e.kind === 'objective.failed');
-  return { events, demo: false, live: !done };
+  return { events, demo: false, live: !ended(events) };
 }
 
 /* ───────────── fleet: every run in the workspace as one list ───────────── */

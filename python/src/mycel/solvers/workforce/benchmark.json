@@ -1,0 +1,102 @@
+{
+  "solver": "workforce-scheduler",
+  "version": "1.0.0",
+  "mycel": "0.1.0",
+  "about": "public nurse rostering instances from schedulingbenchmarks.org, against the best values published there. Lower is better, but only among rosters that keep every rule.",
+  "python": "3.10.12",
+  "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+  "quick": false,
+  "model_tokens": 0,
+  "summary": {
+    "rosters_that_keep_every_rule": "7 of 7",
+    "best_known_value_reached": "3 of 7",
+    "greedy_rosters_that_keep_every_rule": "0 of 7",
+    "better_than_best_known": 0
+  },
+  "cases": [
+    {
+      "case": "Instance1",
+      "status": "solved",
+      "penalty": 607,
+      "best_known": 607,
+      "above_best": 0.0,
+      "proven_here": true,
+      "greedy_penalty": 15,
+      "kinds_of_rule_greedy_breaks": 2,
+      "engine": "cpsat",
+      "seconds": 0.6
+    },
+    {
+      "case": "Instance2",
+      "status": "solved",
+      "penalty": 828,
+      "best_known": 828,
+      "above_best": 0.0,
+      "proven_here": false,
+      "greedy_penalty": 363,
+      "kinds_of_rule_greedy_breaks": 3,
+      "engine": "cpsat",
+      "seconds": 50.6
+    },
+    {
+      "case": "Instance3",
+      "status": "solved",
+      "penalty": 1001,
+      "best_known": 1001,
+      "above_best": 0.0,
+      "proven_here": true,
+      "greedy_penalty": 259,
+      "kinds_of_rule_greedy_breaks": 3,
+      "engine": "cpsat",
+      "seconds": 37.5
+    },
+    {
+      "case": "Instance4",
+      "status": "solved",
+      "penalty": 1719,
+      "best_known": 1716,
+      "above_best": 0.0017,
+      "proven_here": false,
+      "greedy_penalty": 601,
+      "kinds_of_rule_greedy_breaks": 3,
+      "engine": "cpsat",
+      "seconds": 50.2
+    },
+    {
+      "case": "Instance5",
+      "status": "solved",
+      "penalty": 1237,
+      "best_known": 1143,
+      "above_best": 0.0822,
+      "proven_here": false,
+      "greedy_penalty": 329,
+      "kinds_of_rule_greedy_breaks": 3,
+      "engine": "cpsat",
+      "seconds": 50.3
+    },
+    {
+      "case": "Instance6",
+      "status": "solved",
+      "penalty": 2272,
+      "best_known": 1950,
+      "above_best": 0.1651,
+      "proven_here": false,
+      "greedy_penalty": 645,
+      "kinds_of_rule_greedy_breaks": 3,
+      "engine": "cpsat",
+      "seconds": 50.3
+    },
+    {
+      "case": "Instance7",
+      "status": "solved",
+      "penalty": 1190,
+      "best_known": 1056,
+      "above_best": 0.1269,
+      "proven_here": false,
+      "greedy_penalty": 913,
+      "kinds_of_rule_greedy_breaks": 3,
+      "engine": "cpsat",
+      "seconds": 50.4
+    }
+  ]
+}

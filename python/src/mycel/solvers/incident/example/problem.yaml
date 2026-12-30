@@ -1,0 +1,7 @@
+solver: incident-finder
+objective: Find out why checkout became slow on the afternoon of 12 March
+datasets:
+  metrics: metrics.csv
+  logs: logs.csv
+  calls: calls.csv
+  traces: traces.csv

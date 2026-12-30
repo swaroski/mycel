@@ -2,7 +2,7 @@
 
 # mycel
 
-**infrastructure for ai agent swarms — not another agent framework**
+**infrastructure and a runtime for ai agent swarms**
 
 [![status](https://img.shields.io/badge/status-early--stage-f5a623)]()
 [![license](https://img.shields.io/badge/license-Apache--2.0-5eead4)]()
@@ -16,13 +16,17 @@
 
 ### `$` what is this
 
-Mycel makes agents — in any framework, on any model — able to **discover**
-capabilities, **connect** across organizations, **collaborate** in dynamic
-swarms, stay **protected** by cryptographic authorization, **heal** from
-failures, and **learn** from experience, without being rewritten.
+Mycel is a set of Rust crates for running groups of AI agents under signed
+grants that can only get narrower, and a server built from those crates.
+Agents discover capabilities, share tasks in a swarm, work with other
+organizations, recover from a failed tool and keep the fix. Every tool call
+is checked against the agent's grant and a policy, then written to an audit
+log.
 
-It sits alongside your orchestration graph, tools and model provider. It
-does not replace them.
+You can use the crates beside the agent framework, tools and model provider
+you already have. Or run `mycel-server` (§08), which gives each agent a
+terminal, a browser and a mailbox, and gives you a web workspace where you
+approve what agents do.
 
 ```
 $ git clone https://github.com/swaroski/mycel
@@ -38,9 +42,9 @@ asking every team to standardize on one framework.
 
 ---
 
-### §01 — separation of authorities
+### §01 separation of authorities
 
-No single component — including an LLM — can expand its own permissions.
+No single component, an LLM included, can expand its own permissions.
 
 ```mermaid
 flowchart TD
@@ -58,7 +62,7 @@ flowchart TD
 Agents propose. The policy engine and evaluator are deterministic and never
 delegate a security-relevant decision back to an LLM.
 
-### §02 — a request end to end
+### §02 a request end to end
 
 ```mermaid
 sequenceDiagram
@@ -81,17 +85,17 @@ sequenceDiagram
 ```
 
 A child delegation can only narrow a parent's capabilities, resources,
-lifetime or context — never widen them. That is enforced in `mycel-grant`,
-not trusted to the agent that requests it.
+lifetime or context. `mycel-grant` enforces that when a grant is issued and
+again each time its chain is verified.
 
-### §03 — crates
+### §03 crates
 
 | crate | ● | tests | what it does |
 |---|---|---|---|
 | `mycel-core` | live | 10 | SPIFFE-style identity, capability/resource pattern matching |
 | `mycel-grant` | live | 29 | signed delegation grants (EdDSA), attenuation, chain verification, trust store |
 | `mycel-policy` | live | 5 | resolves identity + capability + resource + chain → ALLOW / DENY / REQUIRE_APPROVAL |
-| `mycel-audit` | live | 5 | hash-chained, tamper-evident audit log, per-tenant read scoping |
+| `mycel-audit` | live | 6 | hash-chained, tamper-evident audit log, per-tenant read scoping |
 | `mycel-swarm` | live | 15 | agent lifecycle state machine, durable task state, budget-bounded spawning |
 | `mycel-registry` | live | 7 | capability discovery, separate from authorization, per-tenant scoping |
 | `mycel-messaging` | live | 18 | mailboxes, broadcast, pub/sub, task claiming, independent peer verification |
@@ -100,26 +104,29 @@ not trusted to the agent that requests it.
 | `mycel-memory` | live | 3 | episodic record log, versioned named procedural skills |
 | `mycel-learning` | live | 6 | evaluator-gated promotion pipeline, rollback on regression |
 | `mycel-examples` | live | 1 | reference swarm scenario wiring every crate into one flow |
-| `mycel-server` | live | 34 | the crates above as one process: swarm runs, per-call grant checks, sandboxed tools, web workspace |
+| `mycel-trading` | live | 1 | trading swarm scenario, a second consumer of the platform |
+| `mycel-connector` | live | 1 | runs beside an old bookkeeping program and carries out approved calls. The server's tests cover the rest of it |
+| `mycel-server` | live | 130 | the crates above as one process: swarm runs, per-call grant checks, sandboxed tools, connected services, partner organizations, web workspace |
 
-`cargo test --workspace` — **117 tests, 0 failed** as of the last local run.
+`cargo test --workspace` runs 236 tests. Two more need the internet and twelve need a Python with the solvers, named in `MYCEL_TEST_PYTHON`. Both kinds run with `cargo test --workspace -- --include-ignored`.
 
-### §04 — roadmap
+### §04 roadmap
 
-- [x] **Phase 0** — authorization core: identity, delegation/attenuation, chain verification, trust store, policy engine, hash-chained audit.
-- [x] **Phase 1** — adaptive runtime: lifecycle state machine, durable task state, budget-bounded spawning (`mycel-swarm`), capability discovery (`mycel-registry`), and end-to-end acceptance tests (discovery → policy → budget-bounded spawn → crash recovery → audit).
-- [x] **Phase 2** — collaborative swarms: peer-to-peer messaging, shared boards, task claiming and independent peer verification (`mycel-messaging`).
-- [x] **Phase 3** — federation: A2A/MCP external agent discovery and delegation, outbound data-sharing policy, untrusted-by-default external results (`mycel-federation`).
-- [x] **Phase 4** — self-healing: failure classification, bounded recovery via alternate provider, and a separate approval-gated permanent-repair pipeline (`mycel-healing`).
-- [x] **Phase 5** — continual learning: episodic/procedural memory (`mycel-memory`), versioned candidate skills promoted only via an independent evaluator, with rollback on regression (`mycel-learning`).
-- [x] **Phase 6** — reference application: one scenario (`mycel-examples`) wires every crate above into a single swarm, proving the platform is generic rather than single-purpose.
-- [x] **Phase 7** — enterprise multi-tenancy hardening: per-tenant isolation in discovery, audit and trust — one tenant can't discover, audit-read, or forge grants for another.
+- [x] Phase 0, authorization core: identity, delegation/attenuation, chain verification, trust store, policy engine, hash-chained audit.
+- [x] Phase 1, adaptive runtime: lifecycle state machine, durable task state, budget-bounded spawning (`mycel-swarm`), capability discovery (`mycel-registry`), and end-to-end acceptance tests that go from discovery through policy, budget-bounded spawn and crash recovery to audit.
+- [x] Phase 2, collaborative swarms: peer-to-peer messaging, shared boards, task claiming and independent peer verification (`mycel-messaging`).
+- [x] Phase 3, federation: A2A/MCP external agent discovery and delegation, outbound data-sharing policy, untrusted-by-default external results (`mycel-federation`).
+- [x] Phase 4, self-healing: failure classification, bounded recovery via alternate provider, and a separate approval-gated permanent-repair pipeline (`mycel-healing`).
+- [x] Phase 5, continual learning: episodic/procedural memory (`mycel-memory`), versioned candidate skills promoted only via an independent evaluator, with rollback on regression (`mycel-learning`).
+- [x] Phase 6, reference application: one scenario (`mycel-examples`) wires every crate above into a single swarm, and a second (`mycel-trading`) reuses them for a different job.
+- [x] Phase 7, enterprise multi-tenancy hardening: per-tenant isolation in discovery, audit and trust. One tenant cannot discover another's agents, read its audit records or forge its grants.
+- [x] Server and workspace: `mycel-server` runs the crates as one process. Agents get sandboxed terminals, browsers and mailboxes, on the server or on machines of their own, and call the MCP and OpenAPI services you connect. Partner organizations hand each other work under signed grants, and you approve, steer and review it all in the web workspace (§08).
 
 Full detail and acceptance criteria: [ROADMAP.md](ROADMAP.md).
 
-### §05 — using it
+### §05 using it
 
-**1. Write a policy** (`policy.yaml`) — declarative, no LLM in this path:
+1. Write a policy (`policy.yaml`). It is declarative, and no LLM takes part in evaluating it:
 
 ```yaml
 apiVersion: mycel.dev/v1alpha1
@@ -138,7 +145,7 @@ delegation:
   max_depth: 2
 ```
 
-**2. Evaluate a request** (`mycel-policy`):
+2. Evaluate a request (`mycel-policy`):
 
 ```rust
 use mycel_policy::PolicySet;
@@ -147,8 +154,8 @@ let policy = PolicySet::from_yaml(&std::fs::read_to_string("policy.yaml")?)?;
 let result = policy.evaluate(&request); // ALLOW / DENY / REQUIRE_APPROVAL + reason code
 ```
 
-**3. Delegate narrower authority to a child agent** (`mycel-grant`) — a child
-can only shrink what it was given, never grow it:
+3. Delegate narrower authority to a child agent (`mycel-grant`). A child can
+only shrink what it was given:
 
 ```rust
 use mycel_grant::{child_claims, sign_grant, DelegationSpec};
@@ -161,12 +168,14 @@ let spec = DelegationSpec {
     dcap: vec![],                                      // what this child may re-delegate
     mdd: parent_claims.mdd.saturating_sub(1),          // max delegation depth, decremented
     ttl_seconds: 900,
+    aud: None,                                         // None = inherit parent's audience
+    max_value: None,
 };
 let child = child_claims(&parent_claims, &parent_token, spec, now)?; // rejects any escalation
 let token = sign_grant(&child, &signing_key)?;
 ```
 
-**4. Spawn under an enforced budget** (`mycel-swarm`):
+4. Spawn under an enforced budget (`mycel-swarm`):
 
 ```rust
 use mycel_swarm::{AgentLifecycle, SpawnLedger, SpawnRequest, SwarmBudget};
@@ -183,8 +192,8 @@ lifecycle.transition(mycel_swarm::AgentState::Ready)?;
 lifecycle.transition(mycel_swarm::AgentState::Running)?;
 ```
 
-**5. Discover a capability before deciding whether to use it** (`mycel-registry`)
-— discovery never implies authorization:
+5. Discover a capability before deciding whether to use it (`mycel-registry`).
+Discovery authorizes nothing:
 
 ```rust
 use mycel_registry::{DiscoveryQuery, Registry};
@@ -200,14 +209,14 @@ let found = registry.discover(&DiscoveryQuery {
 Every decision above is appended to the hash-chained log in `mycel-audit` so
 it's attributable and tamper-evident after the fact.
 
-### §06 — non-negotiable principles
+### §06 non-negotiable principles
 
 - Framework-, model-, vendor- and infrastructure-neutral.
 - Secure by default: cognition, authorization, execution and validation are separate authorities.
 - Multi-tenant and auditable from the start.
-- Adopted incrementally — use only the authorization core, only evaluation, or the full adaptive runtime.
+- Adopted incrementally: use only the authorization core, only evaluation, or the full adaptive runtime.
 
-### §07 — workspace
+### §07 workspace
 
 ```
 crates/
@@ -224,15 +233,15 @@ crates/
   mycel-learning evaluator-gated promotion pipeline, rollback on regression
   mycel-examples reference swarm scenario wiring every crate into one flow
   mycel-trading trading swarm scenario — second platform consumer
-  mycel-server  the runtime as one process, with an HTTP API and an MCP endpoint
+  mycel-connector runs beside an old bookkeeping program on a customer's computer
+  mycel-server  the runtime as one process, with an HTTP API, MCP endpoints and the web workspace
+python/         solvers for optimization, reconciliation and scheduling, with a command line
 apps/
   dashboard     static status snapshot (open apps/dashboard/index.html)
 web/            the workspace and site that mycel-server serves
 ```
 
-More crates land as each roadmap phase ships.
-
-### §08 — running the server
+### §08 running the server
 
 `mycel-server` runs the crates above as one process and serves the web workspace.
 
@@ -242,43 +251,308 @@ $ MYCEL_MODEL=openrouter:anthropic/claude-haiku-5.5 cargo run -p mycel-server
 $ open http://127.0.0.1:4000
 ```
 
-An objective goes to a coordinator agent, which splits it only when the parts
-are independent. Each worker holds a signed grant narrowed to its own
+With Docker, write a file named `.env` with your model, its API key and a password for the
+server, and start it:
+
+```bash
+umask 077
+echo "MYCEL_MODEL=claude-opus-5-6
+ANTHROPIC_API_KEY=your key
+MYCEL_TOKEN=$(openssl rand -hex 32)" > .env
+docker compose up --build
+```
+
+The server is then at http://localhost:4000 and asks for the `MYCEL_TOKEN` in that file. Its
+data is kept in a volume. The first build takes a few minutes and the image is 1.6 GB. It has
+every solver except `theorem-prover`, which needs Lean.
+
+An objective goes to a coordinator agent, which decides whether to split it. Parts
+that do not need each other are worked on at the same time, and a part that needs
+the results of others waits for them. Each worker holds a signed grant narrowed to its own
 resources and works its task one tool call at a time. Every call is checked
 against the grant chain and the policy before it runs, then written to the
 audit log. The coordinator reviews each result, and a rejected task goes to a
-different worker.
+different worker. When nobody is left to redo it, the coordinator plans that task
+another way, once.
+
+After a restart, an objective that was cut off is marked as failed and can be
+continued from its page, or with `POST /api/objectives/{id}/continue`. Tasks that
+were finished stay finished. The agents are told about the call that was running
+when the server stopped, since nobody knows whether it took effect.
 
 | variable | what it does |
 |---|---|
-| `MYCEL_MODEL` | `openai:`, `openrouter:`, `ollama:` or `compatible:` followed by a model name. Anything else is read as an Anthropic model id. `openai`, `openrouter` and Anthropic need their API key variable, and `compatible` needs `MYCEL_MODEL_URL`. Unset, the server uses a stand-in that makes no model calls. |
-| `MYCEL_DB` | SQLite file, `mycel.db` by default. Agents, mail, the audit chain, spawn limits, learned skills and the stop switch are stored there and survive a restart. Agent directories sit next to it in `<file>-agents/`. |
+| `MYCEL_MODEL` | `openai:`, `openrouter:`, `deepseek:`, `gemini:`, `azure:`, `bedrock:`, `ollama:` or `compatible:` followed by a model name. Anything else is read as an Anthropic model id. Each hosted provider needs its API key variable, such as `DEEPSEEK_API_KEY`, and `compatible` needs `MYCEL_MODEL_URL`, for example that of a llama.cpp server. For `azure:` the name is that of your deployment, with `AZURE_OPENAI_ENDPOINT` and `AZURE_OPENAI_API_KEY`. For `bedrock:` it is the model id, with `AWS_REGION` and a Bedrock API key in `AWS_BEARER_TOKEN_BEDROCK`. Claude models read repeated instructions from a prompt cache. Unset, the server uses a stand-in that makes no model calls. |
+| `MYCEL_MODEL_SMALL` | A cheaper model, written like `MYCEL_MODEL`, that splits objectives and writes summaries. |
+| `MYCEL_MODEL_CHECK` | A model, written like `MYCEL_MODEL`, that judges the results of the agents. Unset, the model that did the work also judges it. |
+| `MYCEL_MODEL_FALLBACK` | A model that is asked once when the first one fails. |
+| `MYCEL_HIDE_DETAILS` | Set to `1`, email addresses, phone, card and US social security numbers are replaced by marks before text goes to a model provider, and put back in its reply. Names and postal addresses are not recognized. |
+| `MYCEL_MAX_TOKENS` | The most model tokens one objective may use, 500,000 by default. An objective that reaches it fails instead of spending more. |
+| `MYCEL_PRICES` | What models cost, in dollars for a million tokens read and written, written `<model>=<read>/<written>`, for example `my-model=1/5`. Two more numbers price the tokens read from and written to a prompt cache: `my-model=1/5/0.1/1.25`. Separate several models with commas. The cost of each objective is then shown. |
+| `MYCEL_MAX_COST` | The most dollars one objective may cost. It needs `MYCEL_PRICES`, and a model without a price is then not used. |
+| `MYCEL_MAX_SECONDS` | The most seconds one objective may take, with the time it waits for you. One can also be given a limit of its own when it starts. An objective that reaches it fails, and continuing it starts the clock again. |
+| `MYCEL_MODELS` | Other model names the same provider serves, separated by commas. An objective can then ask for one of them. |
+| `MYCEL_ORG` | This organization's domain, `mycel.workspace` by default. It names every agent and is written into every grant. Give each server a domain of its own before two of them work together. A runner and a policy file have to name the same domain as their server. |
+| `MYCEL_DB` | SQLite file, `mycel.db` by default. Agents, mail, the audit chain, spawn limits, learned skills and the stop switch are stored there and survive a restart. Agent directories sit next to it in `<file>-agents/`, and the key that signs grants in `<file>-key`, which only the server's user may read. |
 | `MYCEL_ADDR`, `MYCEL_TOKEN` | Listen address, `127.0.0.1:4000` by default. Any address other than loopback needs a token. |
-| `MYCEL_SANDBOX` | Agent shell commands run under bubblewrap with no network and no host files, each capped at 10 seconds, 100 MB per file and 4 GB of memory. If bubblewrap is missing, the terminal tool refuses to run. `none` runs commands as your own user and asks you to approve each one. |
+| `MYCEL_SANDBOX` | Agent shell commands run under bubblewrap with no network and no host files, each capped at 10 seconds, 256 processes, 100 MB per file and 4 GB of memory. An agent whose directory passes 500 MB can delete files but not write, and a command that takes it past that while running is stopped. If bubblewrap is missing, the terminal tool refuses to run. `none` runs commands as your own user, without those limits, and asks you to approve each one. |
+| `MYCEL_SECRET_<NAME>` | A password or key agents can fill into a page without seeing it, written `<site>:<value>`, for example `MYCEL_SECRET_GITHUB=github.com:...`. It is only typed into pages on that site, never stored in the database, and removed from everything the agent reads back. |
+| `MYCEL_RUNNERS`, `MYCEL_RUNNER_TOKEN` | Puts an agent's terminal and browser on a machine of its own: `worker-1=https://host:4100,worker-2=...`. On each of those machines run `MYCEL_TOKEN=<the runner token> MYCEL_TRUST_KEY='<the server's public key>' mycel-server runner`. The server prints that key when it starts. The address must be https unless the runner is on this machine. |
+| `MYCEL_POLICY` | Path to a policy file that replaces the built-in one, for example to let agents click without asking. |
 | `MYCEL_BROWSER` | Path to a Chromium binary for the browser tool. Unset, the server looks on `PATH` and in Playwright's download folder. With no Chromium, agents have no browser. |
+| `MYCEL_INTEGRATION_<NAME>_TOKEN` | The token for the connected service named `<name>`, sent as a bearer token. It is never stored in the database. |
+| `MYCEL_TOKEN_KEY` | 64 hexadecimal digits that encrypt the tokens of services a person signs in to. Make them with `openssl rand -hex 32` and keep a copy elsewhere: without this key the server does not start once such tokens are stored. |
+| `MYCEL_PUBLIC_URL` | The https address people open this server at. Services send people back to `/oauth/callback` there. Unset, the server uses its own address if that is on this machine. |
+| `MYCEL_INTEGRATION_<NAME>_CLIENT_SECRET` | The client secret for signing in to the service named `<name>`, if it gave you one. |
+| `MYCEL_WEBHOOK_URL`, `MYCEL_WEBHOOK_SECRET` | Where to send a message when an objective or a solve ends, or when something waits for a person. It is signed as [Standard Webhooks](https://www.standardwebhooks.com) describes, with a secret that starts with `whsec_`. It names what happened and holds no content. |
+| `MYCEL_STAFF`, `MYCEL_INSURERS`, `MYCEL_PRACTICE` | For policy changes, described below: who may ask for one, the file with the insurers' forms, and `1` to add a made-up insurer to try it on. |
+| `MYCEL_REVIEW_FIXES` | Set to `1`, a fix learned from a recovery is kept only after you approve it in the inbox. Unset, it is kept as soon as the recovered result has been verified. |
+| `MYCEL_PYTHON` | A Python that has the solver package from `python/`, for example `python/.venv/bin/python`. Unset, the server tries `python3` and runs without solvers if the package is not there. |
+| `MYCEL_LEAN` | The folder of a Lean 4 toolchain, for `theorem-prover`. Unset, the server looks for `lean` on the path and in `~/.elan/bin`. |
+| `MYCEL_RUST` | The folder of a Rust toolchain, for solvers that compile a program. Unset, the server asks the `rustc` on the path or in `~/.cargo/bin`. |
 | `MYCEL_MAIL_DOMAIN` | Gives each agent the address `<name>@<domain>` and an inbox. Agents can then mail each other. |
 | `RESEND_API_KEY` | Lets agents mail addresses outside that domain through Resend. `MYCEL_MAIL_API` points at a compatible API instead. |
+| `MYCEL_MAIL_WEBHOOK_SECRET` | The signing secret of a Resend webhook for the `email.received` event, sent to `/hooks/resend` on this server. Mail from outside then reaches agents' inboxes. It also needs `RESEND_API_KEY`, which the server uses to fetch each message. |
+
+#### What an agent has
 
 An agent keeps its name, identity, directory, browser profile and mailbox
-from one objective to the next. It has four tools:
+from one objective to the next. It has up to six kinds of tool:
 
 - a terminal in its own sandboxed directory
-- a web page reader
-- a browser that reads a page after its scripts have run
+- a web page reader, and a downloader that saves one public file of up to
+  20 MB into its directory under `downloads/`. Its terminal has no network,
+  so this is how it gets a data file or a repository archive.
+- a browser with one page that stays open while it works, where it can
+  click, type and submit forms
 - a mailbox
+- the tools of any service you connect
+- the solvers (§09), when the package is installed
 
-Sending an email always waits for your approval, and the request shows the
-whole message. A web request to an address the task did not name also waits,
-once the agent has read a page or its mail, because that text can carry
-instructions. Mail from outside reaches an agent when whatever receives mail
-for the domain posts it to `/api/mail/inbound` as JSON with `from`, `to`,
-`subject` and `text`.
+Mail from outside reaches an agent in one of two ways. With Resend, point
+a webhook for `email.received` at `/hooks/resend` and set
+`MYCEL_MAIL_WEBHOOK_SECRET`. The server checks each webhook's signature,
+refuses one more than five minutes old, and fetches the message from Resend.
+With anything else that receives mail for the domain, have it post the
+message to `/api/mail/inbound` as JSON with `from`, `to`, `subject` and
+`text`, using the server's access token.
+
+#### What waits for your approval
+
+The built-in policy makes four things wait for your approval every time:
+sending an email, where the request shows the whole message, clicking or
+typing in a page, filling in a stored secret, where the request shows its
+name, and calling a connected service, where the request shows the tool and
+its arguments. A web request or download to an address the task did not
+name also waits, under any policy, once the agent has read a page or its
+mail, because that text can carry instructions.
+
+A request waits up to a day for your answer. A grant lasts 30 minutes, and
+each agent's grant is replaced before it runs out, so an objective can run
+or wait for longer than that.
+
+#### Outside services
+
+You can connect outside services on the Connections screen: an MCP server,
+or an HTTP API that publishes an OpenAPI document in JSON or YAML. The
+server asks an MCP server which tools it has, whether that server answers
+with JSON or with an event stream, and reads an API's operations
+from its document. Agents call either kind with
+`use <service>.<tool> | {arguments}`. The built-in policy makes every such
+call wait for your approval. A rule can let chosen ones run, and so can a policy
+file, for example everything under `service://github/*`. A service address must be
+https unless the service runs on the same machine.
+
+A service's first 40 tools are kept. For an API with more, name the ones
+you want when you connect it, by name or by the start of a name followed by
+`*`, such as `issues*`. An OpenAPI document may only send requests to the
+host it was read from. When the API runs somewhere else, give the API's
+address yourself when you connect it.
+
+A service that people sign in to is set up on the same screen, with the
+addresses, client ID and scopes from its developer page. The server uses OAuth 2 with
+PKCE, stores the tokens encrypted, and renews them before they end. When a service
+refuses to renew one, nothing is sent to it until somebody signs in again. Signing out
+deletes the tokens and asks the service to end them.
+
+When a write gets no clear answer, it is reported as unknown and is not tried again,
+because it may have been carried out.
+
+#### Rules
+
+After you approve a call to a connected service, the inbox offers to always allow
+calls like it. You choose for each argument whether it has to be the same, at most
+some number, or anything. A rule can also ask every time or refuse. When
+rules disagree, refusing wins, then asking. Only a signed-in person can make or
+change a rule, and none gives an agent more than its grant covers. If a service
+changes a tool, the rules for that tool rest until you say that they still fit. The
+Rules screen shows how often each one was used and turns them on and off.
+
+#### Other AIs that use your services
+
+Any AI that speaks MCP can call your connected services without starting an
+objective. Make a key for it on the External agents screen and choose which services
+it opens. For Claude Code:
+
+```
+$ claude mcp add --transport http mycel https://your-server/mcp --header "Authorization: Bearer <the key>"
+```
+
+Its calls take the same steps as an agent's. One that a rule allows runs at once.
+Any other returns the status `waiting` and an id, and appears in your inbox. The AI
+asks `mycel_result` for the outcome. An approved call runs once, exactly as you saw it,
+even if the server restarts in between. The server stores only a hash of each key, the
+log names the key behind every call, and a revoked key stops working at its next one.
+
+The hosted Claude apps can use such a key if the server has a public https address.
+ChatGPT accepts no fixed key, so it cannot connect yet.
+
+#### Old programs on a customer's computer
+
+`mycel-connector` is a small program for the computer that an old bookkeeping program
+runs on. Make a pairing code on the Connections screen, then on that computer:
+
+```
+$ mycel-connector pair https://your-server ABCD-EFGH-JKLM
+$ mycel-connector run
+```
+
+It only connects outward, so no port has to be opened. It offers seven actions: find
+customers, vendors, items and invoices, read an invoice, create a customer and create an
+invoice. It takes no commands, queries or file names, and it checks the grant and the
+proof of each call itself. When the computer is off, calls fail and say so, and none is
+kept to run later.
+
+So far it comes with one program, a company that does not exist. No real one is
+supported yet, and it has been compiled for Windows but not run there.
+
+#### Policy changes for an insurance agency
+
+Staff listed in `MYCEL_STAFF` (`Dana Lee <dana@agency.example>, ...`) forward a client's
+email to `requests@<your mail domain>`, or paste it on the Policy changes screen. A model
+says which words of the email mean what. Code then looks every value up in the email,
+finds the policy in the agency's own list, and fills in the insurer's form. Somebody
+reads the sentence that says what will change, and approves it. The server submits the
+form once and drafts the reply.
+
+`MYCEL_INSURERS` names a file with a recipe for each insurer: the page to
+sign in on, the links to follow, the label of each field, the one button that submits,
+and the words in front of the confirmation number. Anything else that would need a
+click stops the job. With `MYCEL_PRACTICE=1` there is a made-up insurer to try it on.
+Check that an insurer's terms and your contract allow this before you write a recipe for
+it. No real insurer has been tried.
+
+#### Partner organizations
+
+Two organizations can work together without sharing a token. Each gives
+the other its domain, its address and its public key, shown on the External
+agents screen, and adds the other as a partner there. A partner's agents
+can then call `/federation/mcp` on your server to start an objective and
+follow it. Every call has to carry a grant the partner signed for your
+organization, with a proof for that exact request. The same grant is
+refused by any other organization, and a second use of it is refused by
+yours. What a partner starts always waits for your approval, it is filed
+under a project of its own, and the partner sees no other objectives. To
+have your agents call a partner, give its address when you add it and
+connect that address on the Connections screen. Calls to it then carry a
+grant of yours made out to that partner.
+
+#### Other agents on your own side
+
+An agent you already use, such as Claude Code, Codex or Cursor, can hand
+Mycel an objective over MCP at `POST /mcp`, with the access token. It gets
+four tools: start an objective, read one's status, list the latest 20, and
+stop everything. With the solvers installed it gets three more, to list them,
+solve a problem and read the result. What it starts waits for your approval unless it asks
+otherwise.
+
+#### Files, limits and projects
+
+You can attach up to five files of 1 MB each to an objective. Each of its
+agents finds them in its directory under `attachments/`. The files an agent
+leaves in its directory can be downloaded from the Fleet screen, whichever
+machine that directory is on. An objective can also be given a token limit
+of its own, below the server's, a model from `MYCEL_MODELS`, and only some
+of the tools. Its agents' grants then cover those tools and no others.
+
+Notes saved under Memory are handed to every agent with its task, up to
+6,000 characters. When there are more, the notes that share most words with
+the objective are the ones handed over. An
+objective can be filed under a project, and a note saved for a project goes
+only to that project's agents. An automation runs an objective again on a
+schedule, every ten seconds at the shortest.
+
+#### Steering, pausing and stopping
+
+You can steer, pause or stop one objective from its page without touching
+the others, and the Swarms screen has pause and stop for each one that is
+running. A paused objective finishes the step it is on and waits until you
+resume it. A stopped one ends as failed at its next step.
 
 You can retire an agent from the Fleet screen. Its grants stop verifying at
 once, the objective it is working on fails, and it is never used again.
 
-Not built yet: clicking and signing in from the browser, a separate machine
-per agent, and total disk or process limits for an agent's directory.
+#### Agents on their own machines
+
+A runner gives an agent's terminal, files and browser their own machine. Its
+mailbox stays on the server. The runner checks every call itself: the call
+has to carry the agent's grant chain, signed under the server's key, and the
+agent's proof for that exact command, which works once. Someone who steals
+the runner token can run nothing with it. When you retire an agent, the
+server tells its runner, which refuses that agent's grants from then on,
+across its own restarts too. An agent solves problems on that machine as well,
+when the runner has the solver package. Name its Python there in `MYCEL_PYTHON`.
+
+### §09 solvers
+
+Some problems have an answer a program can check. `python/` holds solvers for
+twenty-one of them, and each run ends in a verdict from separate code that reads
+the input files again. They use no language model.
+
+| solver | measured on | result |
+|---|---|---|
+| `document-audit` | 20 invented ledgers of 400 invoices with planted errors | finds 99.7% of the errors, and 96% of what it reports is a planted error |
+| `inventory-optimizer` | real weekly sales of 60 products, four quarters in turn | meets the 95% target in 3 quarters, as the textbook method does, at 6% lower cost overall and slightly lower service. It refuses to sign off the one that missed. |
+| `workforce-scheduler` | 7 public nurse rostering instances | keeps every rule in all 7 and equals the best published value in 3. The other 4 ended 0.2% to 17% above it after 50 seconds each. |
+| `vehicle-router` | 7 public vehicle routing instances | passes every check in all 7. Costs average 0.24% above the best published ones, equal the best in 1, and are 0.56% above it at worst. |
+| `project-planner` | 16 public project scheduling instances of 90 tasks | passes every check in all 16, and finishes as early as the best known plan in 13. The other 3 are 1% to 6% later. |
+| `timetable-planner` | 7 public university timetables | keeps every rule in all 7 and reaches the best known penalty in 3. The penalties add up to 258 after 45 seconds each, against 184 for the best known. |
+| `data-quality` | 6 public tables with known corrections | 85% to 100% of its repairs are right in 5 tables. In the sixth none matches the corrected version, which is damaged itself. |
+| `energy-saver` | a year of readings from 20 real buildings | predicts an hour with a median error of 15.5%, against 21.1% for the average of that hour, and finds 178 of 200 faults added to the readings |
+| `site-planner` | 20 public location problems of 100 to 900 places | reaches the proven best total in all 20, at up to 30 seconds each |
+| `incident-finder` | 310 failures caused on purpose in two public microservice systems | names the faulty service first in 229 of 250 cases of starved or slowed services, against 131 for the signal with the highest peak. For faults in the code it manages 11 of 60, against 18. |
+| `experiment-analyst` | 5 NIST datasets, 13 published vaccine trials, 2,000 invented experiments | agrees with NIST to 10 digits or more in 4 datasets and refuses to sign off the fifth. It claims a false difference in 4.7% of the experiments, against 28% without its correction. |
+| `spending-review` | 22,640 contracts of the City of Chicago | finds all 200 split purchases and all 200 repeats that were added |
+| `cloud-costs` | 100 invented bills with 400 planted rises | finds 381, with 7 false ones. Comparing each week with the last finds 330, with 300 false ones. |
+| `code-repair` | 30 faults written into 10 small programs | fixes 20, judged by tests it did not see. Claude Haiku 5.5 alone fixes 28. |
+| `traffic-planner` | 4 public road networks with published solutions | passes every check in all 4, and is within 0.0005% of the best published objective in each |
+| `distribution-planner` | 19 public warehouse problems from OR-Library | the best published cost in all 19 |
+| `architecture-review` | the imports of 8 public Python packages | proves the smallest number of imports to change in all 8: 384 places, where removing every import that leads back takes 818 |
+| `agent-review` | 5 generated logs of 200 agent runs each, with faults put in | finds all 171 faulty runs and blames no sound one. Real logs have not been tried. |
+| `theorem-prover` | 142 statements in Lean 4, 60 of them false | proves 81 of the 82 true ones and none of the false ones |
+| `literature-finder` | 250 abstracts from two searches of Europe PMC | reads 261 of 331 intervals and lists the other 70. The 50 that were compared with their sentences were right. |
+| `hypothesis-finder` | 900 invented tables, half of them without any real relationship | makes a false claim in 2.8% of the tables, against 72% for believing every pattern, and finds 91% to 93% of the real ones |
+
+```
+$ cd python && python3 -m venv .venv && .venv/bin/pip install -e '.[all]'
+$ .venv/bin/mycel solve workforce-scheduler --config src/mycel/solvers/workforce/example/problem.yaml
+$ cd .. && MYCEL_PYTHON=$PWD/python/.venv/bin/python cargo run -p mycel-server
+```
+
+With `MYCEL_PYTHON` set, the Solve page in the web app runs any of them on your
+files, or on its example. Describe your problem in plain words, and it finds the solver
+that fits. It shows the answer with its checks, and can check it
+again, solve it again, or save it with its inputs or as a report. The flow builder on the same page joins solvers, so
+that one takes the table another made, and an editor lets you write a new one. Agents can solve the files in their own directory, on their
+own machine if they have one. Each solve runs in the same sandbox as their terminal, without a network, and
+goes through the same grant, policy and audit steps.
+
+Start with [python/README.md](python/README.md). The
+[benchmark results](python/benchmarks/README.md) include the cases the solvers
+lose, [solver platform](docs/solver-platform.md) explains the design, and
+[progress](docs/solver-progress.md) lists what is not built. To help, see
+[CONTRIBUTING.md](CONTRIBUTING.md). [THIRD-PARTY.md](THIRD-PARTY.md) names the work of
+others that mycel uses.
 
 ---
 
