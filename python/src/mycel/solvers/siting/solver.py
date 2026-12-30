@@ -7,11 +7,12 @@ from pydantic import Field
 
 from mycel import compute
 from mycel.core import Candidate, Check, Finding, Infeasible, NeedsInput, Problem, Solver, Strict, TooLarge
-from mycel.skills import tables
+from mycel.skills import constraints, tables
+from mycel.skills.geography import distance
 
 from .check import check
 
-MOST, EARTH = 1000, 6371.0088
+MOST = 1000
 EXACT = 20_000  # pairs of place and site up to which the whole problem goes to the optimizer
 YES = {"yes": True, "true": True, "1": True, "open": True, "no": False, "false": False, "0": False, "": False}
 
@@ -30,9 +31,7 @@ def yes(raw: str) -> bool:
 def straight(a: tuple[str, float, float], b: tuple[str, float, float]) -> float:
     if a[0] == "plane":
         return math.hypot(a[1] - b[1], a[2] - b[2])
-    (p, l), (q, m) = ((math.radians(v) for v in x[1:]) for x in (a, b))
-    h = math.sin((q - p) / 2) ** 2 + math.cos(p) * math.cos(q) * math.sin((m - l) / 2) ** 2
-    return 2 * EARTH * math.asin(math.sqrt(min(1.0, h)))
+    return distance(a[1:], b[1:])
 
 
 def position(row: Any, name: str) -> tuple[str, float, float]:
@@ -77,9 +76,7 @@ class Data:
             for i, p in enumerate(a):
                 way[i] = [straight(p, q) for q in b]
         self.real = way.copy()
-        limits = {c.name: c.value for c in problem.limits()}
-        if any(c.op != "<=" for c in problem.limits()):
-            raise NeedsInput("Give every limit as `name <= number`.")
+        limits = constraints.at_most(problem)
         if "sites" not in limits and "budget" not in limits:
             raise NeedsInput("Say how many sites may be open, as `sites <= number`, or what may be spent, as `budget <= number`.")
         if "budget" in limits and any(r["cost"] is None and not r["open"] for r in self.sites):
@@ -233,7 +230,10 @@ class SitePlanner(Solver):
             _, more = model.cover(model.Town(t.way, t.people, t.cost * 0, t.fixed, len(t.cost), math.inf), seconds)
             if more:
                 reasons.append(f"With no limit on number and money, {len(more)} open sites would.")
-            raise Infeasible(reasons, [Check(name="infeasible", kind="cross_solver", passed=None, detail="HiGHS proved it; no second engine was asked")])
+            other = compute.second("highs", ("scip", "z3"))  # CP-SAT takes whole numbers only
+            said = model.cover(t, seconds, other)[0] if other else ""
+            detail = f"{other} separately finds the problem {said}" if other else "HiGHS proved it; no second engine is installed"
+            raise Infeasible(reasons, [Check(name="infeasible", kind="cross_solver", passed={"infeasible": True, "optimal": False, "feasible": False}.get(said), detail=detail)])
 
     def check(self, problem: Problem, params: Params, solution: dict[str, Any]) -> list[Check]:
         return check(problem, solution)

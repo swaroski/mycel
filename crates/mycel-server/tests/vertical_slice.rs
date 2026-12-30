@@ -449,6 +449,145 @@ async fn an_openai_compatible_server_can_plan_and_summarize() {
     assert!(gone.next("x", &[], "", "").await.is_err());
 }
 
+/// Makes one call, and then fails for as long as `down` says.
+struct Unsteady {
+    down: std::sync::atomic::AtomicBool,
+    seen: std::sync::Mutex<Vec<(String, Vec<mycel_server::provider::Call>)>>,
+}
+
+#[async_trait::async_trait]
+impl mycel_server::provider::ModelProvider for Unsteady {
+    async fn complete(&self, _system: &str, user: &str) -> anyhow::Result<String> {
+        Ok(user.into())
+    }
+    fn name(&self) -> &str {
+        "unsteady"
+    }
+    async fn decompose(&self, _objective: &str) -> anyhow::Result<Vec<String>> {
+        assert!(self.down.load(std::sync::atomic::Ordering::SeqCst), "split only once");
+        Ok(vec!["a".into(), "b".into()])
+    }
+    async fn next(&self, task: &str, calls: &[mycel_server::provider::Call], _tools: &str, _notes: &str) -> anyhow::Result<mycel_server::provider::Next> {
+        use mycel_server::provider::Next;
+        self.seen.lock().unwrap().push((task.into(), calls.to_vec()));
+        if calls.is_empty() {
+            return Ok(Next::Call(format!("echo {task}")));
+        }
+        if task == "b" && self.down.load(std::sync::atomic::Ordering::SeqCst) {
+            // Late enough for the other task to be verified first.
+            tokio::time::sleep(Duration::from_millis(1500)).await;
+            anyhow::bail!("the model is down");
+        }
+        Ok(Next::Done(calls.last().unwrap().1.trim().to_string()))
+    }
+    async fn verify(&self, _task: &str, _calls: &[mycel_server::provider::Call], _result: &str) -> anyhow::Result<bool> {
+        Ok(true)
+    }
+}
+
+#[tokio::test]
+async fn an_objective_that_was_cut_off_goes_on_where_it_stopped() {
+    use std::sync::atomic::Ordering::SeqCst;
+    let provider = Arc::new(Unsteady { down: true.into(), seen: Default::default() });
+    let state = build_app(open_db(":memory:").unwrap(), provider.clone()).await.unwrap();
+    let base = serve(mycel_server::routes::router(state.clone())).await;
+    let http = reqwest::Client::new();
+    let go_on = async |id: &str| http.post(format!("{base}/api/objectives/{id}/continue")).send().await.unwrap().status().as_u16();
+    let row = async |id: &str| -> Value { http.get(format!("{base}/api/objectives/{id}")).send().await.unwrap().json().await.unwrap() };
+    let request = mycel_server::orchestrate::ObjectiveRequest {
+        objective: "a; b".into(),
+        attachments: vec![mycel_server::orchestrate::Attachment { name: "f.bin".into(), content: vec![0, 255, 7] }],
+        ..Default::default()
+    };
+    let id = mycel_server::orchestrate::submit_in(&state, None, request).await.unwrap();
+    assert_eq!(go_on(&id).await, 409, "it is still running");
+    let events = wait_for_terminal_event(&state, &id).await;
+    assert!(events.last().unwrap()["payload"]["error"].as_str().unwrap().contains("the model is down"));
+    assert_eq!((of_kind(&events, "tool.executed").len(), of_kind(&events, "agent.task_verified").len()), (2, 1));
+    assert_eq!(row(&id).await["can_continue"], true);
+
+    // As after a crash in the middle of a call: chosen, and never reported back.
+    let ws = id.clone();
+    state.db.run(move |conn| conn.execute("UPDATE workspaces SET status = 'running' WHERE id = ?1", [&ws])).await.unwrap();
+    state.emit(&id, "model.plan", serde_json::json!({ "agent": "x", "task_id": "task-2", "step": 2, "command": "send the letter" })).await.unwrap();
+    mycel_server::orchestrate::recover(&state).await.unwrap();
+
+    provider.down.store(false, SeqCst);
+    provider.seen.lock().unwrap().clear();
+    assert_eq!((go_on(&id).await, go_on(&id).await, go_on("nothing").await), (202, 409, 409));
+    for _ in 0..200 {
+        if row(&id).await["status"] == "completed" {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(25)).await;
+    }
+    // Only the open task was taken up, with the call it had made and the one nobody knows about.
+    let seen = provider.seen.lock().unwrap().clone();
+    assert_eq!((seen.len(), seen[0].0.as_str(), seen[0].1.len()), (1, "b", 2), "{seen:?}");
+    assert_eq!((seen[0].1[0].0.as_str(), seen[0].1[0].1.trim(), seen[0].1[1].0.as_str()), ("echo b", "b", "send the letter"));
+    assert!(seen[0].1[1].1.contains("not known whether"));
+    let events = wait_for_terminal_event(&state, &id).await;
+    assert_eq!((of_kind(&events, "tool.executed").len(), of_kind(&events, "objective.decomposed").len(), of_kind(&events, "objective.received").len()), (2, 1, 1));
+    // The file went to the new agent too, and what is finished is not kept.
+    assert_eq!(of_kind(&events, "files.attached").len(), 3);
+    assert_eq!((&row(&id).await["can_continue"], go_on(&id).await), (&Value::Bool(false), 409));
+}
+
+#[tokio::test]
+async fn an_objective_ends_at_its_limit_in_dollars() {
+    use mycel_server::provider::{ModelProvider, OpenAiCompatible};
+    let mock = axum::Router::new().fallback(axum::routing::any(|| async {
+        axum::Json(serde_json::json!({ "choices": [{ "message": { "content": "ls" } }], "usage": { "prompt_tokens": 1000, "completion_tokens": 100, "total_tokens": 1100, "prompt_tokens_details": { "cached_tokens": 400 } } }))
+    }));
+    let provider = Arc::new(OpenAiCompatible::new("compatible", serve(mock).await, None, "m"));
+    let with = async |prices: &str| {
+        let settings = mycel_server::Settings { prices: mycel_server::prices::Prices::parse(prices).unwrap(), max_cost: Some(0.004), ..Default::default() };
+        let state = mycel_server::build_with(open_db(":memory:").unwrap(), provider.clone() as Arc<dyn ModelProvider>, settings).await.unwrap();
+        let id = mycel_server::orchestrate::submit(&state, "list files".into(), false, false, true).await.unwrap();
+        wait_for_terminal_event(&state, &id).await
+    };
+    // 600 read at $2, 400 from the cache at $1 and 100 written at $10 for a million: $0.0026 a call.
+    let events = with("m=2/10/1/2").await;
+    assert_eq!((of_kind(&events, "model.usage")[0]["dollars"].as_f64(), kinds(&events).last()), (Some(0.0052), Some(&"objective.completed")));
+    let events = with("m=4/20/2/4").await;
+    assert!(events.last().unwrap()["payload"]["error"].as_str().unwrap().contains("cost limit ($0.0052 of $0.0040 spent)"), "{events:?}");
+    // A model whose price nobody wrote down is never asked.
+    let events = with("other=1/1").await;
+    assert!(events.last().unwrap()["payload"]["error"].as_str().unwrap().contains("no price for m") && of_kind(&events, "model.usage").is_empty(), "{events:?}");
+}
+
+#[tokio::test]
+async fn azure_and_bedrock_are_asked_the_way_they_expect() {
+    use axum::routing::any;
+    use mycel_server::provider::{Bedrock, ModelProvider, OpenAiCompatible};
+    let mock = axum::Router::new().fallback(any(|uri: axum::http::Uri, headers: axum::http::HeaderMap, axum::Json(body): axum::Json<Value>| async move {
+        let said = serde_json::json!({ "path": uri.path(), "api-key": headers.get("api-key").map(|v| v.to_str().unwrap()), "bearer": headers.get("authorization").map(|v| v.to_str().unwrap()), "body": body }).to_string();
+        if uri.path().contains("silent") {
+            return axum::Json(serde_json::json!({ "output": { "message": { "content": [{ "reasoningContent": {} }] } } }));
+        }
+        axum::Json(serde_json::json!({
+            "choices": [{ "message": { "content": said } }],
+            "output": { "message": { "role": "assistant", "content": [{ "reasoningContent": {} }, { "text": said }] } }, "usage": { "inputTokens": 5, "outputTokens": 2, "cacheReadInputTokens": 3, "totalTokens": 7 }
+        }))
+    }));
+    let base = serve(mock).await;
+    let read = |text: String| serde_json::from_str::<Value>(&text).unwrap();
+
+    let azure = OpenAiCompatible::azure(&base, "k".into(), "my-deployment");
+    let said = read(azure.complete("s", "u").await.unwrap());
+    assert_eq!((said["path"].as_str(), said["api-key"].as_str(), said["bearer"].is_null(), said["body"]["model"].as_str()), (Some("/openai/v1/chat/completions"), Some("k"), true, Some("my-deployment")));
+
+    let bedrock = Bedrock::new(base.clone(), "k".into(), "openai.gpt-oss-120b-1:0");
+    let run = Arc::new(mycel_server::state::RunContext::new(100));
+    let said = read(mycel_server::state::RUN.scope(run.clone(), bedrock.complete("s", "u")).await.unwrap());
+    assert_eq!((said["path"].as_str(), said["bearer"].as_str(), run.tokens()), (Some("/model/openai.gpt-oss-120b-1:0/converse"), Some("Bearer k"), 10));
+    assert_eq!((&said["body"]["system"], &said["body"]["messages"][0]["content"]), (&serde_json::json!([{ "text": "s" }]), &serde_json::json!([{ "text": "u" }])));
+    // Claude keeps what it has read, and the slash of a profile's address stays in its place.
+    let said = read(Bedrock::new(base.clone(), "k".into(), "arn:aws:bedrock:us-east-1:1:inference-profile/us.anthropic.claude-x").complete("s", "u").await.unwrap());
+    assert!(said["path"].as_str().unwrap().ends_with("inference-profile%2Fus.anthropic.claude-x/converse") && said["body"]["system"][1] == serde_json::json!({ "cachePoint": { "type": "default" } }), "{said}");
+    assert!(Bedrock::new(base, "k".into(), "silent").complete("s", "u").await.is_err());
+}
+
 #[tokio::test]
 async fn another_agent_can_run_and_follow_an_objective_over_mcp() {
     use axum::Json;
@@ -461,7 +600,7 @@ async fn another_agent_can_run_and_follow_an_objective_over_mcp() {
         let state = state.clone();
         async move {
             let msg = serde_json::json!({ "jsonrpc": "2.0", "id": 1, "method": method, "params": params });
-            body(mcp::handle(State(state), Json(msg)).await).await
+            body(mcp::handle(State(state), Default::default(), Json(msg)).await).await
         }
     };
     let tool = |name: &'static str, args: Value| {
@@ -479,7 +618,7 @@ async fn another_agent_can_run_and_follow_an_objective_over_mcp() {
     assert_eq!(rpc("tools/list", Value::Null).await["result"]["tools"].as_array().unwrap().len(), if state.solvers.is_some() { 7 } else { 4 });
     assert_eq!(rpc("nope", Value::Null).await["error"]["code"], -32601);
     let note = serde_json::json!({ "jsonrpc": "2.0", "method": "notifications/initialized" });
-    assert_eq!(mcp::handle(State(state.clone()), Json(note)).await.status(), 202);
+    assert_eq!(mcp::handle(State(state.clone()), Default::default(), Json(note)).await.status(), 202);
 
     assert!(tool("mycel_run_objective", serde_json::json!({ "objective": "  " })).await.0);
     let (failed, text) = tool("mycel_run_objective", serde_json::json!({ "objective": "list files", "dry_run": true })).await;
@@ -506,6 +645,10 @@ struct Scripted {
     rejections: std::sync::atomic::AtomicUsize,
     /// The background the swarm handed over with the last step.
     notes: std::sync::Mutex<String>,
+    /// What it plans in place of a task that failed.
+    instead: &'static [&'static str],
+    /// The task and what it was given, each time an agent begins one.
+    begun: std::sync::Mutex<Vec<(String, String)>>,
 }
 
 #[async_trait::async_trait]
@@ -519,9 +662,17 @@ impl mycel_server::provider::ModelProvider for Scripted {
     async fn decompose(&self, _objective: &str) -> anyhow::Result<Vec<String>> {
         Ok(self.tasks.iter().map(|t| t.to_string()).collect())
     }
+    async fn replan(&self, _objective: &str, _task: &str, _calls: &[mycel_server::provider::Call], _tools: &str) -> anyhow::Result<Vec<String>> {
+        Ok(self.instead.iter().map(|t| t.to_string()).collect())
+    }
     async fn next(&self, task: &str, calls: &[mycel_server::provider::Call], _tools: &str, notes: &str) -> anyhow::Result<mycel_server::provider::Next> {
         use mycel_server::provider::Next;
         *self.notes.lock().unwrap() = notes.to_string();
+        let given = calls.first().filter(|c| c.0 == mycel_server::provider::GIVEN).map(|c| c.1.clone());
+        let calls = &calls[usize::from(given.is_some())..];
+        if calls.is_empty() {
+            self.begun.lock().unwrap().push((task.into(), given.unwrap_or_default()));
+        }
         // The script is `;`-separated calls, made in order, then a result.
         let script: Vec<String> = if self.plan.is_empty() { vec![format!("echo {task}")] } else { self.plan.split(';').map(|c| c.trim().to_string()).collect() };
         Ok(match script.get(calls.len()) {
@@ -531,12 +682,12 @@ impl mycel_server::provider::ModelProvider for Scripted {
     }
     async fn verify(&self, task: &str, _calls: &[mycel_server::provider::Call], _result: &str) -> anyhow::Result<bool> {
         use std::sync::atomic::Ordering::SeqCst;
-        Ok(!(task == "a" && self.rejections.fetch_update(SeqCst, SeqCst, |n| n.checked_sub(1)).is_ok()))
+        Ok(task != "never" && !(task == "a" && self.rejections.fetch_update(SeqCst, SeqCst, |n| n.checked_sub(1)).is_ok()))
     }
 }
 
 fn scripted(tasks: &'static [&'static str], plan: &'static str, rejections: usize) -> Arc<Scripted> {
-    Arc::new(Scripted { tasks, plan, rejections: rejections.into(), notes: Default::default() })
+    Arc::new(Scripted { tasks, plan, rejections: rejections.into(), notes: Default::default(), instead: &[], begun: Default::default() })
 }
 
 fn of_kind<'a>(events: &'a [Value], kind: &str) -> Vec<&'a Value> {
@@ -545,6 +696,59 @@ fn of_kind<'a>(events: &'a [Value], kind: &str) -> Vec<&'a Value> {
 
 async fn agents(state: &Arc<mycel_server::state::AppState>) -> Value {
     body(mycel_server::routes::ops::agents(axum::extract::State(state.clone())).await).await
+}
+
+#[tokio::test]
+async fn a_task_waits_for_the_results_it_needs() {
+    let model = scripted(&["a", "b", "after 1, 2: c", "after 3: d"], "", 0);
+    let state = build_app(open_db(":memory:").unwrap(), model.clone()).await.unwrap();
+    let ws = mycel_server::orchestrate::submit(&state, "x".into(), false, false, false).await.unwrap();
+    let events = wait_for_terminal_event(&state, &ws).await;
+    assert_eq!(kinds(&events).last(), Some(&"objective.completed"), "{:?}", events.last());
+    let begun = model.begun.lock().unwrap().clone();
+    assert_eq!(begun[2..].iter().map(|b| b.0.as_str()).collect::<Vec<_>>(), ["c", "d"]);
+    assert!(begun[0].1.is_empty() && begun[1].1.is_empty());
+    assert!(begun[2].1.contains("Task: a\nResult: a") && begun[2].1.contains("Task: b\nResult: b"), "{begun:?}");
+    assert!(begun[3].1.contains("Result: c") && !begun[3].1.contains("Task: a"), "{begun:?}");
+    // What it was told is no call of its own.
+    assert!(of_kind(&events, "model.plan").iter().all(|p| p["step"] == 1));
+}
+
+#[tokio::test]
+async fn a_task_that_failed_is_planned_another_way_once() {
+    let run = async |tasks, instead, rejections| {
+        let model = Arc::new(Scripted { tasks, plan: "", rejections: std::sync::atomic::AtomicUsize::new(rejections), notes: Default::default(), instead, begun: Default::default() });
+        let state = build_app(open_db(":memory:").unwrap(), model.clone()).await.unwrap();
+        let ws = mycel_server::orchestrate::submit(&state, "x".into(), false, false, false).await.unwrap();
+        (wait_for_terminal_event(&state, &ws).await, model.begun.lock().unwrap().clone())
+    };
+    let (events, begun) = run(&["a", "after 1: z"], &["b", "after 1: c"], 9).await;
+    assert_eq!(kinds(&events).last(), Some(&"objective.completed"), "{:?}", events.last());
+    let new = of_kind(&events, "objective.replanned");
+    assert_eq!((new.len(), &new[0]["task_id"], &new[0]["tasks"], of_kind(&events, "agent.task_rejected").len()), (1, &"task-1".into(), &serde_json::json!(["b", "after 1: c"]), 2));
+    // Two agents tried the first task. Then came its replacements, and last what had waited for it.
+    assert_eq!(begun.iter().map(|b| b.0.as_str()).collect::<Vec<_>>(), ["a", "a", "b", "c", "z"]);
+    assert!(begun[2].1.contains("rejected. That agent reported: a") && begun[4].1.contains("Task: c") && begun[4].1.contains("Task: b"), "{begun:?}");
+    // One agent alone gets a second way too, and never a third.
+    let (events, begun) = run(&["a"], &["never"], 9).await;
+    assert!(kinds(&events).last() == Some(&"objective.failed") && of_kind(&events, "objective.replanned").len() == 1 && begun.len() == 2, "{begun:?}");
+}
+
+#[tokio::test]
+async fn an_agent_that_makes_the_same_call_again_and_again_is_stopped() {
+    // The fourth call is refused with a reason, and a fifth ends the task.
+    let state = build_app(open_db(":memory:").unwrap(), scripted(&["b"], "echo x; echo x; echo x; echo x; echo x; echo x", 0)).await.unwrap();
+    let ws = mycel_server::orchestrate::submit(&state, "b".into(), false, false, false).await.unwrap();
+    let events = wait_for_terminal_event(&state, &ws).await;
+    assert_eq!((of_kind(&events, "tool.executed").len(), of_kind(&events, "agent.stuck").len()), (3, 1), "{events:?}");
+    assert!(of_kind(&events, "agent.task_verified")[0]["result"].as_str().unwrap().contains("kept making the same call: echo x"));
+    // One that takes the hint goes on, and so does one whose calls differ in between.
+    for plan in ["echo x; echo x; echo x; echo x; echo y", "echo x; echo x; echo y; echo x; echo x"] {
+        let state = build_app(open_db(":memory:").unwrap(), scripted(&["b"], plan, 0)).await.unwrap();
+        let ws = mycel_server::orchestrate::submit(&state, "b".into(), false, false, false).await.unwrap();
+        let events = wait_for_terminal_event(&state, &ws).await;
+        assert!(!of_kind(&events, "agent.task_verified")[0]["result"].as_str().unwrap().contains("kept making"), "{plan}");
+    }
 }
 
 #[tokio::test]
@@ -1474,7 +1678,7 @@ async fn agents_call_an_api_described_by_an_openapi_document() {
     assert!(!format!("{events:?}").contains(TOKEN));
 
     // What was connected is read back from the database as it was.
-    let again = mycel_server::integrations::Integrations::open(state.db.clone(), Default::default(), state.federation.clone()).await.unwrap().list();
+    let again = mycel_server::integrations::Integrations::open(state.db.clone(), Default::default(), state.integrations.sign_ins.clone(), state.federation.clone()).await.unwrap().list();
     assert_eq!((again.len(), again[0].kind, again[0].base.clone()), (1, mycel_server::integrations::Kind::Openapi, Some(format!("{api}/api"))));
     assert!(again[0].tools.iter().all(|t| t.http.is_some()));
 }
@@ -1776,7 +1980,7 @@ async fn a_large_api_is_connected_with_the_tools_the_operator_names_and_the_addr
     assert!(state.integrations.call("tracker", "users_list", serde_json::json!({})).await.unwrap_err().to_string().contains("no tool named users_list"));
 
     // What was chosen is remembered across a restart.
-    let again = mycel_server::integrations::Integrations::open(state.db.clone(), Default::default(), state.federation.clone()).await.unwrap();
+    let again = mycel_server::integrations::Integrations::open(state.db.clone(), Default::default(), state.integrations.sign_ins.clone(), state.federation.clone()).await.unwrap();
     assert_eq!(again.list()[0].only, ["issues*"]);
 }
 
@@ -1797,4 +2001,265 @@ async fn the_audit_chain_is_checked_as_it_grows_without_reading_it_all_again() {
     assert_eq!(listed.as_array().unwrap().iter().map(|e| e["action"].as_str().unwrap()).collect::<Vec<_>>(), ["d", "c", "b", "a"]);
     let system: Value = reqwest::get(format!("{base}/api/system")).await.unwrap().json().await.unwrap();
     assert_eq!(system["audit"], serde_json::json!({ "events": 4, "chain_valid": true }));
+}
+
+/// A bank with an API document. It keeps every payment it takes, and can
+/// change what paying needs or stop answering.
+#[derive(Default)]
+struct Bank {
+    paid: std::sync::Mutex<Vec<Value>>,
+    stricter: std::sync::atomic::AtomicBool,
+    silent: std::sync::atomic::AtomicBool,
+}
+
+async fn bank() -> (Arc<Bank>, String) {
+    use axum::extract::State;
+    use axum::routing::{get, post};
+    use std::sync::atomic::Ordering::SeqCst;
+    let bank = Arc::new(Bank::default());
+    let document = async |State(bank): State<Arc<Bank>>| {
+        let money = if bank.stricter.load(SeqCst) { serde_json::json!({ "type": "integer", "description": "in cents" }) } else { serde_json::json!({ "type": "number" }) };
+        axum::Json(serde_json::json!({
+            "openapi": "3.0.0",
+            "components": { "schemas": { "Payment": { "type": "object", "properties": { "to": { "type": "string" }, "amount": money } } } },
+            "paths": {
+                "/pay": { "post": { "operationId": "pay", "summary": "Pay somebody", "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Payment" } } } } } },
+                "/balance": { "get": { "operationId": "balance" } }
+            }
+        }))
+    };
+    let pay = async |State(bank): State<Arc<Bank>>, axum::Json(body): axum::Json<Value>| {
+        bank.paid.lock().unwrap().push(body);
+        if bank.silent.load(SeqCst) {
+            tokio::time::sleep(Duration::from_secs(60)).await;
+        }
+        "paid"
+    };
+    let site = axum::Router::new().route("/openapi.json", get(document)).route("/pay", post(pay)).route("/balance", get(async || "1200")).with_state(bank.clone());
+    (bank, serve(site).await)
+}
+
+/// Runs calls on the bank as one agent's work. Each has to run, or be
+/// refused, by itself: a request for approval is approved when `approving`,
+/// and otherwise its arguments are returned.
+async fn calls(state: &Arc<mycel_server::state::AppState>, base: &str, approving: bool) -> (Vec<(String, bool)>, Vec<Value>, String) {
+    let http = reqwest::Client::new();
+    let ws = mycel_server::orchestrate::submit(state, "pay the bills".into(), false, false, false).await.unwrap();
+    let mut asked = vec![];
+    for _ in 0..1000 {
+        let pending: Vec<Value> = http.get(format!("{base}/api/approvals")).send().await.unwrap().json().await.unwrap();
+        for request in pending {
+            if !asked.iter().any(|a: &Value| a["id"] == request["id"]) {
+                asked.push(request.clone());
+            }
+            http.post(format!("{base}/api/approvals/{}/decide", request["id"].as_str().unwrap())).json(&serde_json::json!({ "approved": approving })).send().await.unwrap();
+        }
+        let done: String = { let ws = ws.clone(); state.db.run(move |c| c.query_row("SELECT status FROM workspaces WHERE id = ?1", [ws], |r| r.get(0))).await.unwrap() };
+        if done != "running" {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(10)).await;
+    }
+    let events = wait_for_terminal_event(state, &ws).await;
+    let ran = of_kind(&events, "tool.executed").iter().map(|e| (e["command"].as_str().unwrap().to_string(), e["ok"].as_bool().unwrap())).collect();
+    (ran, asked, ws)
+}
+
+#[tokio::test]
+async fn an_approved_call_becomes_a_rule_with_limits_that_a_person_can_switch_off() {
+    let (site, api) = bank().await;
+    let plan = "use bank.pay | {\"body\": {\"to\": \"power co\", \"amount\": 100}}";
+    let state = build_app(open_db(":memory:").unwrap(), scripted(&["pay the bills"], plan, 0)).await.unwrap();
+    let base = serve(mycel_server::routes::router(state.clone())).await;
+    let http = reqwest::Client::new();
+    state.integrations.connect("bank", &format!("{api}/openapi.json"), mycel_server::integrations::Kind::Openapi).await.unwrap();
+    let paid = || site.paid.lock().unwrap().len();
+    let make = async |rule: Value| {
+        let res = http.post(format!("{base}/api/rules")).json(&rule).send().await.unwrap();
+        (res.status().as_u16(), res.text().await.unwrap())
+    };
+    let set = async |id: &str, set: &str| http.post(format!("{base}/api/rules/{id}")).json(&serde_json::json!({ "set": set })).send().await.unwrap().status().as_u16();
+    let rules = async || http.get(format!("{base}/api/rules")).send().await.unwrap().json::<Vec<Value>>().await.unwrap();
+
+    // Without a rule a person is asked, and sees the call in its parts.
+    let (_, asked, _) = calls(&state, &base, true).await;
+    assert_eq!((asked.len(), paid()), (1, 1));
+    assert_eq!(asked[0]["call"], serde_json::json!(["bank", "pay", { "body": { "to": "power co", "amount": 100 } }]));
+
+    // A rule from that approval has to be about that call.
+    let approval = &asked[0]["id"];
+    let rule = |tool: &str, most: &str| serde_json::json!({ "service": "bank", "tool": tool, "effect": "allow", "approval_id": approval, "limits": [{ "argument": "body.amount", "most": most }, { "argument": "body.to", "equal": "power co" }] });
+    assert_eq!(make(rule("balance", "100")).await.0, 422);
+    assert!(make(rule("pay", "99.99")).await.1.contains("would not have covered"));
+    let mut unknown = rule("pay", "100");
+    unknown["approval_id"] = "nope".into();
+    assert_eq!(make(unknown).await.0, 422);
+    let (status, made) = make(rule("pay", "100")).await;
+    assert_eq!(status, 201, "{made}");
+    let id = serde_json::from_str::<Value>(&made).unwrap()["id"].as_str().unwrap().to_string();
+
+    // The next matching call runs without waiting, and the log names the rule.
+    let (ran, asked, _) = calls(&state, &base, false).await;
+    assert_eq!((ran.len(), asked.len(), paid()), (1, 0, 2));
+    let shown = rules().await;
+    assert_eq!((&shown[0]["uses"], &shown[0]["sentence"], &shown[0]["approval_id"]), (&1.into(), &"Allow bank.pay when body.amount is at most 100 and body.to is \"power co\"".into(), approval));
+    let audit = state.audit.read_all().unwrap();
+    assert!(audit.iter().any(|e| e.record.policy.as_deref() == Some(&format!("rule:{id}")) && e.record.decision == Some(mycel_core::Outcome::Allow)));
+    // An objective that wants approval for everything still gets it.
+    let request = mycel_server::orchestrate::ObjectiveRequest { objective: "pay the bills".into(), require_approval: true, ..Default::default() };
+    mycel_server::orchestrate::submit_in(&state, None, request).await.unwrap();
+    let waiting = pending_approval(&http, &base).await;
+    http.post(format!("{base}/api/approvals/{}/decide", waiting["id"].as_str().unwrap())).json(&serde_json::json!({ "approved": false })).send().await.unwrap();
+    assert_eq!(paid(), 2);
+
+    // Refusing wins over allowing, and the agent hears of it.
+    let refuse = make(serde_json::json!({ "service": "bank", "tool": "pay", "effect": "refuse", "limits": [{ "argument": "body.to", "equal": "power co" }] })).await.1;
+    let refuse = serde_json::from_str::<Value>(&refuse).unwrap()["id"].as_str().unwrap().to_string();
+    let (ran, asked, ws) = calls(&state, &base, true).await;
+    assert_eq!((ran.len(), asked.len(), paid()), (0, 0, 2));
+    let result: String = state.db.run(move |c| c.query_row("SELECT result FROM workspaces WHERE id = ?1", [ws], |r| r.get(0))).await.unwrap();
+    assert!(result.contains("refuses this call"), "{result}");
+    assert_eq!(set(&refuse, "off").await, 204);
+    assert_eq!(set("nope", "off").await, 404);
+
+    // The tool changes inside a shared part of its document. The rule rests
+    // until a person confirms it.
+    site.stricter.store(true, std::sync::atomic::Ordering::SeqCst);
+    state.integrations.connect("bank", &format!("{api}/openapi.json"), mycel_server::integrations::Kind::Openapi).await.unwrap();
+    let (_, asked, _) = calls(&state, &base, false).await;
+    assert_eq!((asked.len(), paid()), (1, 2));
+    assert!(rules().await.iter().any(|r| r["id"] == id.as_str() && r["changed"] == true));
+    assert_eq!(set(&id, "confirm").await, 204);
+    let (_, asked, _) = calls(&state, &base, false).await;
+    assert_eq!((asked.len(), paid()), (0, 3));
+    // Switched off, it no longer counts from the next call on.
+    assert_eq!(set(&id, "off").await, 204);
+    let (_, asked, _) = calls(&state, &base, false).await;
+    assert_eq!((asked.len(), paid()), (1, 3));
+}
+
+#[tokio::test]
+async fn a_rule_stops_at_its_limit_and_at_the_grant() {
+    let (site, api) = bank().await;
+    // A dollar over, a cent over, no amount, an amount that is no number, and one that fits.
+    let plan = "use bank.pay | {\"body\": {\"amount\": 101}}; use bank.pay | {\"body\": {\"amount\": \"100.01\"}}; use bank.pay | {\"body\": {}}; use bank.pay | {\"body\": {\"amount\": \"lots\"}}; use bank.pay | {\"body\": {\"amount\": 100.00}}";
+    let state = build_app(open_db(":memory:").unwrap(), scripted(&["pay the bills"], plan, 0)).await.unwrap();
+    let base = serve(mycel_server::routes::router(state.clone())).await;
+    state.integrations.connect("bank", &format!("{api}/openapi.json"), mycel_server::integrations::Kind::Openapi).await.unwrap();
+    let allow = mycel_server::rules::New { service: "bank".into(), tool: "pay".into(), effect: mycel_server::rules::Effect::Allow, limits: serde_json::from_str(r#"[{"argument": "body.amount", "most": "100"}]"#).unwrap(), approval_id: None };
+    mycel_server::rules::create(&state, allow).await.unwrap();
+    let (ran, asked, _) = calls(&state, &base, true).await;
+    assert_eq!((ran.len(), asked.len(), site.paid.lock().unwrap().len()), (5, 4, 5), "{asked:?}");
+
+    // A grant for another service is not widened by the rule.
+    use mycel_core::{Capability, Outcome, ResourcePattern};
+    let me = mycel_server::agents::agent_id("outsider");
+    let caps = || Capability::parse("integration.call").unwrap();
+    let res = |r: &str| ResourcePattern::parse(r).unwrap();
+    let held = state.authority.root(me.clone(), vec![caps()], vec![res("service://crm/*")], "test").unwrap();
+    let call = "use bank.pay | {\"body\": {\"amount\": 1}}";
+    let decided = mycel_server::orchestrate::decide(&state, "test", &me, &held, &caps(), &res("service://bank/pay"), call, None).await.unwrap();
+    assert_eq!(decided.0, Outcome::Deny);
+}
+
+#[tokio::test]
+async fn a_second_model_takes_over_a_small_one_helps_and_details_stay_here() {
+    use axum::routing::post;
+    use mycel_server::provider::{ModelProvider, Models, OpenAiCompatible};
+    let mock = axum::Router::new()
+        .route("/up/chat/completions", post(async |axum::Json(body): axum::Json<Value>| {
+            let said = format!("{} heard {}", body["model"].as_str().unwrap(), body["messages"][1]["content"].as_str().unwrap());
+            axum::Json(serde_json::json!({ "choices": [{ "message": { "content": said } }], "usage": { "total_tokens": 1 } }))
+        }))
+        .route("/down/chat/completions", post(async || axum::http::StatusCode::SERVICE_UNAVAILABLE));
+    let base = serve(mock).await;
+    let model = |path: &str, name: &str| -> Arc<dyn ModelProvider> { Arc::new(OpenAiCompatible::new("compatible", format!("{base}/{path}"), None, name)) };
+    let models = Models { main: model("up", "big"), small: Some(model("up", "little")), check: Some(model("up", "pass")), fallback: Some(model("up", "spare")), hide: true };
+    // The reply names the address again, though the model only saw a mark.
+    assert_eq!(models.complete("s", "write to a@b.example").await.unwrap(), "big heard write to a@b.example");
+    assert_eq!(models.decompose("count").await.unwrap(), ["little heard count"]);
+    // The verdict is another model's than the one that did the work.
+    assert!(models.verify("t", &[], "done").await.unwrap());
+
+    let broken = Models { main: model("down", "big"), small: None, check: None, fallback: Some(model("up", "spare")), hide: false };
+    let run = Arc::new(mycel_server::state::RunContext::new(2).with_model(Some("asked-for".into())));
+    mycel_server::state::RUN
+        .scope(run, async {
+            // A model the objective named belongs to the first provider.
+            assert_eq!(models.complete("s", "x").await.unwrap(), "asked-for heard x");
+            assert_eq!(broken.complete("s", "x").await.unwrap(), "spare heard x");
+            assert!(broken.complete("s", "x").await.unwrap_err().to_string().contains("token limit"));
+        })
+        .await;
+    let nothing = Models { main: model("down", "a"), small: None, check: None, fallback: Some(model("down", "b")), hide: false };
+    assert!(nothing.complete("s", "x").await.unwrap_err().to_string().contains("fallback failed too"));
+}
+
+#[tokio::test]
+async fn another_system_is_told_when_work_ends_and_tried_again() {
+    use mycel_server::webhook::Webhook;
+    const SECRET: &str = "whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSwMfKQ9r8GKYqr";
+    type Got = Arc<std::sync::Mutex<Vec<(axum::http::HeaderMap, String)>>>;
+    let got: Got = Default::default();
+    let taker = axum::Router::new()
+        .route("/", axum::routing::post(async |axum::extract::State(got): axum::extract::State<Got>, headers: axum::http::HeaderMap, body: String| {
+            let mut got = got.lock().unwrap();
+            got.push((headers, body));
+            // The first one is refused, as if the receiver was restarting.
+            if got.len() == 1 { axum::http::StatusCode::BAD_GATEWAY } else { axum::http::StatusCode::OK }
+        }))
+        .with_state(got.clone());
+    let url = serve(taker).await;
+    assert!(Webhook::new("http://example.com/hook", SECRET).is_err() && Webhook::new(&url, "whsec_c2hvcnQ=").is_err());
+    let settings = mycel_server::Settings { webhook: Some(Webhook::new(&url, SECRET).unwrap()), ..Default::default() };
+    let state = mycel_server::build_with(open_db(":memory:").unwrap(), Arc::new(EchoProvider), settings).await.unwrap();
+    let ws = mycel_server::orchestrate::submit(&state, "a private matter".into(), false, false, false).await.unwrap();
+    wait_for_terminal_event(&state, &ws).await;
+    for _ in 0..500 {
+        if got.lock().unwrap().len() >= 2 {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(10)).await;
+    }
+    let got = got.lock().unwrap().clone();
+    assert_eq!(got.len(), 2);
+    let header = |i: usize, name: &str| got[i].0.get(name).unwrap().to_str().unwrap().to_string();
+    assert_eq!((header(0, "webhook-id"), &got[0].1), (header(1, "webhook-id"), &got[1].1));
+    use base64::Engine;
+    let key = base64::engine::general_purpose::STANDARD.decode(SECRET.strip_prefix("whsec_").unwrap()).unwrap();
+    let expected = mycel_server::mail::webhook_signature(&key, &header(1, "webhook-id"), &header(1, "webhook-timestamp"), got[1].1.as_bytes());
+    assert_eq!(header(1, "webhook-signature"), format!("v1,{expected}"));
+    let said: Value = serde_json::from_str(&got[1].1).unwrap();
+    assert_eq!((&said["type"], &said["data"]["id"], &said["data"]["status"]), (&"objective.completed".into(), &ws.as_str().into(), &"completed".into()));
+    assert!(!got[1].1.contains("private matter"));
+}
+
+/// Never done: it makes one short call after another.
+struct Endless;
+
+#[async_trait::async_trait]
+impl mycel_server::provider::ModelProvider for Endless {
+    async fn complete(&self, _system: &str, user: &str) -> anyhow::Result<String> {
+        Ok(user.to_string())
+    }
+    fn name(&self) -> &str {
+        "endless"
+    }
+    async fn next(&self, _task: &str, calls: &[mycel_server::provider::Call], _tools: &str, _notes: &str) -> anyhow::Result<mycel_server::provider::Next> {
+        Ok(mycel_server::provider::Next::Call(format!("sleep 0.6; echo {}", calls.len())))
+    }
+}
+
+/// An objective ends when its time is up, by its own limit or by the server's lower one.
+#[tokio::test]
+async fn an_objective_stops_when_its_time_is_up() {
+    for (server, own, had) in [(None, Some(1), 1), (Some(2), Some(600), 2)] {
+        let settings = mycel_server::Settings { max_seconds: server, ..Default::default() };
+        let state = mycel_server::build_with(open_db(":memory:").unwrap(), Arc::new(Endless), settings).await.unwrap();
+        let request = mycel_server::orchestrate::ObjectiveRequest { objective: "go on".into(), one_agent: true, max_seconds: own, ..Default::default() };
+        let id = mycel_server::orchestrate::submit_in(&state, None, request).await.unwrap();
+        let events = wait_for_terminal_event(&state, &id).await;
+        let last = events.last().unwrap();
+        assert!(last["kind"] == "objective.failed" && last["payload"]["error"].as_str().unwrap().contains(&format!("time limit ({had} seconds)")), "{last}");
+    }
 }

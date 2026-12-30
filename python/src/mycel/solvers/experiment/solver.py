@@ -6,7 +6,7 @@ from pydantic import Field, field_validator
 
 from mycel import compute
 from mycel.core import Candidate, Check, Finding, NeedsInput, Problem, Solver, Strict, TooLarge
-from mycel.skills import tables
+from mycel.skills import statistics, tables
 
 from .check import check
 
@@ -83,7 +83,11 @@ class Data:
                 raise NeedsInput("Earlier studies can be added to one comparison only: two groups and one outcome. Name the outcome in `outcomes`.")
             if not params.control:
                 raise NeedsInput("Name the control group, so that the direction of the earlier differences is clear.")
-            self.earlier = [(r["study"], r["difference"], r["standard_error"]) for r in tables.read(problem.datasets["earlier"], {"study": tables.text, "difference": tables.number, "standard_error": tables.positive})]
+            rows = tables.read(problem.datasets["earlier"], {"study": tables.text, "difference": tables.number, "standard_error": tables.positive}, {"checked": tables.text})
+            # literature-finder leaves this column empty, for whoever compares the numbers with the paper.
+            if "checked" in rows[0].raw and (nobody := [r["study"] for r in rows if not r["checked"]]):
+                raise NeedsInput(f"Nobody has compared {', '.join(nobody[:5])}{' and others' if len(nobody) > 5 else ''} with the paper. Write who did in the column checked, or take the row out.")
+            self.earlier = [(r["study"], r["difference"], r["standard_error"]) for r in rows]
             if any(e == 0 for _, _, e in self.earlier):
                 raise NeedsInput("Every standard_error must be above 0.")
 
@@ -117,7 +121,8 @@ class ExperimentAnalyst(Solver):
                 c = model.compare(o, a, b, x, y, data.paired)
                 c.p = model.shuffled(c, x, y, data.paired, p.shuffles, rng)
                 found.append(c)
-        model.holm(found)
+        for c, corrected in zip(found, statistics.holm([c.p for c in found])):
+            c.corrected = corrected
         rows = []
         for c in found:
             low, high = c.interval(p.confidence)
@@ -132,13 +137,13 @@ class ExperimentAnalyst(Solver):
         groups = [{"outcome": o, "group": g, "n": len(v), "average": float(v.mean()), "deviation": float((v - v[0]).std(ddof=1)), "middle": float(np.median(v))} for o in data.outcomes for g, v in data.values[o].items()]
         solution: dict[str, Any] = {"comparisons": rows, "groups": groups}
         if len(data.groups) > 2 and not data.paired:
-            solution["variance"] = [{"outcome": o, **model.variance(list(data.values[o].values()))} for o in data.outcomes]
+            solution["variance"] = [{"outcome": o, **statistics.variance(list(data.values[o].values()))} for o in data.outcomes]
         if data.earlier:
             c = found[0]
             studies = [*data.earlier, ("this experiment", c.difference, c.error)]
-            before = model.pool([(d, e) for _, d, e in data.earlier], p.confidence) if len(data.earlier) > 1 else None
+            before = statistics.pool([(d, e) for _, d, e in data.earlier], p.confidence) if len(data.earlier) > 1 else None
             solution["studies"] = [{"study": s, "difference": d, "standard_error": e} for s, d, e in studies]
-            solution["pooled"] = model.pool([(d, e) for _, d, e in studies], p.confidence)
+            solution["pooled"] = statistics.pool([(d, e) for _, d, e in studies], p.confidence)
             solution["pooled_before"] = before
         metrics = {"comparisons": len(found), "differences_found": sum(r["answer"] in ("higher", "lower") for r in rows), "smallest_p": min(r["p_corrected"] for r in rows)}
         return [Candidate(name="corrected for all comparisons", solution=solution, metrics=metrics)]

@@ -132,3 +132,17 @@ def test_bad_input_is_asked_about(tmp_path):
     assert "not a teacher" in solve(tmp_path, head + "A,s,x,1,\n", unavailable="who,day\nz,Monday\n").questions[0]
     assert "the week has" in solve(tmp_path, head + "A,s,x,1,\n", unavailable="who,day\nx,Sunday\n").questions[0]
     assert "rooms" in solver.solve(Problem(datasets={"lessons": str(tmp_path / "lessons.csv")})).questions[0]
+
+
+def test_a_second_engine_agrees_on_what_is_possible():
+    """The same small schools, written out in another way, for another engine."""
+    model = importlib.import_module(f"{type(solver).__module__.rsplit('.', 1)[0]}.model")
+    said = Counter()
+    for seed in range(40):
+        r = random.Random(seed)
+        courses = [model.Course(f"s{i}", [f"C{i % 3}"], f"T{r.randrange(3)}", r.randint(1, 2), 1, r.randint(15, 25)) for i in range(6)]
+        s = model.School(courses, [model.Room("a", 20), model.Room("b", 30)], ["Mon", "Tue"], 3, model.Weights(), {i: set(r.sample(range(6), 2)) for i in range(6)}, {0: {r.randrange(6)}}, 1)
+        first, second = model._place(s, 20, 0, model.by_hand(s), True).status, model.in_rooms(s).solve("highs", 20).status
+        assert (first == "infeasible") == (second == "infeasible"), seed
+        said[second] += 1
+    assert said["infeasible"] >= 5 and said["infeasible"] <= 35, said

@@ -1,7 +1,9 @@
 import copy
 import datetime as dt
+import importlib
 import itertools
 import random
+from collections import Counter
 
 import pytest
 
@@ -110,6 +112,7 @@ def test_impossible_limits_are_explained(tmp_path):
     assert r.status == "infeasible" and "8 days even with endless crews" in r.summary
     r = solver.solve(write(tmp_path, TWO, quotes=OFFERS, constraints=["deadline_days <= 10", "budget <= 500"]))
     assert r.status == "infeasible" and r.solution == {"earliest_finish_days": 15, "lowest_cost": 900}
+    assert [c.passed for c in r.verification if c.kind == "cross_solver"] == [True]
     r = solver.solve(write(tmp_path, "task,days,needs\na,2,crane:2\n", "resource,capacity\ncrane,1\n"))
     assert r.status == "infeasible" and "a needs 2 of crane" in r.summary
 
@@ -121,6 +124,21 @@ def test_simulation_agrees_with_what_can_be_worked_out(tmp_path):
     # P(finish <= 7) for that triangle is 1 - (8-7)^2 / ((8-2)(8-5)) = 0.944.
     r = solver.solve(write(tmp_path, "task,days,min_days,max_days\na,5,2,8\n", constraints=["deadline_days <= 7"], parameters={"simulations": 20000}))
     assert abs(r.metrics["chance_of_deadline"] - 17 / 18) < 0.01
+
+
+def test_a_task_that_takes_longer_costs_more(tmp_path):
+    # Two people at 100 a day for 5 days, 500 for materials and 50 a day for the site: 1750. Every day more is 250.
+    tasks, crew = "task,days,needs,cost,min_days,max_days\na,5,labor:2,500,2,8\nb,1,,0,1,3\n", "resource,capacity,cost_per_day\nlabor,2,100\n"
+    r = solver.solve(write(tmp_path, tasks, crew, constraints=["budget <= 2250"], parameters={"simulations": 20000, "overhead_per_day": 50}))
+    assert r.metrics["cost"] == 1750 and abs(r.metrics["cost_p50"] - 1750) < 25
+    # Within the budget means at most 7 days: 17 in 18, as above.
+    assert abs(r.metrics["chance_of_budget"] - 17 / 18) < 0.01
+    assert r.solution["overruns"] == [{"task": "a", "extra_days": 3, "later_finish_days": 3.0, "extra_cost": 750.0}, {"task": "b", "extra_days": 2, "later_finish_days": 0.0, "extra_cost": 0.0}]
+    problem = Problem(datasets={"tasks": str(tmp_path / "tasks.csv"), "resources": str(tmp_path / "resources.csv")}, constraints=["budget <= 2250"], parameters={"overhead_per_day": 50})
+    for change in (lambda s: s["overruns"][0].update(extra_cost=1.0), lambda s: s["overruns"].pop(), lambda s: s["simulated"][-1].update(cost=1e6)):
+        s = copy.deepcopy(r.solution)
+        change(s)
+        assert [c.name for c in solver.check(problem, solver.params(problem), s) if c.passed is False] == ["overruns"]
 
 
 def test_bad_input_is_asked_about(tmp_path):
@@ -135,3 +153,17 @@ def test_bad_input_is_asked_about(tmp_path):
     assert "needs days, or a quote" in asked("task,days\na,\n")
     assert "rising order" in asked("task,days,min_days,max_days\na,5,6,8\n")
     assert "start date" in asked("task,days,not_before\na,5,2026-01-01\n")
+
+
+def test_a_second_engine_agrees_on_what_is_possible():
+    """The same small projects, written out in another way, for another engine."""
+    model = importlib.import_module(f"{type(solver).__module__.rsplit('.', 1)[0]}.model")
+    said = Counter()
+    for seed in range(40):
+        r = random.Random(seed)
+        tasks = [model.Task(f"t{i}", [model.Way("", r.randint(0, 4), r.randint(0, 9)) for _ in range(r.randint(1, 2))], [j for j in range(i) if r.random() < 0.3], {"crew": r.randint(1, 2)}, r.choice([0, 0, 2])) for i in range(5)]
+        p = model.Project(tasks, {"crew": 3}, {"crew": 1}, 2, r.randint(5, 11), r.randint(30, 60))
+        first, second = model.schedule(p, False, 20, 0).status, model.by_day(p).solve("highs", 20, gap=1.0).status
+        assert (first == "infeasible") == (second == "infeasible"), seed
+        said[second] += 1
+    assert said["infeasible"] >= 5 and said["infeasible"] <= 35

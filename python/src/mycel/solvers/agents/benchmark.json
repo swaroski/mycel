@@ -1,0 +1,73 @@
+{
+  "solver": "agent-review",
+  "version": "1.0.0",
+  "mycel": "0.1.0",
+  "about": "generated logs of 200 agent runs with faults put in on purpose, in half of the runs that fail. It counts the faulty runs that are found, and the sound ones that are blamed.",
+  "python": "3.10.12",
+  "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+  "quick": false,
+  "model_tokens": 0,
+  "summary": {
+    "reviews_that_pass_every_check": "5 of 5",
+    "faulty_runs_found": "171 of 171",
+    "sound_runs_blamed": 0,
+    "found_by_the_last_call_alone": 24
+  },
+  "cases": [
+    {
+      "case": "loop",
+      "status": "solved",
+      "calls": 1882,
+      "faulty_runs": 32,
+      "found": 32,
+      "sound_runs_blamed": 0,
+      "stands_out": true,
+      "only_last_call": 0,
+      "seconds": 0.1
+    },
+    {
+      "case": "wrong tool",
+      "status": "solved",
+      "calls": 1697,
+      "faulty_runs": 41,
+      "found": 41,
+      "sound_runs_blamed": 0,
+      "stands_out": true,
+      "only_last_call": 0,
+      "seconds": 0.1
+    },
+    {
+      "case": "invented tool",
+      "status": "solved",
+      "calls": 1660,
+      "faulty_runs": 31,
+      "found": 31,
+      "sound_runs_blamed": 0,
+      "stands_out": true,
+      "only_last_call": 0,
+      "seconds": 0.1
+    },
+    {
+      "case": "argument left out",
+      "status": "solved",
+      "calls": 1631,
+      "faulty_runs": 43,
+      "found": 43,
+      "sound_runs_blamed": 0,
+      "stands_out": true,
+      "only_last_call": 0,
+      "seconds": 0.1
+    },
+    {
+      "case": "error not handled",
+      "status": "solved",
+      "calls": 1596,
+      "faulty_runs": 24,
+      "found": 24,
+      "sound_runs_blamed": 0,
+      "stands_out": true,
+      "only_last_call": 24,
+      "seconds": 0.1
+    }
+  ]
+}

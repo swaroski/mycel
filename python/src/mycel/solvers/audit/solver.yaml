@@ -43,13 +43,16 @@ outputs:
     columns: [invoice_id, paid, open]
 compute: []
 skills: [tables.read, documents.text, documents.invoice]
+strategies:
+  exact lookup by reference and amount: What a spreadsheet lookup finds.
+  full reconciliation: Matches by reference, payee, sum and date, splits payments over several invoices, and then checks lines, contracts, receipts and documents.
 verification:
   - Every quoted value looked up again in its file, row and column
   - Every payment split across invoices adds up to the cent, and none is used twice
   - Every finding's arithmetic redone from the files by separate code
   - Every invoice's paid, open or overpaid status recomputed
 metrics: [findings, certain, payments_matched_value, invoices, payments]
-resources: { memory_mb: 512, seconds: 30 }
+resources: { memory_mb: 512, seconds: 120, processors: 1 }
 permissions: { network: false, write_files: false }
 agent_brief: Prepare invoices and payments as CSV files with ISO dates and leave amounts exactly as printed. Quote the evidence for each finding. An uncertain finding is a question for a person, never an accusation.
 limitations:

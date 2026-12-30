@@ -1,18 +1,81 @@
 # Solver platform progress
 
-Last updated 2026-12-29.
+Last updated 2026-12-30.
 
 ## Done
 
 - [x] Contracts, manifest and lifecycle, with a third-party solver loaded from a
   folder in the tests
-- [x] One model layer over HiGHS and CP-SAT
+- [x] One model layer over HiGHS, CP-SAT, SCIP and Z3. When the first engine finds a
+  problem impossible, a second one that is installed is asked as well.
 - [x] Shared skills: typed tables, forecasting, bootstrap intervals, invoice text
 - [x] `document-audit`, `inventory-optimizer`, `workforce-scheduler`,
   `vehicle-router`, `project-planner`, `timetable-planner`, `data-quality`,
-  `energy-saver`, `site-planner`, `incident-finder`, `experiment-analyst` and
-  `spending-review`, each with an example, an independent checker and a benchmark
+  `energy-saver`, `site-planner`, `incident-finder`, `experiment-analyst`,
+  `spending-review`, `cloud-costs` and `code-repair`, each with an example, an
+  independent checker and a benchmark
+- [x] `literature-finder` and `mycel literature`, which search Europe PMC and read
+  effects out of abstracts. It has an example and a checker, and no benchmark.
+- [x] From an incident to a fix: `incident-finder` names the line of code in the stack
+  traces, and `code-repair` finds or tests a change. A person decides whether to use it.
 - [x] Text recognition for scanned invoices, with Tesseract
+- [x] `traffic-planner`, which finds the roads that cost drivers the most time and
+  chooses works within a budget, with an example, a checker and a benchmark
+- [x] `distribution-planner`, `architecture-review` and `agent-review`, each with an example,
+  an independent checker and a benchmark
+- [x] `mycel sensitivity`, `mycel lessons` and `mycel trial`
+- [x] Hours of each person and the share of possible hours used in `workforce-scheduler`
+- [x] Solvers that require other solvers. `mycel install` fetches them, asks about each, and
+  takes them away again when the solver itself is not kept.
+- [x] An agent that makes the same call three times with the same outcome is told so, and
+  its task ends when it tries once more
+- [x] Engines that a solver of your own can name: discrete-event simulation (SimPy),
+  traffic (SUMO), maps (GeoPandas, OSMnx, Rasterio), large tables (DuckDB, Polars),
+  machine learning (scikit-learn, PyTorch), forecasting (StatsForecast), graphs
+  (NetworkX), symbolic mathematics (SymPy) and Pyomo. No included solver uses them. Each
+  has answered a small question with a known answer on Linux, in
+  `python/tests/test_engines.py`.
+- [x] `theorem-prover`, which proves statements in Lean 4 or checks proofs, with an example,
+  a separate check and a benchmark
+- [x] Models on Azure and Amazon Bedrock, tested against a stand-in for each service. No
+  call was made to the real ones, since there was no account to make it with.
+- [x] Buttons on the Solve page that move each limit of a solve, show what past solves
+  teach, and review the agents' own tool calls
+- [x] `hypothesis-finder`, which proposes relationships in a table and tests them on rows it
+  held back, with an example, a checker and a benchmark
+- [x] Twenty-six shared skills with a test for each, found by name, and skills that come with
+  a published solver
+- [x] Forecasts of energy use, a simulation of traffic vehicle by vehicle, the cost of project
+  delays, the slowest steps in traces, and topics that no paper covers
+- [x] A box on the Solve page that finds the solver for a problem in plain words, and a report
+  of each answer as one page
+- [x] First drafts of new solvers, written by a model for a person to read
+- [x] Programs in Rust and other languages, called from a solver
+- [x] Tasks that wait for the results of others, and a new plan for a task that failed
+- [x] Going on with an objective after a restart, tried in a browser with a real model
+- [x] Limits in dollars, and a second model that judges the work of the first
+- [x] Credits and licences of all libraries, written by `scripts/credits.py`
+- [x] Agents and tools as packages, installed, signed and reviewed like solvers, and tried in a
+  browser with a real model and an invented service
+- [x] Limits on memory and time that each solver declares and the server enforces
+- [x] A time limit for an objective, beside those on tokens and dollars
+- [x] Benchmark results that come with a solver, shown before you use it
+- [x] `mycel solve auto` joins two solvers when the right one lacks a file the other makes
+- [x] The ways each solver tries, and what it tries for and may give up, in its manifest,
+  in `mycel inspect` and on the Solve page
+- [x] `mycel new`, which starts a solver from a small one that works
+- [x] A monthly budget in `inventory-optimizer`
+- [x] Processors that move from a finished solve to one that is still running
+- [x] An example notebook, `python/examples/first-solve.ipynb`, which a test runs
+- [x] A second model to fall back on, a cheaper model for simple steps, prompt caching,
+  and hiding of email addresses, phone, card and social security numbers before text
+  goes to a model provider
+- [x] Signed webhooks when a solve or an objective ends, or when a person is needed
+- [x] A Docker setup for running the server at home. Started on Docker 28 in WSL 2: 20 solvers
+  solved their examples, an agent used its terminal and browser with a real model, and the
+  data was still there after the container was replaced. It showed three faults, now fixed. A
+  newer HiGHS printed into answers, `traffic-planner` stopped a little early, and the web app
+  had no page to sign in on.
 - [x] Saved runs, `verify` and `replay`
 - [x] The `mycel` command: list, search, inspect, skills, solve, verify, replay,
   benchmark
@@ -40,6 +103,12 @@ Last updated 2026-12-29.
   well as eight of the eleven solvers, and was never ahead where both kept the rules.
 - [x] The same jobs given to one agent and to several. One agent was cheaper and faster
   on jobs of under half a minute, and splitting did not make the answers better.
+- [x] Three jobs with a real model for the newest solvers: a rise in a bill, a search of
+  the literature, and a fault in a small service. The agents passed on what
+  `cloud-costs` and `literature-finder` found, with their doubts. The fault was given
+  twice. Both times the agent wrote the right fix itself. In one it turned down
+  the edit that `code-repair` proposed, which passed the tests and hid the fault, and in
+  the other it did not use the solver.
 - [x] A CI workflow for Rust, Python and the web app. It has not run on GitHub
   yet.
 
@@ -71,20 +140,39 @@ Last updated 2026-12-29.
   disagree about flight times.
 - `energy-saver` takes the savings of a measure as given, and waste that lasts
   for weeks starts to look normal to it.
+- `cloud-costs` was measured on invented bills only. On the one public sample bill it ran on,
+  nobody knows which rises were real problems.
+- The search in `code-repair` makes one small edit at a time and fixed 20 of 30 faults
+  in small programs written for the test. Claude Haiku 5.5 fixed 28 of them. The solver
+  is of most use for testing a change that somebody else wrote. Neither was tried on a
+  large project. It reads Python only.
 - `incident-finder` names the faulty service first in 11 of 60 faults in the code,
   fewer than looking for the highest peak does. Traces with a status for each call
-  help, but no public failures were left to measure that on fairly. It reads no
-  cloud bills and changes no code.
-- `experiment-analyst` covers the statistics. Searching the literature and
-  proposing hypotheses are left to agents, and it checks neither.
+  help, but no public failures were left to measure that on fairly.
+- `literature-finder` reads abstracts, mostly in medicine and the life sciences. About a
+  fifth of the intervals in them could not be read for certain, and are listed. A gap it
+  shows is a combination of words that no abstract in the file has.
+- `hypothesis-finder` looks at two columns at a time. A relationship that needs three, or
+  that two others explain, is missed or misread.
 - `spending-review` finds what its rules describe. How many of its questions a
   reviewer would find useful has not been measured.
 - `site-planner` gives every site room for everybody.
-- The list of reviewed solvers is empty.
+- `traffic-planner` assumes one hour in which every driver knows the fastest way. Its
+  simulation has queues, but no traffic lights, queues that spill back, or drivers who stay
+  at home. It was measured
+  against published solutions of the same model, and never against counted traffic.
+- `theorem-prover` has only Lean's own library. Statements that need Mathlib cannot be
+  written for it, and it was not measured on a public collection of problems.
+- A model's draft of a solver was tried on two small questions. Both ran and passed their own
+  checks. A checker the model wrote can be wrong in the same way as its solver.
+- A new plan for a failed task costs more than getting it right at first. In the one real run
+  where it was needed, the objective cost 13 cents, and 7 cents without it.
+- The list of reviewed solvers is empty, because nobody has published a solver on GitHub yet.
 - The routing solver cannot prove that a plan is the best one, or that a stop it
   left out could not be served. Without a distances file it estimates roads from
   straight lines.
 
 ## Not built
 
-- [ ] Engines beyond HiGHS, CP-SAT and PyVRP
+- [ ] A first reviewed solver. It needs one that somebody has published, and a person to
+  read it.

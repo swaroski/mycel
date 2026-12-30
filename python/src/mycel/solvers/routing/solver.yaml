@@ -26,6 +26,9 @@ datasets:
     description: A public benchmark instance in VRPLIB format, used instead of the files above.
 constraints:
   max_route_minutes: The longest any vehicle may be out, from leaving the depot to coming back, `<=`.
+preferences:
+  distance: As short as possible, at the cost of each kilometer.
+  vehicles: "As few as possible. `priority` says whether this or the cost counts more."
 outputs:
   visits:
     description: Every stop with its vehicle and time.
@@ -34,12 +37,16 @@ outputs:
     description: Every vehicle with its load, distance and cost.
     columns: [vehicle, load, capacity, leaves, back, distance_km, cost]
 compute: [pyvrp]
-skills: [tables.read]
+skills: [tables.read, geography.distance]
+strategies:
+  always the nearest stop next: What a driver does without a plan.
+  cheapest: The lowest cost of distance and vehicles, with a genetic search.
+  fewest vehicles: The same search with as few vehicles as it can.
 verification:
   - Every stop, load, window, shift and route length recomputed from the input files by code that shares nothing with the optimizer
   - Distance and cost totals recomputed and compared with what the plan claims
 metrics: [cost, distance_km, vehicles_used, stops_served, longest_route_minutes]
-resources: { memory_mb: 1024, seconds: 120 }
+resources: { memory_mb: 1024, seconds: 120, processors: 1 }
 permissions: { network: false, write_files: false }
 agent_brief: Write stops and vehicles as CSV files, with one stop called depot, then solve. Give distances when you have real road distances. If stops are left out, report which ones. Never drop a stop yourself.
 limitations:

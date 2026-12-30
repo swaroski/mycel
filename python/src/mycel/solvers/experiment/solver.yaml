@@ -1,5 +1,5 @@
 name: experiment-analyst
-version: 1.0.0
+version: 1.1.0
 mycel: ">=0.1.0"
 summary: Tells which differences between the groups of an experiment are more than chance, how large they are, and whether they agree with earlier studies.
 entry: solver:ExperimentAnalyst
@@ -13,26 +13,30 @@ datasets:
     optional_columns: [unit]
   earlier:
     required: false
-    description: Results of earlier studies of the same comparison, on the same scale. `difference` is the treated group minus the control.
+    description: Results of earlier studies of the same comparison, on the same scale. `difference` is the treated group minus the control. `checked` says who compared the row with the paper, and literature-finder leaves it empty.
     columns: [study, difference, standard_error]
+    optional_columns: [checked]
 constraints: {}
 outputs:
   comparisons:
     description: Every comparison with its answer.
     columns: [outcome, group, control, answer, difference, low, high, p_corrected]
 compute: [highs]
-skills: [tables.read]
+skills: [tables.read, statistics.holm, statistics.variance, statistics.pool]
+strategies:
+  each comparison by itself: Ordinary intervals, as if every comparison were the only one.
+  corrected for all comparisons: "Deals the labels again at random, then corrects for the number of comparisons with Holm's method."
 verification:
   - Every average, difference and interval computed again in exact fractions, with a separate routine for the t distribution
   - Every chance figure drawn again with other random shuffles
   - The correction for making several comparisons applied again
   - The pooled result of all studies computed again
 metrics: [comparisons, differences_found, smallest_p]
-resources: { memory_mb: 1024, seconds: 60 }
+resources: { memory_mb: 1024, seconds: 120, processors: 1 }
 permissions: { network: false, write_files: false }
-agent_brief: State the outcomes and the control group before looking at the data, and pass every outcome that was measured, since leaving some out makes chance findings look real. "No difference shown" does not mean that there is none. Read `earlier` figures from the papers themselves and name the page.
+agent_brief: State the outcomes and the control group before looking at the data, and pass every outcome that was measured, since leaving some out makes chance findings look real. "No difference shown" does not mean that there is none. Take `earlier` from literature-finder or from the papers themselves, and never fill in `checked` for someone else.
 limitations:
   - It compares groups. Whether a difference was caused by the treatment depends on how the groups were formed.
   - Each row must be independent of the others, or be paired by `unit`. Several rows from one person or site make chance look smaller than it is.
   - It compares averages. Survival times, counts of rare events and dose curves need other methods.
-  - It does not search the literature. An agent can, and passes what it found as `earlier`.
+  - It does not search the literature. literature-finder does, and a person has to compare its rows with the papers before they count here.

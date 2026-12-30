@@ -15,7 +15,8 @@ solver = Solver.load("site-planner")
 @pytest.fixture(scope="module")
 def example():
     problem = Problem.from_file(EXAMPLE)
-    return problem, solver.solve(problem)
+    # A computer that is busy with other work still gets to finish each scenario.
+    return problem, solver.solve(problem, time_limit=300)
 
 
 def ask(folder, places, sites, constraints, **parameters):
@@ -28,7 +29,7 @@ def test_example_is_solved_and_repeats(example):
     problem, r = example
     assert r.status == "solved" and r.metrics["proven_optimal"] and r.metrics["cost"] <= 1_500_000
     assert r.metrics["average_distance"] < r.baseline["average_distance"]
-    assert solver.solve(problem).solution == r.solution
+    assert solver.solve(problem, time_limit=300).solution == r.solution
     # The plan is one of the scenarios, and more money never makes the way longer.
     ways = {s["limit"]: s["average_distance"] for s in r.solution["scenarios"]}
     assert ways[1_500_000] == r.metrics["average_distance"] and list(ways.values()) == sorted(ways.values(), reverse=True)
@@ -70,6 +71,7 @@ def test_limits_that_cannot_hold_are_explained(tmp_path):
     assert ask(tmp_path, places, sites, ["sites <= 2", "farthest <= 5"]).status == "solved"
     one = ask(tmp_path, places, sites, ["sites <= 1", "farthest <= 5"])
     assert one.status == "infeasible" and "2" in one.summary
+    assert [c.passed for c in one.verification if c.kind == "cross_solver"] == [True]
     never = ask(tmp_path, places, sites, ["sites <= 2", "farthest <= 0.5"])
     assert never.status == "infeasible" and "can reach no site" in never.summary
     assert "budget" in ask(tmp_path, places, sites, []).questions[0]

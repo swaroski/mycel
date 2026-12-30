@@ -1,0 +1,100 @@
+{
+  "solver": "theorem-prover",
+  "version": "1.0.0",
+  "mycel": "0.1.0",
+  "about": "Statements about whole numbers made from a seed, about half of them false, with Z3 as the judge of which are true, and facts from textbooks about lists and trees, written for this benchmark. Beside it: Lean's `simp`, the method most proofs start with.",
+  "python": "3.10.12",
+  "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+  "quick": false,
+  "model_tokens": 0,
+  "summary": {
+    "true": 82,
+    "proved": 81,
+    "simp_alone": 14,
+    "false": 60,
+    "false_proved": 0,
+    "other_checks_passed": true
+  },
+  "cases": [
+    {
+      "case": "lists",
+      "true": 12,
+      "proved": 12,
+      "simp_alone": 3,
+      "false": 0,
+      "false_proved": 0,
+      "other_checks_passed": true,
+      "seconds": 27.573
+    },
+    {
+      "case": "trees",
+      "true": 10,
+      "proved": 9,
+      "simp_alone": 2,
+      "false": 0,
+      "false_proved": 0,
+      "other_checks_passed": true,
+      "seconds": 15.357
+    },
+    {
+      "case": "numbers, seed 0",
+      "true": 10,
+      "proved": 10,
+      "simp_alone": 1,
+      "false": 10,
+      "false_proved": 0,
+      "other_checks_passed": true,
+      "seconds": 38.231
+    },
+    {
+      "case": "numbers, seed 1",
+      "true": 10,
+      "proved": 10,
+      "simp_alone": 2,
+      "false": 10,
+      "false_proved": 0,
+      "other_checks_passed": true,
+      "seconds": 39.372
+    },
+    {
+      "case": "numbers, seed 2",
+      "true": 10,
+      "proved": 10,
+      "simp_alone": 1,
+      "false": 10,
+      "false_proved": 0,
+      "other_checks_passed": true,
+      "seconds": 37.252
+    },
+    {
+      "case": "numbers, seed 3",
+      "true": 10,
+      "proved": 10,
+      "simp_alone": 1,
+      "false": 10,
+      "false_proved": 0,
+      "other_checks_passed": true,
+      "seconds": 42.43
+    },
+    {
+      "case": "numbers, seed 4",
+      "true": 10,
+      "proved": 10,
+      "simp_alone": 1,
+      "false": 10,
+      "false_proved": 0,
+      "other_checks_passed": true,
+      "seconds": 37.644
+    },
+    {
+      "case": "numbers, seed 5",
+      "true": 10,
+      "proved": 10,
+      "simp_alone": 3,
+      "false": 10,
+      "false_proved": 0,
+      "other_checks_passed": true,
+      "seconds": 34.708
+    }
+  ]
+}

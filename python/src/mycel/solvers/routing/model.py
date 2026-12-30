@@ -10,6 +10,7 @@ from pathlib import Path
 
 from mycel.core import NeedsInput, Problem, TooLarge
 from mycel.skills import tables
+from mycel.skills.geography import distance
 
 MAX_STOPS, MAX_VEHICLES = 500, 200
 DAY = 24 * 3600
@@ -43,12 +44,6 @@ class Network:
 
 
 Routes = list[tuple[int, list[int]]]  # vehicle, the places it visits in order
-
-
-def _haversine(a: tuple[float, float], b: tuple[float, float]) -> float:
-    (p, l), (q, m) = (tuple(map(math.radians, x)) for x in (a, b))
-    h = math.sin((q - p) / 2) ** 2 + math.cos(p) * math.cos(q) * math.sin((m - l) / 2) ** 2
-    return 2 * 6_371_000 * math.asin(min(1, math.sqrt(h)))
 
 
 def _count(raw: str) -> int:
@@ -99,7 +94,7 @@ def read(problem: Problem, road_factor: float, speed_kmh: float) -> Network:
     if "distances" in files:
         metres, seconds = _matrix(files["distances"], names)
     else:
-        metres = [[round(_haversine(a, b) * road_factor) for b in where] for a in where]
+        metres = [[round(distance(a, b, 6_371_000) * road_factor) for b in where] for a in where]
         seconds = [[math.ceil(m * 3.6 / speed_kmh) for m in row] for row in metres]
     limit = problem.limit("max_route_minutes")
     if limit and (limit.op != "<=" or limit.value <= 0):

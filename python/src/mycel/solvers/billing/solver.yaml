@@ -1,0 +1,40 @@
+name: cloud-costs
+version: 1.0.0
+mycel: ">=0.1.0"
+summary: Reads a cloud bill by day and finds which services began to cost more, since when, by how much, and in which region, account or resource the extra money went.
+entry: solver:CloudCosts
+problem_types: [cloud_cost_analysis, cost_anomaly, bill_analysis]
+keywords: [cloud, bill, billing, cost, costs, aws, azure, gcp, focus, finops, infrastructure, spend, invoice, anomaly, spike, usage, hosting]
+objective: Find what made a cloud bill go up
+datasets:
+  bill:
+    description: One row per charge, as the provider exports it. A file in the FOCUS format that AWS, Azure, Google Cloud and Oracle offer is taken as it is. Include at least two weeks from before the rise.
+    columns: [date, service, cost]
+    optional_columns: [account, region, resource, usage_type, usage, unit, currency]
+constraints: {}
+outputs:
+  rises:
+    description: Every rise, largest first.
+    columns: [service, from, to, before_per_day, after_per_day, extra]
+  services:
+    description: What each service cost.
+    columns: [service, total, first_weeks_per_day, last_weeks_per_day]
+compute: []
+skills: [tables.read, anomalies.rises]
+strategies:
+  the last week against the one before: The usual look at a bill.
+  every day against the weeks before it: Compares each day of each service with its own past weeks, and finds the day a rise began and ended.
+verification:
+  - The cost of every rise added up again from the bill, in exact decimals
+  - The part of a rise that a region, account or resource is said to carry added up again
+  - A search by another method for weeks that cost far more than the month before them, so that no large rise is left out
+  - The totals of the bill and of every service added up again
+metrics: [rises, extra, total, days]
+resources: { memory_mb: 2048, seconds: 120, processors: 1 }
+permissions: { network: false, write_files: false }
+agent_brief: Export the bill by day and by resource, with usage where the provider gives it. Report when a rise began and where it sits, and then look for what changed on that day in deployments and settings. More customers also cost more, so ask for the traffic before you call a rise waste.
+limitations:
+  - The first 14 days only show what is usual. A rise in them cannot be seen.
+  - It says where the money went. Why is for the people who run the service to find out.
+  - Growth of a few percent a week shows in the table of services and is not listed as a rise.
+  - A charge that falls on the same day of every month is known as such from its second month on.

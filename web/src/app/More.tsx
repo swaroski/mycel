@@ -3,7 +3,9 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Button, DemoNote, Empty, ErrorState, Kbd, Status, ThemeToggle } from '../components/ui';
-import { createNote, deleteNote, forgetSkill, connectIntegration, listAudit, listConnections, listIntegrations, removeIntegration, listEpisodes, listNotes, listRegistry, listSkills, listWorkspaces, listEvents, getSecurity, getSystem, listAgents, type SecurityInfo, type StandingAgent, type SystemStatus } from '../lib/api';
+import { PairComputer } from './PairComputer';
+import { SignIn, SignInResult } from './SignIn';
+import { createNote, deleteNote, forgetSkill, connectIntegration, listConnectors, listAudit, listConnections, listIntegrations, removeIntegration, listEpisodes, listNotes, listPackages, listRegistry, listSkills, listWorkspaces, listEvents, getSecurity, getSystem, listAgents, type Package, type SecurityInfo, type StandingAgent, type SystemStatus } from '../lib/api';
 import { useLocalState, useRemote } from '../lib/hooks';
 import { SCENARIOS } from '../marketing/Scene';
 import { ago, span, useOrg, useRuns } from './data';
@@ -388,13 +390,44 @@ function Knowledge({ label, demo, local }: { label: string; demo: string[]; loca
 
 /* ───────────────────────── Connections ───────────────────────── */
 
+/** Tools added with `mycel install`. Each is an address, and nothing calls it until somebody connects it here. */
+function InstalledTools({ tools, connected, done }: { tools: Package[]; connected: string[]; done: () => void }) {
+  const [busy, setBusy] = useState('');
+  const [error, setError] = useState('');
+  const connect = (p: Package) => {
+    setBusy(p.name);
+    setError('');
+    connectIntegration({ url: p.url!, name: p.name, kind: p.service!, tools: p.tools, base: p.base || undefined })
+      .then(done, (e: unknown) => setError(`${p.name}: ${e instanceof Error ? e.message : String(e)}`))
+      .finally(() => setBusy(''));
+  };
+  return (
+    <section className={panel + ' mt-4 p-3'}>
+      <h2 className="font-semibold">Installed tools</h2>
+      <ul className="mt-1 divide-y divide-line">
+        {tools.map((p) => (
+          <li key={p.name} className="flex flex-wrap items-center justify-between gap-2 py-2">
+            <div className="min-w-0 grow basis-64 text-[12.5px]">
+              <p><b>{p.name}</b> <span className="num text-muted">{p.version}</span></p>
+              <p className="text-ink-2">{p.missing ?? p.summary}</p>
+              <p className="break-all font-mono text-[11.5px] text-muted">{p.url}{p.tools?.length ? `, only ${p.tools.join(', ')}` : ''}</p>
+            </div>
+            {connected.includes(p.name) ? <span className="text-[12.5px]">Connected</span> : !p.missing && <Button size="sm" disabled={!!busy} aria-label={`Connect ${p.name}`} onClick={() => connect(p)}>{busy === p.name ? 'Asking' : 'Connect'}</Button>}
+          </li>
+        ))}
+      </ul>
+      {error && <p role="alert" className="mt-1 text-[12.5px] text-ember">{error}</p>}
+    </section>
+  );
+}
+
 export function Connections() {
   const { org } = useOrg();
-  const live = useRemote(async () => (org === 'demo' ? { conns: [], reg: [], services: [] } : { conns: await listConnections(), reg: await listRegistry(), services: await listIntegrations() }), 0, org);
+  const live = useRemote(async () => (org === 'demo' ? { conns: [], reg: [], services: [], pcs: [], tools: [] } : { tools: (await listPackages()).filter((p) => p.kind === 'tool'), pcs: await listConnectors(), conns: await listConnections(), reg: await listRegistry(), services: await listIntegrations() }), org === 'demo' ? 0 : 5000, org);
   const [busy, setBusy] = useState(false);
   const [q, setQ] = useState('');
   const [cat, setCat] = useState('All');
-  const [open, setOpen] = useState<string | null>(null);
+  const [open, setOpen] = useState<string | null>(() => { const back = new URLSearchParams(location.search).get('signed_in'); return back && 'service:' + back; });
   const [gone, setGone] = useState<string[]>([]);
   const [test, setTest] = useState<Record<string, string>>({});
   const [added, setAdded] = useState<DemoIntegration[]>([]);
@@ -408,7 +441,11 @@ export function Connections() {
     if (org === 'demo') return [...added, ...INTEGRATIONS];
     if (live.state !== 'ready') return [];
     return [
-      ...live.data.services.map((it) => ({ id: 'service:' + it.name, name: it.name, category: it.kind === 'openapi' ? 'REST APIs' : 'MCP servers', about: `${it.tools.length} ${it.tools.length === 1 ? 'tool' : 'tools'} at ${it.base ?? it.url}`, status: 'Connected', auth: it.has_token ? 'A token kept in the server\'s environment' : `None. Set MYCEL_INTEGRATION_${it.name.toUpperCase().replaceAll('-', '_')}_TOKEN on the server if it needs one.`, capabilities: it.tools.map((t) => `${t.name}(${t.arguments.join(', ')})`), scopes: it.only.length ? it.only.map((o) => `service://${it.name}/${o}`) : [`service://${it.name}/*`] }) as DemoIntegration),
+      ...live.data.services.filter((it) => it.kind === 'connector').map((it) => {
+        const pc = live.data.pcs.find((c) => c.service === it.name);
+        return { id: 'service:' + it.name, name: it.name, category: 'Applications', about: pc?.online ? `${it.tools.length} actions on a computer that is on.` : `Its computer is off or offline${pc?.last_seen_at ? `. Last seen ${ago(pc.last_seen_at)}` : ''}. Calls fail, and none is kept for later.`, status: pc?.online ? 'Connected' : 'Not connected', auth: 'A key that only that computer holds. Disconnect ends it.', capabilities: it.tools.map((t) => `${t.name}(${t.arguments.join(', ')})`), scopes: [`service://${it.name}/*`] } as DemoIntegration;
+      }),
+      ...live.data.services.filter((it) => it.kind !== 'connector').map((it) => ({ id: 'service:' + it.name, name: it.name, category: it.kind === 'openapi' ? 'REST APIs' : 'MCP servers', about: `${it.tools.length} ${it.tools.length === 1 ? 'tool' : 'tools'} at ${it.base ?? it.url}`, status: 'Connected', auth: it.has_token ? 'A token kept in the server\'s environment' : `None. Set MYCEL_INTEGRATION_${it.name.toUpperCase().replaceAll('-', '_')}_TOKEN on the server if it needs one.`, capabilities: it.tools.map((t) => `${t.name}(${t.arguments.join(', ')})`), scopes: it.only.length ? it.only.map((o) => `service://${it.name}/${o}`) : [`service://${it.name}/*`] }) as DemoIntegration),
       ...live.data.conns.map((c) => ({ id: c.name, name: c.name, category: c.kind === 'model_provider' ? 'Model providers' : 'Applications', about: 'Reported by the local server.', status: c.status === 'connected' ? 'Connected' : 'Degraded', auth: 'Configured on the server', capabilities: c.kind === 'model_provider' ? ['model.generate'] : [], scopes: [] }) as DemoIntegration),
       ...live.data.reg.map((r) => ({ id: r.id, name: r.provider.split('/').pop() ?? r.id, category: 'Developer tools', about: `${r.description}. Version ${r.version}.`, status: 'Connected', auth: 'Registered in the capability registry', capabilities: [r.capability], scopes: [] }) as DemoIntegration),
     ];
@@ -442,6 +479,7 @@ export function Connections() {
   return (
     <div className={'grid h-full ' + (cur ? 'lg:grid-cols-[1fr_24rem]' : '')}>
       <div className={'overflow-y-auto p-4 sm:p-6 ' + (cur ? 'hidden lg:block' : '')}>
+        <SignInResult />
         <div className="flex flex-wrap gap-2">
           <label className="grow basis-56"><span className="sr-only">Search integrations</span><input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search integrations" className={input + ' w-full'} /></label>
           <label><span className="sr-only">Category</span><select value={cat} onChange={(e) => setCat(e.target.value)} className={input}><option value="All">All categories</option>{CATEGORIES.map((c) => <option key={c}>{c}</option>)}</select></label>
@@ -464,6 +502,8 @@ export function Connections() {
           {addError && <p role="alert" className="w-full text-[12.5px] text-ember">{addError}</p>}
           <p className="w-full text-[12px] text-muted">{org === 'local' ? 'The server asks the service which tools it has, or reads them from its OpenAPI document. Agents can then call them, and each call asks you first unless your policy allows it.' : 'Discovery lists what the server can do. Nothing is usable until you set permission scopes for it.'}</p>
         </form>
+        {org === 'local' && live.state === 'ready' && live.data.tools.length > 0 && <InstalledTools tools={live.data.tools} connected={live.data.services.map((it) => it.name)} done={live.refresh} />}
+        {org === 'local' && live.state === 'ready' && <PairComputer computers={live.data.pcs} />}
         <div className="mt-5">
           {org === 'local' && live.state !== 'ready' ? <Remote r={live} label="Loading connections">{() => null}</Remote> : list.length === 0 ? <Empty title="No integrations match.">Try another search, or add your own MCP server or OpenAPI specification above.</Empty> : (
             <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
@@ -485,12 +525,12 @@ export function Connections() {
           <div className="flex items-start justify-between gap-3"><div><h2 className="serif text-[21px]">{cur.name}</h2><p className="text-[12.5px] text-muted">{cur.category}</p></div><Button variant="ghost" size="sm" onClick={() => setOpen(null)}>Close</Button></div>
           <dl className="mt-4 space-y-4">
             <div><dt className="text-[12.5px] text-muted">Health</dt><dd className="mt-1 flex flex-wrap items-center gap-2"><Status status={status(cur)} tone={status(cur) === 'Connected' ? 'active' : status(cur) === 'Degraded' ? 'failed' : 'idle'} />{status(cur) === 'Degraded' && <span className="text-ember">Returning 503 since 09:14. Agents are rerouting.</span>}</dd></div>
-            <div><dt className="text-[12.5px] text-muted">Authentication</dt><dd className="mt-1">{cur.auth}</dd></div>
+            <div><dt className="text-[12.5px] text-muted">Authentication</dt><dd className="mt-1">{service && !service.has_token && service.kind !== 'connector' ? <SignIn key={service.name} service={service.name} /> : cur.auth}</dd></div>
             <div><dt className="text-[12.5px] text-muted">Discovered: what it can do</dt><dd className="mt-1.5 flex flex-wrap gap-1">{cur.capabilities.length ? cur.capabilities.map((c) => <span key={c} className="rounded-[4px] border border-line-2 px-1.5 py-0.5 font-mono text-[11px]">{c}</span>) : <span className="text-muted">Nothing discovered yet.</span>}</dd></div>
             <div><dt className="text-[12.5px] text-muted">Authorized: what agents may use</dt><dd className="mt-1.5 flex flex-wrap gap-1">{cur.scopes.length && status(cur) !== 'Not connected' ? cur.scopes.map((c) => <span key={c} className="rounded-[4px] border border-ink bg-pop px-1.5 py-0.5 font-mono text-[11px] text-pop-ink">{c}</span>) : <span className="text-muted">No scopes granted. Agents can see this integration and cannot call it.</span>}</dd></div>
           </dl>
           <div className="mt-5 flex flex-wrap gap-2 border-t border-line pt-4">
-            <Button variant="quiet" size="sm" onClick={() => { if (service) { setTest((t) => ({ ...t, [cur.id]: 'Asking' })); connectIntegration({ name: service.name, url: service.url, kind: service.kind, tools: service.only, base: service.base ?? undefined }).then((it) => { setTest((t) => ({ ...t, [cur.id]: `It answered with ${it.tools.length} ${it.tools.length === 1 ? 'tool' : 'tools'}.` })); if (live.state === 'ready') live.refresh(); }, (err: unknown) => setTest((t) => ({ ...t, [cur.id]: err instanceof Error ? err.message : String(err) }))); } else if (org === 'local') { setTest((t) => ({ ...t, [cur.id]: 'Checking' })); listConnections().then((c) => setTest((t) => ({ ...t, [cur.id]: c.some((x) => x.name === cur.name && x.status === 'connected') ? 'The server reports it connected.' : 'The server no longer reports it connected.' })), () => setTest((t) => ({ ...t, [cur.id]: 'The server did not answer.' }))); } else setTest((t) => ({ ...t, [cur.id]: status(cur) === 'Connected' ? 'Sample result: responded in 212 ms.' : status(cur) === 'Degraded' ? 'Sample result: 503 Service Unavailable.' : 'Not connected.' })); }}>Test connection</Button>
+            {service?.kind !== 'connector' && <Button variant="quiet" size="sm" onClick={() => { if (service && service.kind !== 'connector') { setTest((t) => ({ ...t, [cur.id]: 'Asking' })); connectIntegration({ name: service.name, url: service.url, kind: service.kind, tools: service.only, base: service.base ?? undefined }).then((it) => { setTest((t) => ({ ...t, [cur.id]: `It answered with ${it.tools.length} ${it.tools.length === 1 ? 'tool' : 'tools'}.` })); if (live.state === 'ready') live.refresh(); }, (err: unknown) => setTest((t) => ({ ...t, [cur.id]: err instanceof Error ? err.message : String(err) }))); } else if (org === 'local') { setTest((t) => ({ ...t, [cur.id]: 'Checking' })); listConnections().then((c) => setTest((t) => ({ ...t, [cur.id]: c.some((x) => x.name === cur.name && x.status === 'connected') ? 'The server reports it connected.' : 'The server no longer reports it connected.' })), () => setTest((t) => ({ ...t, [cur.id]: 'The server did not answer.' }))); } else setTest((t) => ({ ...t, [cur.id]: status(cur) === 'Connected' ? 'Sample result: responded in 212 ms.' : status(cur) === 'Degraded' ? 'Sample result: 503 Service Unavailable.' : 'Not connected.' })); }}>Test connection</Button>}
             {service && <Button variant="danger" size="sm" onClick={() => window.confirm(`Disconnect ${service.name}? Agents can no longer call it, at once.`) && removeIntegration(service.name).then(() => { setOpen(null); if (live.state === 'ready') live.refresh(); }, (err: unknown) => setTest((t) => ({ ...t, [cur.id]: err instanceof Error ? err.message : String(err) })))}>Disconnect</Button>}
             {org === 'demo' && (gone.includes(cur.id) || cur.status === 'Not connected' ? <Button size="sm" onClick={() => setGone((g) => g.filter((x) => x !== cur.id))} disabled={cur.status === 'Not connected'}>Connect</Button> : <Button variant="danger" size="sm" onClick={() => window.confirm(`Disconnect ${cur.name}? Agents lose access immediately.`) && setGone((g) => [...g, cur.id])}>Disconnect</Button>)}
           </div>
@@ -563,6 +603,7 @@ export function Usage() {
               <div className="mt-8 grid gap-x-8 sm:grid-cols-3">
                 <Metric label="Model tokens" value={ws.reduce((n, w) => n + w.tokens, 0).toLocaleString('en')} note={ws.length ? `${Math.round(ws.reduce((n, w) => n + w.tokens, 0) / ws.length).toLocaleString('en')} per objective on average` : 'None yet'} to="/app/work" />
                 <Metric label="Agent run time" value={span(ws.reduce((n, w) => n + w.seconds, 0))} note="Added up over every objective" to="/app/work" />
+                {ws.some((w) => w.dollars !== null) && <Metric label="Model cost" value={`$${ws.reduce((n, w) => n + (w.dollars ?? 0), 0).toFixed(2)}`} note="By the prices given to the server" to="/app/work" />}
                 <Metric label="Longest objective" value={span(Math.max(0, ...ws.map((w) => w.seconds)))} note="Includes time spent waiting for you" to="/app/work" />
               </div>
               {ws.some((w) => w.tokens > 0) && (
@@ -574,7 +615,7 @@ export function Usage() {
                       {[...ws].sort((a, b) => b.tokens - a.tokens).slice(0, 8).map((w) => (
                         <tr key={w.id} className="border-b border-line">
                           <td className="py-2 pr-3"><Link to={`/app/objective/${w.id}`} className="underline decoration-line underline-offset-4 hover:decoration-ink">{w.objective.length > 90 ? w.objective.slice(0, 90) + '…' : w.objective}</Link></td>
-                          <td className="num py-2 pr-3 text-right">{w.tokens.toLocaleString('en')}</td>
+                          <td className="num py-2 pr-3 text-right">{w.tokens.toLocaleString('en')}{w.dollars !== null && <span className="block text-muted">${w.dollars.toFixed(4)}</span>}</td>
                           <td className="num py-2 text-right">{span(w.seconds)}</td>
                         </tr>
                       ))}
@@ -703,6 +744,8 @@ export function securityRows(tab: (typeof SEC_TABS)[number], sec: SecurityInfo, 
       return [
         ['Agents at once', `${system.ledger.active_agents} working now, ${system.ledger.budget.max_concurrent_agents} allowed`, 'Change it under Fleet'],
         ['Model tokens', `${sec.max_tokens.toLocaleString('en')} for one objective, which then fails`, 'MYCEL_MAX_TOKENS'],
+        ['Model cost', sec.max_cost ? `$${sec.max_cost} for one objective, which then fails` : sec.priced ? 'Counted, with no limit' : 'Not counted, because no prices are set', 'MYCEL_MAX_COST and MYCEL_PRICES'],
+        ['Time', sec.max_seconds ? `${sec.max_seconds.toLocaleString('en')} seconds for one objective, which then fails` : 'No limit, unless an objective is given one', 'MYCEL_MAX_SECONDS'],
         ['Steps', `${sec.max_steps} tool calls for one task`, 'Fixed'],
         ['One command', '10 seconds, 256 processes, 4 GB of memory and 100 MB per file', sec.sandbox === 'bubblewrap' ? 'Enforced by the sandbox' : 'Not enforced without the sandbox'],
         ['An agent\'s directory', '500 MB, after which it can delete files but not write', 'Checked between commands'],

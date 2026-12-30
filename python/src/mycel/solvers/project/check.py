@@ -131,7 +131,33 @@ def check_plan(problem: Problem, start: dt.date | None, weekends: bool, overhead
         value = said["finish_days"] if limit.name == "deadline_days" else float(spent)
         checks.append(_check(limit.name, [] if value <= limit.value + 1e-6 else [f"{value:g} is over {limit.value:g}"], f"{value:,.10g} is within {limit.value:,.10g}"))
     checks.append(_check("can_slip", _slips(rows, after, days, needs, room, said["finish_days"]), "each task was moved as far as the plan says it can, and one day further", "independent"))
+    if "simulated" in solution:
+        rates = {t: float(sum(n * _amount(room[k].get("cost_per_day")) for k, n in needs[t].items())) for t in tasks}
+        loose = {t: (int(_amount(r["min_days"])), int(_amount(r["max_days"]))) for t, r in tasks.items() if t not in offers and r.get("max_days")}
+        checks.append(_check("overruns", _overruns(solution, days, loose, rates, overhead, float(spent)), f"what {len(solution['overruns'])} tasks add at their longest was priced again, and no simulated cost lies outside of what is possible", "independent"))
     return checks
+
+
+def _overruns(solution: dict[str, Any], days: dict[str, int], loose: dict[str, tuple[int, int]], rates: dict[str, float], overhead: float, spent: float) -> list[str]:
+    wrong = []
+    longer = {t: high - days[t] for t, (_, high) in loose.items() if high > days[t]}
+    if {o["task"]: o["extra_days"] for o in solution["overruns"]} != longer:
+        wrong.append("the tasks that can take longer are not as told")
+    for o in solution["overruns"]:
+        due = o["extra_days"] * rates.get(o["task"], 0.0) + overhead * o["later_finish_days"]
+        if abs(due - o["extra_cost"]) > 0.02 + overhead * 1e-4:
+            wrong.append(f"{o['task']} adds {due:,.2f} at its longest, not {o['extra_cost']:,.2f}")
+        if o["later_finish_days"] > sum(longer.values()):
+            wrong.append(f"{o['task']} moves the finish by more days than all tasks together can")
+    # Work alone, and the day costs of the whole project for as long as every task end to end.
+    work = spent - overhead * solution["totals"]["finish_days"]
+    low = work - sum((days[t] - least) * rates[t] for t, (least, _) in loose.items())
+    waits = max(r["last_day"] for r in solution["tasks"])
+    high = work + sum(n * rates[t] for t, n in longer.items()) + overhead * (waits + sum(days.values()) + sum(longer.values()))
+    costs = [r["cost"] for r in solution["simulated"]]
+    if costs != sorted(costs) or any(not low - 0.01 <= c <= high + 0.01 for c in costs):
+        wrong.append(f"a simulated cost lies outside of {low:,.2f} to {high:,.2f}")
+    return wrong
 
 
 def _slips(rows: list, after: dict, days: dict, needs: dict, room: dict, end: int) -> list[str]:

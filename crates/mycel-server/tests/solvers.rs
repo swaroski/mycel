@@ -98,6 +98,40 @@ async fn an_agent_solves_its_own_files_under_its_grant() {
 
 #[tokio::test]
 #[ignore = "needs MYCEL_TEST_PYTHON"]
+async fn the_agents_own_calls_can_be_reviewed_and_limits_moved() {
+    let state = server("cat nothing.txt").await;
+    assert!(solvers::review_agents(&state).await.unwrap_err().contains("no agent has used a tool"));
+    let ws = orchestrate::submit(&state, "read a \"file\", please".into(), false, false, false).await.unwrap();
+    for _ in 0..300 {
+        let id = ws.clone();
+        if state.db.run(move |c| c.query_row("SELECT COUNT(*) FROM events WHERE workspace_id = ?1 AND kind IN ('objective.completed', 'objective.failed')", [id], |r| r.get::<_, i64>(0))).await.unwrap() > 0 {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    let id = solvers::review_agents(&state).await.unwrap();
+    let review = finished(&state, &id).await;
+    assert_eq!(review["status"], "solved", "{review}");
+    let found = &review["result"]["solution"]["problems"][0];
+    assert_eq!((found["problem"].as_str(), found["tool"].as_str()), (Some("ended_on_an_error"), Some("tool.shell_exec")), "{review}");
+
+    // A plan with a limit: a tenth more and a tenth less, each solved and checked.
+    let mut asked = solvers::example(&state, "distribution-planner").await.unwrap();
+    asked["problem"]["constraints"] = json!(["warehouses <= 4"]);
+    let files = asked["files"].as_array().unwrap().iter().map(|f| (f["name"].as_str().unwrap().to_string(), base64::engine::general_purpose::STANDARD.decode(f["content"].as_str().unwrap()).unwrap())).collect();
+    let plan = solvers::start(&state, Request { solver: "distribution-planner".into(), problem: asked["problem"].take(), files }).await.unwrap();
+    assert_eq!(finished(&state, &plan).await["status"], "solved");
+    let moved = solvers::sensitivity(&state, &plan).await.unwrap();
+    let tried: Vec<f64> = moved["trials"].as_array().unwrap().iter().map(|t| t["tried"].as_f64().unwrap()).collect();
+    assert_eq!((moved["status"].as_str(), tried), (Some("solved"), vec![3.0, 5.0]), "{moved}");
+
+    let lessons = solvers::lessons(&state).await.unwrap();
+    let named: Vec<&str> = lessons.as_array().unwrap().iter().map(|l| l["solver"].as_str().unwrap()).collect();
+    assert_eq!(named, ["agent-review", "distribution-planner"], "{lessons}");
+}
+
+#[tokio::test]
+#[ignore = "needs MYCEL_TEST_PYTHON"]
 async fn a_solver_sees_nothing_but_the_agents_own_directory() {
     let state = server("").await;
     let tool = Solve { solvers: state.solvers.clone().unwrap(), shell: state.shell.clone() };
@@ -128,7 +162,7 @@ async fn a_person_solves_over_rest_and_another_agent_over_mcp() {
     let http = reqwest::Client::new();
 
     let known: Value = http.get(format!("{base}/api/solvers")).send().await.unwrap().json().await.unwrap();
-    assert_eq!((known["installed"].as_bool(), known["solvers"].as_array().unwrap().len()), (Some(true), 12));
+    assert_eq!((known["installed"].as_bool(), known["solvers"].as_array().unwrap().len()), (Some(true), 21));
 
     let encode = |text: &str| base64::engine::general_purpose::STANDARD.encode(text);
     let post = |body: Value| http.post(format!("{base}/api/solves")).json(&body).send();
@@ -150,6 +184,13 @@ async fn a_person_solves_over_rest_and_another_agent_over_mcp() {
     assert_eq!((listed[0]["id"].as_str(), listed[0]["objective"].as_str()), (Some(id.as_str()), Some("check March")));
     assert_eq!(http.get(format!("{base}/api/solves/none")).send().await.unwrap().status(), 404);
 
+    // The report is a file to save, so nothing in it can run as a page of this server.
+    let report = http.get(format!("{base}/api/solves/{id}/report")).send().await.unwrap();
+    assert!(report.status() == 200 && report.headers()["content-disposition"].to_str().unwrap().starts_with("attachment"));
+    let page = report.text().await.unwrap();
+    assert!(page.contains("check March") && page.contains("A-1001") && !page.contains("<script"), "{page}");
+    assert_eq!(http.get(format!("{base}/api/solves/none/report")).send().await.unwrap().status(), 409);
+
     // Refused before anything runs: a solver there is none of, a file not sent, a path for a name.
     let one = |name: &str| json!([{ "name": name, "content": encode(INVOICES) }]);
     for (solver, wanted, files) in [("nothing", "i.csv", one("i.csv")), ("document-audit", "x.csv", one("i.csv")), ("document-audit", "../i.csv", one("../i.csv"))] {
@@ -163,7 +204,7 @@ async fn a_person_solves_over_rest_and_another_agent_over_mcp() {
         assert_eq!(reply["result"]["isError"], false, "{reply}");
         serde_json::from_str(reply["result"]["content"][0]["text"].as_str().unwrap()).unwrap()
     };
-    assert_eq!(rpc("mycel_list_solvers", json!({})).await.as_array().unwrap().len(), 12);
+    assert_eq!(rpc("mycel_list_solvers", json!({})).await.as_array().unwrap().len(), 21);
     let asked = rpc("mycel_solve", json!({ "solver": "document-audit", "files": { "i.csv": INVOICES, "p.csv": PAYMENTS }, "datasets": { "invoices": "i.csv", "payments": "p.csv" }, "constraints": ["colour >= 3"] })).await;
     let id = asked["id"].as_str().unwrap().to_string();
     finished(&state, &id).await;
@@ -235,6 +276,21 @@ async fn a_solve_can_be_followed_reopened_checked_saved_cancelled_and_removed() 
 /// The request file of a solve, wherever this server's folder for them is.
 fn find_request(id: &str) -> std::path::PathBuf {
     std::fs::read_dir(std::env::temp_dir()).unwrap().flatten().map(|e| e.path().join(id).join("request.json")).find(|p| p.exists()).unwrap()
+}
+
+/// It starts programs of its own, writes copies of the code and sets limits, all of which the sandbox could forbid.
+#[tokio::test]
+#[ignore = "needs MYCEL_TEST_PYTHON"]
+async fn code_is_repaired_inside_the_sandbox() {
+    let state = server("").await;
+    let example = solvers::example(&state, "code-repair").await.unwrap();
+    let files = example["files"].as_array().unwrap().iter().map(|f| {
+        (f["name"].as_str().unwrap().to_string(), base64::Engine::decode(&base64::engine::general_purpose::STANDARD, f["content"].as_str().unwrap()).unwrap())
+    }).collect();
+    let id = solvers::start(&state, Request { solver: "code-repair".into(), problem: example["problem"].clone(), files }).await.unwrap();
+    let done = finished(&state, &id).await;
+    assert_eq!(done["status"], "solved", "{done}");
+    assert!(done["result"]["solution"]["diff"].as_str().unwrap().contains("amount >= 100"), "{done}");
 }
 
 async fn routes_stop(state: &Arc<AppState>) {
@@ -358,61 +414,160 @@ async fn a_solver_can_be_written_solved_changed_and_removed() {
     assert!(save("site-planner", &taken).await.1.contains("another solver"));
     assert_eq!((save("other", &source).await.0, save("..%2Fx", &source).await.0), (400, 400));
     assert_eq!(get("my-solver/source").await["files"], nosy["files"]);
-    assert!(state.solvers.as_ref().unwrap().list().len() == 13 && listed(&state).unwrap()["missing"].is_null());
+    assert!(state.solvers.as_ref().unwrap().list().len() == 22 && listed(&state).unwrap()["missing"].is_null());
 
     let remove = async |name: &str| http.delete(format!("{base}/api/solvers/{name}")).send().await.unwrap().status().as_u16();
     assert_eq!((remove("site-planner").await, remove("my-solver").await, remove("my-solver").await), (400, 204, 400));
-    assert!(listed(&state).is_none() && state.solvers.as_ref().unwrap().list().len() == 12);
+    assert!(listed(&state).is_none() && state.solvers.as_ref().unwrap().list().len() == 21);
+}
+
+/// Lean reads its library from its own folder, and starts within the limits on memory.
+#[tokio::test]
+#[ignore = "needs MYCEL_TEST_PYTHON"]
+async fn lean_proves_a_statement_in_the_sandbox() {
+    let state = server("").await;
+    let known = state.solvers.as_ref().unwrap().list();
+    if known.iter().any(|s| s["name"] == "theorem-prover" && s["missing"].is_string()) {
+        return; // Lean is not installed here
+    }
+    let files = vec![("s.lean".to_string(), b"theorem less (a b : Nat) (h : a < b) : a + 1 \xe2\x89\xa4 b := sorry\n".to_vec())];
+    let id = solvers::start(&state, Request { solver: "theorem-prover".into(), problem: json!({ "datasets": { "statements": "s.lean" } }), files }).await.unwrap();
+    let done = finished(&state, &id).await;
+    assert_eq!((&done["status"], &done["result"]["solution"]["theorems"][0]["proved"]), (&json!("solved"), &json!(true)), "{done}");
 }
 
 #[tokio::test]
 #[ignore = "needs MYCEL_TEST_PYTHON"]
-async fn a_flow_can_be_saved_solved_changed_and_removed() {
+async fn a_problem_in_plain_words_finds_its_solver() {
+    // This stand-in for a model repeats the question, which names no solver, so the words decide.
     let state = server("").await;
+    let app = routes::router(state.clone());
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let base = format!("http://{}", listener.local_addr().unwrap());
+    tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+    let ask = async |text: &str| reqwest::Client::new().post(format!("{base}/api/solves/draft")).json(&json!({ "text": text })).send().await.unwrap();
+    let found: Value = ask("--json Which clinics should we open so that people travel least?").await.json().await.unwrap();
+    assert_eq!((&found["solvers"][0], &found["by_model"]), (&"site-planner".into(), &false.into()), "{found}");
+    let none: Value = ask("write a poem").await.json().await.unwrap();
+    assert_eq!(none["solvers"], json!([]));
+    assert_eq!((ask(" ").await.status().as_u16(), ask(&"a".repeat(2001)).await.status().as_u16()), (400, 400));
+
+    // The stand-in repeats the example it was given, which counts as a draft when it is complete. Nothing is saved.
+    let sketch = async |text: &str, example: &Value| {
+        let sent = reqwest::Client::new().post(format!("{base}/api/solves/sketch")).json(&json!({ "text": text, "example": example })).send().await.unwrap();
+        (sent.status().as_u16(), sent.text().await.unwrap())
+    };
+    let mut example: Value = serde_json::from_str(include_str!("../../../web/src/app/solver.template.json")).unwrap();
+    assert_eq!((sketch("", &example).await.0, sketch("hang paintings", &json!("a".repeat(70_000))).await.0), (400, 400));
+    let (status, draft) = sketch("hang paintings", &example).await;
+    let draft: Value = serde_json::from_str(&draft).unwrap();
+    assert!(status == 200 && draft["files"]["check.py"].as_str().unwrap().contains("def "), "{draft}");
+    example["files"].as_object_mut().unwrap().remove("check.py");
+    assert_eq!(sketch("hang paintings", &example).await.0, 409);
+    assert_eq!(state.solvers.as_ref().unwrap().list().len(), 21);
+}
+
+/// Reports the tools and the notes it was given.
+struct Repeats;
+
+#[async_trait::async_trait]
+impl ModelProvider for Repeats {
+    async fn complete(&self, _system: &str, user: &str) -> anyhow::Result<String> {
+        Ok(user.to_string())
+    }
+    fn name(&self) -> &str {
+        "repeats"
+    }
+    async fn next(&self, _task: &str, _calls: &[Call], tools: &str, notes: &str) -> anyhow::Result<Next> {
+        Ok(Next::Done(format!("tools: {tools}\nnotes: {notes}")))
+    }
+    async fn verify(&self, _task: &str, _calls: &[Call], _result: &str) -> anyhow::Result<bool> {
+        Ok(true)
+    }
+}
+
+#[tokio::test]
+#[ignore = "needs MYCEL_TEST_PYTHON"]
+async fn an_installed_agent_gives_its_brief_and_only_narrows_the_tools() {
+    let dir = std::env::temp_dir().join(format!("mycel-packages-{}", uuid::Uuid::now_v7()));
+    let file = dir.join("mycel.db").display().to_string();
+    for (name, text) in [
+        ("keeper", "kind: agent\nbrief: Count the crates twice.\ntools: [solver.run, tool.nonsense]"),
+        ("dreamer", "kind: agent\nbrief: Dream.\ntools: [tool.nonsense]"),
+        ("tides", "kind: tool\nservice: mcp\nurl: https://tides.example.com/mcp"),
+        ("broken", "kind: agent"),
+    ] {
+        let at = std::path::PathBuf::from(format!("{file}-solves-flows/{name}"));
+        std::fs::create_dir_all(&at).unwrap();
+        std::fs::write(at.join("package.yaml"), format!("name: {name}\nversion: 1.0.0\nmycel: \">=0.1.0\"\nsummary: For a test.\n{text}\n")).unwrap();
+    }
+    let python = std::env::var("MYCEL_TEST_PYTHON").unwrap();
+    let state = build_with(open_db(&file).unwrap(), Arc::new(Repeats), Settings { solvers: SolverPython::Use(python), ..Default::default() }).await.unwrap();
     let app = routes::router(state.clone());
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let base = format!("http://{}", listener.local_addr().unwrap());
     tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
     let http = reqwest::Client::new();
-    let save = async |name: &str, body: &Value| {
-        let answer = http.put(format!("{base}/api/flows/{name}")).json(body).send().await.unwrap();
-        (answer.status().as_u16(), answer.text().await.unwrap())
+
+    let found: Value = http.get(format!("{base}/api/packages")).send().await.unwrap().json().await.unwrap();
+    let kinds: Vec<_> = found.as_array().unwrap().iter().map(|p| (p["name"].as_str().unwrap(), p["kind"].as_str().unwrap(), p["missing"].is_null())).collect();
+    assert_eq!(kinds, [("broken", "", false), ("dreamer", "agent", true), ("keeper", "agent", true), ("tides", "tool", true)]);
+
+    let ask = async |more: Value| {
+        let mut body = json!({ "objective": "count the stock", "one_agent": true });
+        body.as_object_mut().unwrap().extend(more.as_object().unwrap().clone());
+        http.post(format!("{base}/api/objectives")).json(&body).send().await.unwrap()
     };
-    let flow = |summary: &str| {
-        json!({ "name": "tidy-audit", "summary": summary, "steps": [
-            { "name": "tidy", "solver": "data-quality", "datasets": { "table": "payments" } },
-            { "name": "audit", "solver": "document-audit", "datasets": { "invoices": "invoices", "payments": "tidy.cleaned" } }
-        ] })
+    // One there is none of, a tool, one that cannot be read, one whose tools are not here, and one whose tools the person left out.
+    for refused in [json!({ "agent": "nobody" }), json!({ "agent": "tides" }), json!({ "agent": "broken" }), json!({ "agent": "dreamer" }), json!({ "agent": "keeper", "tools": ["tool.shell_exec"] })] {
+        assert_eq!(ask(refused.clone()).await.status(), 400, "{refused}");
+    }
+    let id = ask(json!({ "agent": "keeper" })).await.json::<Value>().await.unwrap()["id"].as_str().unwrap().to_string();
+    let result = async {
+        loop {
+            let ws = id.clone();
+            let said: Option<String> = state.db.run(move |c| Ok(c.query_row("SELECT payload FROM events WHERE workspace_id = ?1 AND kind = 'agent.task_verified'", [ws], |r| r.get(0)).ok())).await.unwrap();
+            match said {
+                Some(said) => break said,
+                None => tokio::time::sleep(Duration::from_millis(50)).await,
+            }
+        }
     };
-    assert_eq!(save("tidy-audit", &flow("Cleans payments, then audits them.")).await, (204, String::new()));
-    let listed = |state: &AppState| state.solvers.as_ref().unwrap().list().into_iter().find(|s| s["name"] == "tidy-audit");
-    let found = listed(&state).unwrap();
-    assert_eq!((found["saved_here"].as_bool(), found["missing"].is_null()), (Some(true), true), "{found}");
-    assert_eq!(found["datasets"].as_object().unwrap().keys().collect::<Vec<_>>(), ["invoices", "payments"]);
+    let said = tokio::time::timeout(Duration::from_secs(20), result).await.unwrap();
+    assert!(said.contains("Count the crates twice.") && said.contains("those come first"), "{said}");
+    assert!(said.contains("solve <solver>") && !said.contains("terminal"), "only the solvers are offered: {said}");
+    drop(state);
+    std::fs::remove_dir_all(&dir).unwrap();
+}
 
-    let files = [("i.csv", INVOICES), ("p.csv", PAYMENTS)].map(|(name, text)| (name.to_string(), text.as_bytes().to_vec())).to_vec();
-    let problem = json!({ "objective": "March", "datasets": { "invoices": "i.csv", "payments": "p.csv" } });
-    let id = solvers::start(&state, Request { solver: "tidy-audit".into(), problem, files }).await.unwrap();
-    let done = finished(&state, &id).await;
-    assert_eq!(done["status"], "solved", "{done}");
-    let steps = done["result"]["solution"]["steps"].as_array().unwrap();
-    assert_eq!(steps.iter().map(|s| s["name"].as_str().unwrap()).collect::<Vec<_>>(), ["tidy", "audit"]);
-    let checks: Value = http.post(format!("{base}/api/solves/{id}/verify")).send().await.unwrap().json().await.unwrap();
-    assert!(checks.as_array().unwrap().iter().all(|c| c["passed"] == true || c["required"] == false), "{checks}");
-
-    // Saved again under its name it changes. A flow that could not run, and one with a name that is taken or that leaves the folder, change nothing.
-    assert_eq!(save("tidy-audit", &flow("Second version.")).await.0, 204);
-    let mut broken = flow("Third version.");
-    broken["steps"][1]["datasets"]["payments"] = "tidy.nothing".into();
-    let (status, why) = save("tidy-audit", &broken).await;
-    assert!(status == 400 && why.contains("no step before it makes") && !why.contains("the solver stopped"), "{why}");
-    let mut taken = flow("x");
-    taken["name"] = "site-planner".into();
-    assert!(save("site-planner", &taken).await.1.contains("another solver"));
-    assert_eq!((save("other-name", &flow("x")).await.0, save("..%2Fx", &flow("x")).await.0), (400, 400));
-    assert_eq!(listed(&state).unwrap()["summary"], "Second version.");
-
-    let remove = async |name: &str| http.delete(format!("{base}/api/flows/{name}")).send().await.unwrap().status().as_u16();
-    assert_eq!((remove("site-planner").await, remove("tidy-audit").await, remove("tidy-audit").await), (400, 204, 400));
-    assert!(listed(&state).is_none() && state.solvers.as_ref().unwrap().list().len() == 12);
+#[tokio::test]
+#[ignore = "needs MYCEL_TEST_PYTHON"]
+async fn a_solver_gets_no_more_than_it_declares() {
+    let state = server("").await;
+    let app = routes::router(state.clone());
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let base = format!("http://{}", listener.local_addr().unwrap());
+    tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+    let http = reqwest::Client::new();
+    let template: Value = serde_json::from_str(include_str!("../../../web/src/app/solver.template.json")).unwrap();
+    for (name, resources, does, why) in [
+        ("greedy", json!({ "memory_mb": 200 }), "x = bytearray(b'a' * 500_000_000); time.sleep(20)", "more than the 200 MB"),
+        ("slow", json!({ "seconds": 3 }), "time.sleep(20)", "time"),
+    ] {
+        let mut solver = template.clone();
+        solver["manifest"]["name"] = name.into();
+        solver["manifest"]["resources"] = resources;
+        let code = solver["files"]["solver.py"].as_str().unwrap();
+        // It misbehaves when it is used, and not yet when it is loaded.
+        let at = code.find("def prepare(").and_then(|i| code[i..].find('\n').map(|n| i + n + 1)).unwrap();
+        solver["files"]["solver.py"] = format!("{}        import time; {does}\n{}", &code[..at], &code[at..]).into();
+        let saved = http.put(format!("{base}/api/solvers/{name}")).json(&solver).send().await.unwrap();
+        assert_eq!(saved.status(), 204, "{}", saved.text().await.unwrap());
+        let example: Value = http.get(format!("{base}/api/solvers/{name}/example")).send().await.unwrap().json().await.unwrap();
+        let sent: Value = http.post(format!("{base}/api/solves")).json(&example).send().await.unwrap().json().await.unwrap();
+        let began = std::time::Instant::now();
+        let done = finished(&state, sent["id"].as_str().unwrap()).await;
+        assert!(done["status"] == "failed" && done["error"].as_str().unwrap().contains(why), "{done}");
+        assert!(began.elapsed() < Duration::from_secs(15));
+    }
 }

@@ -1,0 +1,53 @@
+name: distribution-planner
+version: 1.0.0
+mycel: ">=0.1.0"
+summary: Decides which warehouses to run and how much each one ships to every customer at the lowest cost, and shows what happens when one of them fails.
+entry: solver:DistributionPlanner
+problem_types: [warehouse_distribution, transportation_problem, stock_allocation]
+keywords: [warehouse, distribution, ship, shipping, allocate, allocation, supply, supply chain, customer, store, plant, capacity, disruption, logistics]
+objective: Supply every customer at the lowest cost of running warehouses and shipping
+datasets:
+  warehouses:
+    description: One row per warehouse or plant. `capacity` is what it can ship in the period. `running_cost` is what it costs to run in that period, whatever it ships. `keep` is yes for one that has to stay open.
+    columns: [warehouse, capacity]
+    optional_columns: [running_cost, keep]
+  customers:
+    description: What every customer or shop needs in the same period, in the same unit as `capacity`.
+    columns: [customer, demand]
+  lanes:
+    description: The cost of shipping one unit from a warehouse to a customer. A pair that is missing cannot be shipped.
+    columns: [warehouse, customer, cost_per_unit]
+    optional_columns: [days]
+constraints:
+  warehouses: How many warehouses may be open, `<=`.
+  days: The longest a delivery may take, `<=`. Needs `days` in lanes.
+outputs:
+  shipments:
+    description: How much goes from each warehouse to each customer.
+    columns: [warehouse, customer, units, cost]
+  open:
+    description: The warehouses to run, and how full they are.
+    columns: [warehouse, capacity, shipped, use, running_cost]
+  failures:
+    description: The best that can be done when one of the open warehouses fails.
+    columns: [warehouse, units_missing, customers_short, extra_cost]
+compute: [highs]
+optional_compute: [scip, z3]
+skills: [tables.read, constraints.at_most]
+strategies:
+  the largest warehouses: Keeps the largest ones the limit allows and ships from them as cheaply as possible.
+  every warehouse open: The same where no limit is given.
+  lowest cost: Chooses warehouses and shipments together with mixed-integer optimization.
+verification:
+  - Every customer's supply, every capacity and all costs added up again from the input files in exact fractions
+  - Prices for every customer and warehouse that prove no cheaper way to ship from the chosen warehouses exists, checked lane by lane
+  - The supply after each failure checked against the total that is left
+metrics: [cost, shipping_cost, running_cost, warehouses_open, utilization, gap, proven_optimal, worst_failure_missing]
+resources: { memory_mb: 2048, seconds: 120 }
+permissions: { network: false, write_files: false }
+agent_brief: Use one period and one unit for capacity, demand and running cost, and say which. Costs are per unit, so divide the price of a truck by what it carries. Report which failure hurts most beside the cost.
+limitations:
+  - One kind of goods and one period. For several products, plan each one, or convert them to pallets.
+  - A customer may be supplied by several warehouses.
+  - The cost of shipping grows in step with the amount. Full and half-empty trucks cost the same per unit.
+  - Up to 50,000 lanes.

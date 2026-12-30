@@ -120,3 +120,29 @@ def test_bad_input_is_asked_about(tmp_path):
     assert "hour or less" in solve(tmp_path, "timestamp,kwh\n2025-01-01,5\n2025-01-02,5\n").questions[0]
     assert "own time" in solve(tmp_path, hourly(28) + hourly(28).split("\n", 1)[1]).questions[0]
     assert "between 0 and 100" in solve(tmp_path, hourly(28), measures="measure,saves_percent,cost,years\na,150,1,1\n").questions[0]
+
+
+def test_the_forecast_is_tested_on_days_it_had_not_seen(example, tmp_path):
+    problem, r = example
+    f = r.solution["forecast"]
+    assert len(f["days"]) == len(f["tested"]) == 14 and f["days"][0]["from"] == "2026-01-01 00:00"
+
+    def failed(change):
+        s = copy.deepcopy(r.solution)
+        change(s["forecast"])
+        return "forecast" in {c.name for c in solver.check(problem, solver.params(problem), s) if not c.passed}
+
+    assert not failed(lambda f: None)
+    assert failed(lambda f: f.update(error=0.01)) and failed(lambda f: f["tested"][0].update(used=1.0)) and failed(lambda f: f["days"][0].update(kwh=f["days"][0]["kwh"] * 3)) and failed(lambda f: f["days"].pop(3))
+    # Nine weeks that repeat, at 0.5 a kWh: the next week costs what each one did.
+    r = solve(tmp_path, hourly(63, lambda at: 2.0 if at.weekday() < 5 else 1.0), parameters={"forecast_days": 7})
+    assert (r.solution["forecast"]["kwh"], r.solution["forecast"]["cost"], r.solution["forecast"]["error"]) == (288, 144, 0)
+    assert solve(tmp_path, hourly(21), parameters={"forecast_days": 14}).solution["forecast"] is None
+
+
+def test_interest_makes_a_measure_dearer(tmp_path):
+    # 8,760 kWh at 0.5 is 4,380 a year, and 10% of it 438. Over 10 years 4,000 costs 400 a year, and 518 with 5% interest.
+    measures = "measure,saves_percent,cost,years\nlamps,10,4000,10\n"
+    assert solve(tmp_path, hourly(28), measures=measures).solution["measures"] == ["lamps"]
+    r = solve(tmp_path, hourly(28), measures=measures, parameters={"interest_percent": 5})
+    assert r.status == "solved" and r.solution["measures"] == []

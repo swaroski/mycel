@@ -111,7 +111,7 @@ def check(problem: Problem, solution: dict[str, Any], rate: float, order_cost: f
     checks.append(Check(name="backtest_totals", kind="independent", passed=honest, detail=f"a second simulator gets {got:.2%} and a cost of {cost:,.2f} for the 13 weeks after {cut}; the solution says {test['service_level']:.2%} and {test['cost']:,.2f}"))
     checks.append(Check(name="service_level", kind="backtest", passed=high >= target, detail=f"{got:.1%} of units were met in 13 weeks the method had not seen (95% range over products {low:.1%} to {high:.1%}), against a target of {target:.1%}" + ("" if got >= target else ". The target is inside the range but above the result" if high >= target else "")))
 
-    pick, asked_all, met_all, low_items = random.Random(problem.seed + 1), 0.0, 0.0, []
+    pick, asked_all, met_all, spent, low_items = random.Random(problem.seed + 1), 0.0, 0.0, 0.0, []
     floor = limits.get("item_service_level")
     for key, p in plan.items():
         row, past = items.get(key), weekly(key)[-52:]
@@ -123,13 +123,17 @@ def check(problem: Problem, solution: dict[str, Any], rate: float, order_cost: f
             while len(future) < WEEKS:
                 at = pick.randrange(max(1, len(past) - 3))
                 future += past[at : at + 4]
-            met, _, _ = run_policy(future[:WEEKS], p["reorder_point"], p["order_up_to"], lead(row), int(_number(row.get("min_order"), 1)), int(_number(row.get("pack_size"), 1)))
+            met, held, orders = run_policy(future[:WEEKS], p["reorder_point"], p["order_up_to"], lead(row), int(_number(row.get("min_order"), 1)), int(_number(row.get("pack_size"), 1)))
+            spent += (held * WEEKS * _number(row["unit_cost"]) * rate * 7 / 365 + orders * _number(row.get("order_cost"), order_cost)) / 40
             mine = [mine[0] + met, mine[1] + sum(future[:WEEKS])]
         met_all, asked_all = met_all + mine[0], asked_all + mine[1]
         if floor is not None and mine[1] and mine[0] / mine[1] < floor:
             low_items.append(f"{p['sku']} at {mine[0] / mine[1]:.1%}")
     level = met_all / max(1e-9, asked_all)
     checks.append(Check(name="monte_carlo", kind="simulation", required=False, passed=level >= target, detail=f"{level:.1%} of units met when the last 52 weeks are reshuffled in four-week stretches, against {target:.1%}"))
+    if (most := limits.get("monthly_budget")) is not None:
+        month = spent * 52 / WEEKS / 12
+        checks.append(Check(name="monthly_budget", kind="simulation", passed=month <= most, detail=f"holding and ordering cost {month:,.2f} a month in the same run, against a budget of {most:,.2f}"))
     if floor is not None:
         checks.append(Check(name="item_service_level", kind="simulation", required=False, passed=not low_items, detail=f"{len(low_items)} products fall below {floor:.1%} in the same run: {', '.join(low_items[:3])}" if low_items else f"every product stays at or above {floor:.1%} in the same run"))
     return checks

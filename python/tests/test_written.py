@@ -4,7 +4,9 @@ from pathlib import Path
 
 import pytest
 
+import mycel
 from mycel import Problem, Solver
+from mycel.cli import main
 from mycel.core import listing
 from mycel.written import write
 
@@ -50,4 +52,13 @@ def test_what_cannot_be_a_solver_is_refused_with_a_reason(tmp_path, template, mo
     (folder / "solver.py").write_text("raise SystemExit")
     monkeypatch.setenv("MYCEL_SOLVERS", str(tmp_path))
     rows = {s["name"]: s["missing"] for s in listing()}
-    assert len(rows) == 13 and rows["my-solver"] == "SystemExit" and rows["document-audit"] is None
+    assert len(rows) == 22 and rows["my-solver"] == "SystemExit" and rows["document-audit"] is None
+
+
+def test_a_new_solver_starts_from_one_that_works(tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    assert (Path(mycel.__file__).parent / "solver.template.json").read_bytes() == TEMPLATE.read_bytes()  # the web app starts from the same one
+    assert main(["new", "my-picker"]) == 0
+    assert main(["solve", "./my-picker", "--config", "my-picker/example/problem.yaml", "--out", "none"]) == 0
+    assert "my-picker: solved" in capsys.readouterr().out
+    assert main(["new", "my-picker"]) != 0  # and never writes over one

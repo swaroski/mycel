@@ -16,7 +16,7 @@ from .model import RULES, Roster, Weights
 
 class Params(Strict):
     priority: Literal["balanced", "cheapest", "fairest"] = Field("balanced", description="Which of the three options to recommend")
-    engine: Literal["highs", "cpsat"] = Field("highs", description="highs gives the same roster every run; cpsat is often faster on large rosters")
+    engine: Literal["highs", "cpsat", "scip"] = Field("highs", description="highs gives the same roster every run; cpsat is often faster on large rosters; scip is a third")
     cross_check_seconds: float = Field(20, ge=0, le=3600, description="How long a second engine may look for a better roster; 0 switches it off")
 
 
@@ -56,6 +56,20 @@ def totals(roster: Roster, chosen: dict[tuple[str, int], str]) -> dict[str, Any]
     }
 
 
+def shares(roster: Roster, chosen: dict[tuple[str, int], str]) -> tuple[list[dict[str, Any]], dict[str, float]]:
+    """What everyone works, and how much of the hours they may work that uses."""
+    minutes = Counter()
+    for (name, _), kind in chosen.items():
+        minutes[name] += roster.kinds[kind].minutes
+    hard = Counter(n for (n, d), k in chosen.items() if model.unpopular(roster, d, k))
+    rows = [{"name": p.name, "hours": round(minutes[p.name] / 60, 2), "share_of_max": round(minutes[p.name] / p.max_minutes, 4) if p.max_minutes else None, "nights_and_weekends": hard[p.name]} for p in roster.people]
+    limited = [p for p in roster.people if p.max_minutes]
+    if not limited:
+        return rows, {}
+    used = [r["share_of_max"] for r in rows if r["share_of_max"] is not None]
+    return rows, {"utilization": round(sum(minutes[p.name] for p in limited) / sum(p.max_minutes for p in limited), 4), "least_used": min(used), "most_used": max(used)}
+
+
 class WorkforceScheduler(Solver):
     Params = Params
 
@@ -65,7 +79,7 @@ class WorkforceScheduler(Solver):
 
     def _candidate(self, data: Data, name: str, chosen: dict[tuple[str, int], str], **extra: Any) -> Candidate:
         roster, sums = data.roster, totals(data.roster, chosen)
-        rows = []
+        rows, solution = [], {}
         for (person, day), key in sorted(chosen.items(), key=lambda c: (c[0][1], c[1], c[0][0])):
             kind = roster.kinds[key]
             when = {"day": day} if roster.start is None else {"date": (roster.start + dt.timedelta(day)).isoformat()}
@@ -77,7 +91,9 @@ class WorkforceScheduler(Solver):
             empty = sums["needed"] - sums["filled"]
             score = w.cost * sums["labor_cost"] * 100 + w.requests * sums["request_penalty"] + w.spread * sums["unpopular_spread"] + 1e9 * empty
             metrics = {"coverage": round(sums["filled"] / max(1, sums["needed"]), 4), **{k: sums[k] for k in ("labor_cost", "request_penalty", "unpopular_spread")}}
-        return Candidate(name=name, solution={"assignments": rows, "totals": sums}, metrics={**metrics, **extra}, score=score, time_limited=not extra.get("proven_optimal", True))
+            solution["people"], used = shares(roster, chosen)
+            metrics |= used
+        return Candidate(name=name, solution={"assignments": rows, "totals": sums, **solution}, metrics={**metrics, **extra}, score=score, time_limited=not extra.get("proven_optimal", True))
 
     def baseline(self, data: Data) -> Candidate:
         """Fills places in date order with whoever is free and has worked least."""
@@ -136,21 +152,20 @@ class WorkforceScheduler(Solver):
                 cents = round(cheapest.bound if cheapest.status != "optimal" and cheapest.bound else cheapest.objective)
                 solution["cheapest_possible"] = cents / 100
                 reasons.append(f"No roster that keeps the other rules costs less than {cents / 100:,.2f}.")
-        other = "cpsat" if engine == "highs" else "highs"
-        if compute.available(other):
+        if other := compute.second(engine):
             second = model.solve(r, Weights(0, 0, 0), other, seconds, data.seed)[0].status
             check = Check(name="infeasible", kind="cross_solver", passed={"infeasible": True, "unknown": None}.get(second, False), detail=f"{other} separately finds the problem {second}")
         else:
-            check = Check(name="infeasible", kind="cross_solver", passed=None, detail=f"{other} is not installed, so only {engine} says so")
+            check = Check(name="infeasible", kind="cross_solver", passed=None, detail=f"no second engine is installed, so only {engine} says so")
         raise Infeasible(reasons, [check], solution)
 
     def check(self, problem: Problem, params: Params, solution: dict[str, Any]) -> list[Check]:
         benchmark = "nrp" in problem.datasets
         checks = check_benchmark(problem.datasets["nrp"], solution) if benchmark else check_roster(problem, solution)
-        other = "cpsat" if params.engine == "highs" else "highs"
         if benchmark and params.cross_check_seconds:
-            if not compute.available(other):
-                checks.append(Check(name="second_engine", kind="cross_solver", passed=None, required=False, detail=f"{other} is not installed"))
+            other = compute.second(params.engine)
+            if other is None:
+                checks.append(Check(name="second_engine", kind="cross_solver", passed=None, required=False, detail="no second engine is installed"))
             else:
                 found, _, _ = model.solve(model.read(problem), Weights(0, 1, 0), other, params.cross_check_seconds, problem.seed)
                 mine = solution["totals"]["penalty"]
@@ -167,6 +182,8 @@ class WorkforceScheduler(Solver):
             return f"A roster with a penalty of {m['penalty']}. {proof}", findings
         summary = f"The {best.name} roster fills {best.solution['totals']['filled']} of {best.solution['totals']['needed']} places at a labor cost of {m['labor_cost']:,.2f}, with {m['request_penalty']} in broken requests and a gap of {m['unpopular_spread']} between the most and fewest nights and weekends anyone works. {proof}"
         findings.append(Finding(status="verified", text=f"Coverage is {m['coverage']:.1%}; filling shifts in date order reaches {b['coverage']:.1%}."))
+        if "utilization" in m:
+            findings.append(Finding(status="verified", text=f"The roster uses {m['utilization']:.0%} of the hours people may work. The least used person has {m['least_used']:.0%} of theirs and the most used {m['most_used']:.0%}."))
         findings.append(Finding(status="assumption", text="Nobody is assumed to have worked just before the first date, because the inputs do not say."))
         if not any(p.cents_per_hour for p in r.people):
             findings.append(Finding(status="assumption", text="No hourly costs were given, so cost played no part."))

@@ -12,6 +12,10 @@ export interface Workspace {
   seconds: number;
   /** Held by you: still running, with its agents waiting before their next step. */
   paused: boolean;
+  /** What its model calls came to by the prices given to the server, if any were. */
+  dollars: number | null;
+  /** It ended before it was finished, and can go on from there. */
+  can_continue: boolean;
 }
 
 export interface WsEvent {
@@ -39,12 +43,16 @@ export async function createObjective(body: {
   project?: string;
   /** A model token limit of its own. The server's limit still holds. */
   max_tokens?: number;
+  /** The same in seconds, from start to end. */
+  max_seconds?: number;
   /** Files for its agents, content as base64. */
   attachments?: { name: string; content: string }[];
   /** One of the server's listed models, in place of its usual one. */
   model?: string;
   /** The only tools its agents get, by capability. Left out: every tool. */
   tools?: string[];
+  /** An installed agent, whose brief they follow. */
+  agent?: string;
 }): Promise<{ id: string }> {
   const res = await fetch('/api/objectives', {
     method: 'POST',
@@ -155,7 +163,10 @@ export async function listAudit(): Promise<AuditEvent[]> {
 
 export interface PendingApproval {
   id: string;
-  workspace_id: string;
+  /** Null for a call from an outside AI, which is part of no objective. */
+  workspace_id: string | null;
+  /** The name of the key the outside AI used. */
+  key: string | null;
   objective: string;
   action: string;
   resource: string;
@@ -163,7 +174,66 @@ export interface PendingApproval {
   created_at: string;
   /** The exact command that runs if approved. Null on older requests. */
   command: string | null;
+  /** The service, the tool and its arguments, for a call to a connected service. */
+  call: [string, string, unknown] | null;
 }
+
+/** What an outside AI signs in with. The key itself is only sent when it is made. */
+export interface AccessKey {
+  id: string;
+  name: string;
+  /** Null stands for every connected service. */
+  services: string[] | null;
+  created_at: string;
+  revoked_at: string | null;
+  last_used_at: string | null;
+}
+export interface OutsideCall {
+  id: string;
+  key: string;
+  command: string;
+  status: 'waiting' | 'approved' | 'running' | 'done' | 'failed' | 'unknown' | 'rejected';
+  output: string | null;
+  created_at: string;
+  finished_at: string | null;
+}
+export const listKeys = () => getJson<AccessKey[]>('/api/keys');
+export const listCalls = () => getJson<OutsideCall[]>('/api/calls');
+export const createKey = async (body: { name: string; services: string[] }): Promise<{ name: string; key: string }> => (await postJson('/api/keys', body)).json();
+export async function revokeKey(id: string): Promise<void> {
+  const res = await fetch(`/api/keys/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  if (!res.ok) throw new Error(await res.text());
+}
+
+export type RuleEffect = 'allow' | 'ask' | 'refuse';
+export type RuleLimit = { argument: string } & ({ equal: string | number | boolean } | { most: string });
+export interface Rule {
+  id: string;
+  service: string;
+  tool: string;
+  effect: RuleEffect;
+  sentence: string;
+  enabled: boolean;
+  /** The tool is not what it was when the rule was made or last confirmed. */
+  changed: boolean;
+  /** The tool's arguments then, and now. Null when it is not connected. */
+  arguments: string[];
+  now: string[] | null;
+  made_by: string;
+  made_at: string;
+  approval_id?: string | null;
+  uses: number;
+  last_used_at: string | null;
+}
+export const listRules = () => getJson<Rule[]>('/api/rules');
+
+async function postJson(path: string, body: unknown): Promise<Response> {
+  const res = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  if (!res.ok) throw new Error(await res.text());
+  return res;
+}
+export const createRule = (rule: { service: string; tool: string; effect: RuleEffect; limits: RuleLimit[]; approval_id?: string }) => postJson('/api/rules', rule);
+export const editRule = (id: string, set: 'on' | 'off' | 'confirm') => postJson(`/api/rules/${encodeURIComponent(id)}`, { set });
 
 export async function listPendingApprovals(): Promise<PendingApproval[]> {
   const res = await fetch('/api/approvals');
@@ -180,6 +250,12 @@ export async function steerObjective(id: string, text: string): Promise<void> {
 /** Holds a running objective before its agents' next step, or lets it go. */
 export async function pauseObjective(id: string, paused: boolean): Promise<void> {
   const res = await fetch(`/api/objectives/${encodeURIComponent(id)}/pause`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ paused }) });
+  if (!res.ok) throw new Error(await res.text());
+}
+
+/** Goes on with an objective that failed or was cut off by a restart. */
+export async function continueObjective(id: string): Promise<void> {
+  const res = await fetch(`/api/objectives/${encodeURIComponent(id)}/continue`, { method: 'POST' });
   if (!res.ok) throw new Error(await res.text());
 }
 
@@ -274,6 +350,10 @@ export interface SecurityInfo {
   custom_policy: boolean;
   sandbox: 'bubblewrap' | 'none' | 'unavailable';
   max_tokens: number;
+  /** The most dollars one objective may cost, and whether models have prices here. */
+  max_cost: number | null;
+  max_seconds: number | null;
+  priced: boolean;
   max_steps: number;
   mail: { domain: string; outside: boolean } | null;
   runners: Record<string, string>;
@@ -300,7 +380,7 @@ export const listRegistry = () => getJson<RegistryEntry[]>('/api/registry');
 export interface Integration {
   name: string;
   /** An MCP server, or an API described by an OpenAPI document. */
-  kind: 'mcp' | 'openapi';
+  kind: 'mcp' | 'openapi' | 'connector';
   /** The MCP endpoint, or the address of the OpenAPI document. */
   url: string;
   /** Where an OpenAPI service takes requests. */
@@ -346,11 +426,49 @@ export async function removePartner(domain: string): Promise<void> {
 }
 
 /** Connects a service, or asks one already connected for its tools again. */
-export async function connectIntegration(body: { url: string; name?: string; kind?: Integration['kind']; base?: string; tools?: string[] }): Promise<Integration> {
+export async function connectIntegration(body: { url: string; name?: string; kind?: 'mcp' | 'openapi'; base?: string; tools?: string[] }): Promise<Integration> {
   const res = await fetch('/api/integrations', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   if (!res.ok) throw new Error(await res.text());
   return res.json();
 }
+
+/** A computer that runs the connector beside an old program. */
+export interface Connector {
+  service: string;
+  /** Null until a computer has used the pairing code. */
+  paired_at: string | null;
+  last_seen_at: string | null;
+  online: boolean;
+}
+export const listConnectors = () => getJson<Connector[]>('/api/connectors');
+/** A one-time code, good for ten minutes. */
+export const connectorCode = async (service: string): Promise<string> => (await (await postJson('/api/connectors', { service })).json()).code;
+
+/** How a service is signed in to. The tokens themselves never leave the server. */
+export interface SignInSetup {
+  authorize_url: string;
+  token_url: string;
+  revoke_url: string | null;
+  client_id: string;
+  scopes: string;
+}
+export interface SignIn extends SignInSetup {
+  service: string;
+  has_secret: boolean;
+  state: 'signed_out' | 'signed_in' | 'again';
+  changed_at: string;
+}
+export const listSignIns = () => getJson<{ return_address: string | null; missing: string | null; sign_ins: SignIn[] }>('/api/sign-ins');
+async function signIn(service: string, method: string, body?: SignInSetup): Promise<Response> {
+  const res = await fetch(`/api/sign-ins/${encodeURIComponent(service)}`, { method, ...(body && { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }) });
+  if (!res.ok) throw new Error(await res.text());
+  return res;
+}
+export const setUpSignIn = async (service: string, setup: SignInSetup): Promise<void> => void (await signIn(service, 'PUT', setup));
+/** The address of the service's own sign-in page. */
+export const startSignIn = async (service: string): Promise<string> => (await (await signIn(service, 'POST')).json()).url;
+/** Whether the service confirmed that it ended the tokens. Null when there was nothing to ask. */
+export const signOut = async (service: string): Promise<boolean | null> => (await (await signIn(service, 'DELETE')).json()).revoked;
 
 export async function removeIntegration(name: string): Promise<void> {
   const res = await fetch(`/api/integrations/${encodeURIComponent(name)}`, { method: 'DELETE' });
@@ -445,9 +563,16 @@ export interface SolverInfo {
   license: string;
   datasets: Record<string, { required: boolean; description: string; columns: string[]; optional_columns: string[]; folder?: boolean }>;
   constraints: Record<string, string>;
+  /** What it tries for and gives up where it has to. */
+  preferences?: Record<string, string>;
+  /** The ways it tries, and which is the simple one the others are compared with. */
+  strategies?: Record<string, string>;
+  compared_with?: string | null;
   /** Each as JSON schema. */
   parameters: Record<string, { type?: string; format?: string; enum?: string[]; anyOf?: { type?: string; format?: string }[]; default?: unknown; description?: string }>;
   limitations: string[];
+  /** What its author's benchmark came to, if one came with it. */
+  benchmark?: { version: string; about: string; summary: Record<string, string | number | boolean | null> } | null;
   /** The tables in its answer that another solver can take. */
   outputs: Record<string, { description: string; columns: string[] }>;
   /** In a flow, the solvers it runs in turn. */
@@ -529,6 +654,9 @@ export interface Solve {
 export type FullSolve = Solve & { steps: SolveStep[]; result: SolveResult | null };
 
 export const listSolvers = () => getJson<{ installed: boolean; solvers: SolverInfo[] }>('/api/solvers');
+/** An agent or a tool added with `mycel install`. `missing` says why it cannot be used. */
+export interface Package { kind: 'agent' | 'tool' | ''; name: string; version: string; summary: string; missing: string | null; brief?: string; tools?: string[]; service?: 'mcp' | 'openapi' | null; url?: string; base?: string }
+export const listPackages = () => getJson<Package[]>('/api/packages');
 export const solverExample = (name: string) => getJson<SolveRequest>(`/api/solvers/${encodeURIComponent(name)}/example`);
 export const listSolves = () => getJson<Solve[]>('/api/solves');
 export const getSolve = (id: string) => getJson<FullSolve>(`/api/solves/${id}`);
@@ -554,3 +682,87 @@ export const cancelSolve = (id: string) => send(`/api/solves/${id}/cancel`, 'POS
 export const deleteSolve = (id: string) => send(`/api/solves/${id}`, 'DELETE');
 /** Checks a finished solve again, or solves its problem again and compares. */
 export const recheckSolve = (id: string, how: 'verify' | 'replay'): Promise<SolveCheck[]> => send(`/api/solves/${id}/${how}`, 'POST').then((r) => r.json());
+
+/** Solvers for a problem described in plain words, best first, with limits for the first. */
+export const draftSolve = (text: string): Promise<{ solvers: string[]; constraints: string[]; by_model: boolean }> => send('/api/solves/draft', 'POST', { text }).then((r) => r.json());
+/** A model's first draft of a solver, in the form of `example`. Nothing is saved or run. */
+export const sketchSolver = (text: string, example: WrittenSolver): Promise<WrittenSolver> => send('/api/solves/sketch', 'POST', { text, example }).then((r) => r.json());
+/** One solve with one limit moved, and how far each number is from the answer as asked. */
+export interface Trial { limit: string; given: number; tried: number; status: string; metrics: Record<string, number>; change: Record<string, number>; time_limited: boolean }
+/** Solves a finished solve again with each limit a tenth tighter and looser. */
+export const moveLimits = (id: string): Promise<{ status: string; metrics: Record<string, number>; trials: Trial[] }> => send(`/api/solves/${id}/sensitivity`, 'POST').then((r) => r.json());
+/** How a solver did in the solves kept here, and what to change. */
+export interface Lesson { solver: string; runs: number; solved: number; median_seconds: number; advice: string[] }
+export const listLessons = () => getJson<Lesson[]>('/api/lessons');
+/** Starts a solve that reads the tool calls of the agents here. */
+export const reviewAgents = (): Promise<{ id: string }> => send('/api/agents/review', 'POST').then((r) => r.json());
+
+/* Policy changes for an insurance agency. */
+
+export type ChangeStatus = 'reading' | 'question' | 'filling' | 'code' | 'waiting' | 'approved' | 'submitting' | 'unclear' | 'done' | 'stopped' | 'dropped';
+export interface ChangeField { name: string; label: string; is: 'vin' | 'date' | 'address' | 'amount' | 'year' | 'text'; required: boolean }
+export interface ChangeKind { name: string; label: string; fields: ChangeField[] }
+export interface ChangeShort { id: string; status: ChangeStatus; sentence: string; from: string; created_at: string; insurer: string | null }
+/** The desk, with every change in short. Off until the server knows the agency's staff. */
+export interface ChangeDesk {
+  on: boolean;
+  /** The made-up insurer is there to try things on. */
+  practice: boolean;
+  staff: string[];
+  insurers: string[];
+  kinds: ChangeKind[];
+  /** Where staff forward requests, when the server has a mail domain. */
+  address: string | null;
+  sends_mail: boolean;
+  browser: boolean;
+  changes: ChangeShort[];
+}
+export interface AgencyPolicy { number: string; insurer: string; client: string; email: string; line: string }
+export type ValueFrom = 'client' | 'not_stated' | 'staff' | 'remembered';
+export interface ChangeValue { value: string; from: ValueFrom; said: string; quote: string; note: string }
+export interface Letter { to: string; subject: string; body: string; sent_at: string | null; sent_by: string | null }
+export interface PolicyChange {
+  id: string;
+  status: ChangeStatus;
+  created_at: string;
+  from: string;
+  subject: string;
+  body: string;
+  kind: string;
+  policy: AgencyPolicy | null;
+  maybe: AgencyPolicy[];
+  values: Record<string, ChangeValue>;
+  options: Record<string, string[]>;
+  notice: string;
+  approval: { by: string; at: string } | null;
+  confirmation: { number: string; in_force: boolean; page: string; at: string; by: string | null } | null;
+  question: Letter | null;
+  reply: Letter | null;
+  log: { at: string; who: string; what: string }[];
+  sentence: string;
+  /** Stands for exactly what `rows` shows. An approval has to name it. */
+  fingerprint: string;
+  missing: string[];
+  /** The insurer's form as its page holds it. `wanted` is there when the page made something else of a value. */
+  rows: { label: string; value: string; field: string | null; from: ValueFrom | null; quote: string | null; note: string | null; wanted: string | null }[];
+  left_out: string[];
+  starts_in_the_past: boolean;
+}
+export type ChangeAct =
+  | { do: 'edit'; kind?: string; policy?: [insurer: string, number: string]; values?: Record<string, string>; remember?: string[] }
+  | { do: 'approve'; form: string }
+  | { do: 'code'; code: string }
+  | { do: 'drop' }
+  | { do: 'settle'; went_through: boolean; confirmation?: string }
+  | { do: 'send'; letter: 'question' | 'reply'; body: string; by_hand: boolean };
+export interface Correction { id: number; insurer: string; field: string; said: string; used: string; made_by: string; made_at: string }
+
+export const listChanges = () => getJson<ChangeDesk>('/api/changes');
+export const getChange = (id: string) => getJson<PolicyChange>(`/api/changes/${encodeURIComponent(id)}`);
+export const createChange = (body: { by: string; subject: string; text: string }): Promise<{ id: string }> => send('/api/changes', 'POST', body).then((r) => r.json());
+export const actOnChange = (id: string, by: string, act: ChangeAct) => send(`/api/changes/${encodeURIComponent(id)}`, 'POST', { by, ...act });
+export const listPolicies = () => getJson<AgencyPolicy[]>('/api/policies');
+export const setPolicies = (list: AgencyPolicy[]) => send('/api/policies', 'PUT', list);
+export const listCorrections = () => getJson<Correction[]>('/api/corrections');
+export const setCorrection = (id: number, used: string) => send(`/api/corrections/${id}`, 'PUT', { used });
+export const forgetCorrection = (id: number) => send(`/api/corrections/${id}`, 'DELETE');

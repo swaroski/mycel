@@ -1,6 +1,6 @@
 # Benchmark results
 
-Measured on 2026-12-28 and 2026-12-29 with Python 3.10 on a 12-core WSL2 machine with 9 GB of
+Measured from 2026-12-28 to 2026-12-30 with Python 3.10 on a 12-core WSL2 machine with 9 GB of
 memory. The JSON files beside this page hold the same rows. Run
 `mycel benchmark <solver>` to repeat them. No language model was used.
 
@@ -328,6 +328,25 @@ the published values.
 method aims for 5% or less. Without the correction for several comparisons it
 would have been 566. The price is that it found 578 of 1,000 real differences.
 
+## hypothesis-finder
+
+900 invented tables of 200 rows and 8 columns. In half of them no column has to do with
+another. In the other half three known pairs do.
+
+| case | tables | with a false claim | same, believing every pattern | real ones found | same, believing every pattern | checks passed, of 10 |
+|---|---|---|---|---|---|---|
+| nothing real 1 | 150 | 3 | 114 | - | - | 10 |
+| nothing real 2 | 150 | 6 | 118 | - | - | 10 |
+| nothing real 3 | 150 | 6 | 110 | - | - | 10 |
+| three real 1 | 150 | 5 | 97 | 0.913 | 0.996 | 10 |
+| three real 2 | 150 | 2 | 99 | 0.916 | 0.998 | 10 |
+| three real 3 | 150 | 3 | 106 | 0.933 | 0.996 | 10 |
+
+A false claim is any relationship called real that is not. 2.8% of the tables led to at
+least one, where the method aims for 5% or less. Somebody who believes every pattern that
+passes an ordinary test would have made one in 72% of them. The price is that the solver
+missed 7% to 9% of the real relationships, and the ordinary test missed under 1%.
+
 ## spending-review
 
 Contracts that the City of Chicago approved from 2015 to 2019, from its
@@ -348,6 +367,131 @@ about how many real cases a reviewer would agree with. The tender limit of
 100,000 was chosen for the test and is not a rule of the city. The 528 questions
 in the register itself are not findings about anyone: contracts are often split or
 repeated for ordinary reasons.
+
+## cloud-costs
+
+100 invented bills of 12 services over 120 days, with weekends, noise, monthly fees,
+credits and slow growth. Each hides four rises whose first day and resource are known.
+
+| case | rises | found | first day within 2 | right resource | false finds | found by week | false by week |
+|---|---|---|---|---|---|---|---|
+| steps | 80 | 75 | 74 | 75 | 0 | 66 | 60 |
+| small steps | 80 | 72 | 71 | 72 | 0 | 38 | 60 |
+| spikes | 80 | 80 | 80 | 80 | 0 | 77 | 60 |
+| price | 80 | 78 | 77 | - | 1 | 70 | 60 |
+| noisy | 80 | 76 | 74 | 76 | 6 | 79 | 60 |
+
+"By week" compares every week with the one before it, with the same limits. All its
+false finds are the monthly fee. Of the 19 rises the solver left out, 16 are smaller than
+1% of the daily bill, which is the least it reports unless told otherwise. In noisy
+bills the weekly look found more. Real bills are messier than these, so expect less.
+
+It also ran on the FinOps Foundation's
+[sample of 10,000 charges](https://github.com/FinOps-Open-Cost-and-Usage-Spec/FOCUS-Sample-Data)
+(CC BY 4.0). It listed 13 rises in 11 of 63 services, and nothing says which of them matter.
+
+## code-repair
+
+30 faults written by hand into 10 small programs. The solver saw every other test and
+was judged on the rest.
+
+| | fixed, by the tests it saw | right on the hidden tests too |
+|---|---|---|
+| the solver's search | 21 of 30 | 20 of 30 |
+| Claude Haiku 5.5, one answer each | 28 of 30 | 28 of 30 |
+| the search, then the model where it found nothing | 28 of 30 | 27 of 30 |
+
+The faults the search missed need new lines, or an edit it does not know. The model
+was better, for $0.009 in all, and its changes were tested by the solver. Going to the
+search first costs one right answer against the model alone. Each program is a single
+short function, so this says little about large projects. `code-repair-and-model.json` has every
+case.
+
+## traffic-planner
+
+Four networks from Transportation Networks for Research, each with a published
+solution of the same model. The gap is what drivers could still save by switching to
+the fastest way, as a share of all time on the road. "Flows off" is the difference
+from the published flows as a share of them. The last comparison sends everybody the
+way that is fastest on empty roads, and says how much more time that takes in all.
+
+| network | roads | pairs of zones | gap | objective above the best | flows off | extra time on the empty-road way | seconds |
+|---|---|---|---|---|---|---|---|
+| Sioux Falls | 76 | 528 | 0.0000090 | 0.0000046 | 0.0001 | 822% | 3.2 |
+| Anaheim | 914 | 1,406 | 0.0000014 | 0.0000004 | 0.0014 | 5% | 1.1 |
+| Barcelona | 2,522 | 7,922 | 0.0000075 | 0.0000028 | 0.0016 | 292% | 9.0 |
+| Winnipeg | 2,836 | 4,344 | 0.0000096 | 0.0000027 | 0.0035 | 51% | 18.6 |
+
+All four pass every check. This shows that the model is solved correctly. How well the
+model matches counted traffic was not measured.
+
+## distribution-planner
+
+19 warehouse location problems with limited capacity from OR-Library, with 16 to 50
+warehouses and 50 customers. The solver reaches the published best cost in all 19 and
+proves 19 of them, in 0.5 to 1.8 seconds each. Running every warehouse costs 26.1% more on
+average. Every plan passes every check. The problems have no failures of warehouses in
+them, so that part of the answer was only compared with a second calculation.
+
+## architecture-review
+
+The imports of eight public Python packages, as installed. The question is how many
+places have to change so that no circular import is left. Beside it is the simple way:
+walk through the program and remove every import that leads back.
+
+| package | modules | uses | in circles | places to change | the simple way | seconds |
+|---|---|---|---|---|---|---|
+| setuptools 59.6.0 | 120 | 93 | 12 | 4 | 12 | 1.6 |
+| pydantic 2.14.4 | 106 | 508 | 68 | 70 | 193 | 1.7 |
+| numpy 2.2.6 | 240 | 721 | 130 | 70 | 144 | 3.0 |
+| pip 22.0.2 | 511 | 1,777 | 134 | 64 | 174 | 4.9 |
+| scipy 1.15.3 | 545 | 1,568 | 262 | 158 | 272 | 6.1 |
+| ortools 9.15.6755 | 133 | 191 | 0 | 0 | 0 | 0.6 |
+| PIL 12.3.0 | 97 | 307 | 22 | 17 | 22 | 1.1 |
+| yaml 6.0.5 | 17 | 43 | 2 | 1 | 1 | 0.2 |
+
+All eight numbers are proven to be the smallest, 384 against 818 in all. Many of these
+circles are harmless in Python, for example when an import is only made inside a
+function. Whether a cut makes sense for the program was not judged.
+
+## agent-review
+
+Five generated logs of 200 agent runs each. Half of the runs that fail were given a
+fault. "Last call alone" counts the faults that a look at the last call of each run
+would have found.
+
+| fault | calls | faulty runs | found | sound runs blamed | last call alone |
+|---|---|---|---|---|---|
+| loop | 1,882 | 32 | 32 | 0 | 0 |
+| wrong tool | 1,697 | 41 | 41 | 0 | 0 |
+| invented tool | 1,660 | 31 | 31 | 0 | 0 |
+| argument left out | 1,631 | 43 | 43 | 0 | 0 |
+| error not handled | 1,596 | 24 | 24 | 0 | 24 |
+
+The faults were written by the same hand as the rules, so this shows that the rules do
+what they say. Logs of real agents have not been measured.
+
+## theorem-prover
+
+120 statements about whole numbers, made from a seed, half of them false. Z3 decides
+which are true. The other 22 are facts from textbooks about lists and trees, written
+for this benchmark. Beside it is `simp`, the method most Lean proofs start with, after
+an induction where there is something to go through.
+
+| statements | true | proved | simp | false | false ones proved | seconds |
+|---|---|---|---|---|---|---|
+| lists | 12 | 12 | 3 | 0 | 0 | 28 |
+| trees | 10 | 9 | 2 | 0 | 0 | 15 |
+| numbers, seed 0 | 10 | 10 | 1 | 10 | 0 | 38 |
+| numbers, seed 1 | 10 | 10 | 2 | 10 | 0 | 39 |
+| numbers, seed 2 | 10 | 10 | 1 | 10 | 0 | 37 |
+| numbers, seed 3 | 10 | 10 | 1 | 10 | 0 | 42 |
+| numbers, seed 4 | 10 | 10 | 1 | 10 | 0 | 38 |
+| numbers, seed 5 | 10 | 10 | 3 | 10 | 0 | 35 |
+
+81 of 82 true statements are proved, and no false one. The one left open says that a
+tree of a certain height has room for only so many nodes. Collections of harder
+problems, such as miniF2F, need Mathlib and were not tried.
 
 ## document-audit
 

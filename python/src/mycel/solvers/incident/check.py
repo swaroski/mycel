@@ -49,6 +49,31 @@ def _shape(message: str) -> str:
     return "".join("#" if any(c.isdigit() for c in part) else part for part in re.split(r"(\s+)", message))[:160]
 
 
+def _own_time(rows: list[dict[str, str]], start: float) -> dict[tuple[str, str], tuple[list[float], list[float]]]:
+    """How long each kind of span ran while none of its calls did: a sweep over
+    the moments at which a call begins or ends."""
+    times = [_seconds(r["time"]) for r in rows]
+    whole = all(t.is_integer() for t in times)
+    inside = defaultdict(list)
+    for t, r in zip(times, rows):
+        if r.get("parent"):
+            inside[r["parent"]].append((t * 1000, _number(r["duration"])))
+    out: dict[tuple[str, str], tuple[list[float], list[float]]] = defaultdict(lambda: ([], []))
+    for t, r in zip(times, rows):
+        begins, ms = t * 1000, _number(r["duration"])
+        if whole:
+            free = max(0.0, ms - sum(d for _, d in inside[r["span"]]))
+        else:
+            clip = lambda x: min(max(x, begins), begins + ms)  # noqa: E731
+            events = sorted([(clip(a), 1) for a, _ in inside[r["span"]]] + [(clip(a + d), -1) for a, d in inside[r["span"]]] + [(begins, 0), (begins + ms, 0)])
+            free, busy, last = 0.0, 0, begins
+            for at, step in events:
+                free += (at - last) * (busy == 0)
+                busy, last = busy + step, at
+        out[r["service"], r["operation"]][t >= start].append(free)
+    return out
+
+
 def _crash_weight(text: str, before: int, after: int) -> float:
     low = text.lower()
     crash = any(w in low for w in _CRASH) or re.search(r"\bfatal\b", low) or re.search(r"\n\s+at \S+\(", low)
@@ -167,11 +192,22 @@ def check(problem: Problem, solution: dict[str, Any]) -> list[Check]:
             if not true or not all(near(a, b) for a, b in zip(true, (x["before"], x["after"], x["usual_range"]))):
                 broken.append(f"{x['metric']} of {s['service']} is not as told")
     checks.append(_check("signals", broken, f"{shown} signals measured again before and after the start"))
+    named = [(s["service"], p) for s in solution["suspects"] for p in s.get("code", [])]
+    traced: dict[tuple[str, str], list[int]] = defaultdict(lambda: [0, 0])
+    if named:
+        wanted = defaultdict(set)
+        for service, p in named:
+            wanted[service].add(p["text"])
+        for r in _rows(problem.datasets["logs"]) if "logs" in problem.datasets else ():
+            for text in wanted.get(r["service"], ()):
+                if text in r["message"]:
+                    traced[r["service"], text][_seconds(r["time"]) >= start] += 1
+    lost = [f"line {p['line']} of {p['file']} is not in the traces of {service} as told" for service, p in named if traced[service, p["text"]][1] < p["after"] or traced[service, p["text"]][0] < p["before"] or p["after"] < 2 or p["file"] not in p["text"] or not re.search(rf"\b{p['line']}\b", p["text"])]
     said = [(s["service"], s["crash"]["text"], s["crash"]["before"], s["crash"]["after"]) for s in solution["suspects"] if s["crash"]] + [(x["service"], x["text"], 0, x["count"]) for x in solution["new_lines"]]
-    broken = [f"a line of {service} was counted wrongly" for service, text, before, after in said if counts.get((service, text)) != [before, after]]
+    broken = [f"a line of {service} was counted wrongly" for service, text, before, after in said if counts.get((service, text)) != [before, after]] + lost
     if "logs" in problem.datasets:
-        checks.append(_check("log lines", broken, f"{len(said)} kinds of line counted again", "evidence"))
-    elif said:
+        checks.append(_check("log lines", broken, f"{len(said)} kinds of line counted again" + (f", and {len(named)} line{'s' if len(named) != 1 else ''} of code looked up in the stack traces" if named else ""), "evidence"))
+    elif said or named:
         checks.append(_check("log lines", ["there is no log to take these lines from"], "", "evidence"))
 
     if "traces" in problem.datasets or any(s.get("failing") for s in solution["suspects"]):
@@ -182,6 +218,23 @@ def check(problem: Problem, solution: dict[str, Any]) -> list[Check]:
             if bool(f) != (s["service"] in extra) or f and true != (s["service"], [f["before"], f["before_of"], f["after"], f["after_of"]]):
                 broken.append(f"the failed calls to {s['service']} were counted wrongly")
         checks.append(_check("failed calls", broken, f"{len(failures)} kinds of call fail more often since the start, counted again", "evidence"))
+
+    steps = solution.get("slow_steps") or []
+    lengths = [r for r in _rows(problem.datasets["traces"]) if r.get("duration")] if "traces" in problem.datasets else []
+    if steps or lengths:
+        true = _own_time(lengths, start)
+        total = sum(sum(after) for _, after in true.values())
+        broken = []
+        for s in steps:
+            before, after = true.get((s["service"], s["operation"]), ([], []))
+            told = (s["calls_before"], s["calls_after"], s["own_ms_after"], s["share"], s["own_ms_before"] or 0.0)
+            found = (len(before), len(after), sum(after) / max(1, len(after)), sum(after) / (total or 1.0), sum(before) / max(1, len(before)))
+            if not all(math.isclose(a, b, rel_tol=1e-6, abs_tol=1e-3) for a, b in zip(told, found)):
+                broken.append(f"the time of {s['operation']} in {s['service']} is not as told")
+        most = max((sum(after) for _, after in true.values() if after), default=0.0)
+        if most and (not steps or steps[0]["share"] * total < most * (1 - 1e-6) - 1e-3):
+            broken.append("another step takes more time than the one named first")
+        checks.append(_check("slow steps", broken, f"the own time of {len(true)} kinds of step added up again", "evidence"))
 
     right = sorted(scores, key=lambda s: (-scores[s], s))
     broken = [f"{s['service']} scores {scores.get(s['service'], 0):.3f}, not {s['score']}" for s in solution["suspects"] if abs(scores.get(s["service"], -1e9) - s["score"]) > 1e-3]

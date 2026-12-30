@@ -34,6 +34,9 @@ pub enum ToolError {
     Refused(String),
     #[error("request failed: {0}")]
     Http(#[from] reqwest::Error),
+    /// It was sent, and nothing that came back says whether it was done.
+    #[error("{0}")]
+    Lost(String),
 }
 
 impl ToolError {
@@ -44,6 +47,16 @@ impl ToolError {
             ToolError::Http(e) if e.is_timeout() => "timeout",
             ToolError::Http(e) if e.is_connect() => "connection_reset",
             _ => "tool_error",
+        }
+    }
+
+    /// Whether the call may have been carried out all the same.
+    pub fn lost(&self) -> bool {
+        match self {
+            ToolError::Timeout | ToolError::Lost(_) => true,
+            // Without a connection nothing was sent.
+            ToolError::Http(e) => !e.is_connect() && !e.is_builder(),
+            _ => false,
         }
     }
 }
@@ -509,7 +522,7 @@ impl reqwest::dns::Resolve for PublicOnly {
 
 /// A literal address in the URL never reaches the resolver, so it is
 /// checked here, for the first request and for every redirect.
-fn check_url(url: &reqwest::Url) -> Result<(), String> {
+pub(crate) fn check_url(url: &reqwest::Url) -> Result<(), String> {
     if url.scheme() != "https" {
         return Err(format!("only https pages can be fetched, not {}", url.scheme()));
     }
@@ -728,49 +741,110 @@ impl Tool for WebFetch {
 
 /* ───────────────────────── Browser ───────────────────────── */
 
-/// A forward proxy that only connects to public addresses on port 443. The
-/// browser sends everything through it (the page, redirects, scripts,
-/// whatever those scripts request), so nothing a page does can reach this
-/// machine or its network.
-async fn public_only_proxy() -> std::io::Result<SocketAddr> {
-    let listener = tokio::net::TcpListener::bind(("127.0.0.1", 0)).await?;
-    let addr = listener.local_addr()?;
-    tokio::spawn(async move {
-        while let Ok((client, _)) = listener.accept().await {
-            tokio::spawn(async move {
-                let _ = tunnel(client).await;
-            });
-        }
-    });
-    Ok(addr)
+/// Where a browser may connect to.
+#[derive(Debug, Clone, Copy)]
+pub(crate) enum Reach {
+    /// Public addresses on port 443.
+    Public,
+    /// One address on this machine: the practice insurer, or a test's page.
+    Only(SocketAddr),
 }
 
-async fn tunnel(mut client: tokio::net::TcpStream) -> std::io::Result<()> {
-    use tokio::io::{AsyncReadExt, AsyncWriteExt};
-    // The request head: `CONNECT host:443 HTTP/1.1` and headers.
-    let mut head = Vec::new();
-    let mut byte = [0u8; 1];
-    while !head.ends_with(b"\r\n\r\n") {
-        if head.len() > 8192 || client.read(&mut byte).await? == 0 {
-            return Ok(());
-        }
-        head.push(byte[0]);
+/// The one way out of a browser, a SOCKS5 proxy of its own. Everything goes
+/// through it (the page, redirects, scripts, whatever those scripts
+/// request), so nothing a page does can reach this machine or its network.
+#[derive(Debug)]
+struct Wire {
+    addr: SocketAddr,
+    gate: Arc<Gate>,
+    listener: tokio::task::JoinHandle<()>,
+}
+
+#[derive(Debug)]
+struct Gate {
+    reach: Reach,
+    shut: std::sync::atomic::AtomicBool,
+    /// Counts the times every connection was cut.
+    cut: tokio::sync::watch::Sender<u64>,
+}
+
+impl Drop for Wire {
+    fn drop(&mut self) {
+        self.listener.abort();
     }
-    let head = String::from_utf8_lossy(&head);
-    let mut words = head.split_whitespace();
-    let target = match (words.next(), words.next()) {
-        (Some("CONNECT"), Some(target)) if target.ends_with(":443") => target.to_string(),
-        _ => return client.write_all(b"HTTP/1.1 403 Forbidden\r\n\r\n").await,
+}
+
+impl Wire {
+    async fn open(reach: Reach) -> std::io::Result<Self> {
+        let listener = tokio::net::TcpListener::bind(("127.0.0.1", 0)).await?;
+        let addr = listener.local_addr()?;
+        let gate = Arc::new(Gate { reach, shut: false.into(), cut: tokio::sync::watch::Sender::new(0) });
+        let doorman = gate.clone();
+        let listener = tokio::spawn(async move {
+            while let Ok((client, _)) = listener.accept().await {
+                let gate = doorman.clone();
+                tokio::spawn(async move {
+                    let mut cut = gate.cut.subscribe();
+                    // Subscribed first, so a cut cannot fall between the two.
+                    if !gate.shut.load(std::sync::atomic::Ordering::SeqCst) {
+                        tokio::select! {
+                            _ = tunnel(client, gate.reach) => {}
+                            _ = cut.changed() => {}
+                        }
+                    }
+                });
+            }
+        });
+        Ok(Self { addr, gate, listener })
+    }
+
+    /// Cuts every connection, so that what is sent next goes over a new one.
+    /// Chromium sends a form a second time by itself when the connection
+    /// drops before an answer, but only on a connection it had used before.
+    async fn renew(&self) {
+        use std::sync::atomic::Ordering::SeqCst;
+        self.gate.shut.store(true, SeqCst);
+        self.gate.cut.send_modify(|n| *n += 1);
+        // Time for the browser to notice, while nothing it does opens another.
+        tokio::time::sleep(Duration::from_millis(150)).await;
+        self.gate.shut.store(false, SeqCst);
+    }
+}
+
+/// One SOCKS5 connection, to a name or an address that `reach` allows.
+async fn tunnel(mut client: tokio::net::TcpStream, reach: Reach) -> std::io::Result<()> {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    let refused = |client: tokio::net::TcpStream| async move {
+        let mut client = client;
+        client.write_all(&[5, 2, 0, 1, 0, 0, 0, 0, 0, 0]).await
     };
-    let public = tokio::net::lookup_host(&target)
-        .await
-        .ok()
-        .and_then(|mut found| found.find(|addr| is_public(addr.ip())));
-    let Some(addr) = public else {
-        return client.write_all(b"HTTP/1.1 403 Forbidden\r\n\r\n").await;
+    if client.read_u8().await? != 5 {
+        return Ok(());
+    }
+    let mut methods = vec![0; client.read_u8().await?.into()];
+    client.read_exact(&mut methods).await?;
+    client.write_all(&[5, 0]).await?;
+    let mut head = [0; 4];
+    client.read_exact(&mut head).await?;
+    let host = match head {
+        [5, 1, _, 1] => IpAddr::from(client.read_u32().await?.to_be_bytes()).to_string(),
+        [5, 1, _, 4] => IpAddr::from(client.read_u128().await?.to_be_bytes()).to_string(),
+        [5, 1, _, 3] => {
+            let mut name = vec![0; client.read_u8().await?.into()];
+            client.read_exact(&mut name).await?;
+            String::from_utf8_lossy(&name).into_owned()
+        }
+        _ => return refused(client).await,
     };
+    let port = client.read_u16().await?;
+    let mut found = tokio::net::lookup_host((host.as_str(), port)).await.into_iter().flatten();
+    let allowed = |addr: &SocketAddr| match reach {
+        Reach::Public => port == 443 && is_public(addr.ip()),
+        Reach::Only(one) => *addr == one,
+    };
+    let Some(addr) = found.find(allowed) else { return refused(client).await };
     let mut upstream = tokio::net::TcpStream::connect(addr).await?;
-    client.write_all(b"HTTP/1.1 200 Connection established\r\n\r\n").await?;
+    client.write_all(&[5, 0, 0, 1, 0, 0, 0, 0, 0, 0]).await?;
     tokio::io::copy_bidirectional(&mut client, &mut upstream).await?;
     Ok(())
 }
@@ -814,9 +888,10 @@ const READ: &str = r#"(() => {
 
 /// One running browser, driven over the DevTools protocol on a pipe.
 #[derive(Debug)]
-struct Session {
+pub(crate) struct Session {
     // Dropping the session kills the browser.
     _child: tokio::process::Child,
+    wire: Wire,
     to: tokio::process::ChildStdin,
     from: tokio::io::BufReader<tokio::process::ChildStdout>,
     /// Bytes of a message that has not fully arrived yet.
@@ -827,8 +902,9 @@ struct Session {
 }
 
 impl Session {
-    async fn open(binary: &std::path::Path, profile: &std::path::Path, proxy: Option<SocketAddr>) -> Result<Self, ToolError> {
+    async fn open(binary: &std::path::Path, profile: &std::path::Path, reach: Reach) -> Result<Self, ToolError> {
         tokio::fs::create_dir_all(profile).await?;
+        let wire = Wire::open(reach).await?;
         // Chromium speaks DevTools on descriptors 3 and 4. The shell wires
         // them to this process's ends of stdin and stdout.
         let mut cmd = tokio::process::Command::new("sh");
@@ -836,12 +912,12 @@ impl Session {
             .arg(binary)
             .args(["--headless", "--disable-gpu", "--no-first-run", "--disable-quic", "--dns-prefetch-disable"])
             .arg("--remote-debugging-pipe")
-            .arg(format!("--user-data-dir={}", profile.display()));
-        if let Some(proxy) = proxy {
-            // Everything goes through the public-only proxy, loopback included.
-            cmd.arg(format!("--proxy-server=http://{proxy}"))
-                .args(["--proxy-bypass-list=<-loopback>", "--force-webrtc-ip-handling-policy=disable_non_proxied_udp"]);
-        }
+            .arg(format!("--user-data-dir={}", profile.display()))
+            // Everything goes through the proxy, loopback included.
+            .arg(format!("--proxy-server=socks5://{}", wire.addr))
+            .args(["--proxy-bypass-list=<-loopback>", "--force-webrtc-ip-handling-policy=disable_non_proxied_udp"])
+            // HTTP/2 has more ways to send a request again by itself.
+            .arg("--disable-http2");
         let mut child = cmd
             .kill_on_drop(true)
             .stdin(std::process::Stdio::piped())
@@ -852,6 +928,7 @@ impl Session {
         let (to, from) = pipes.ok_or_else(|| ToolError::Refused("the browser did not start".into()))?;
         let mut session = Self {
             _child: child,
+            wire,
             to,
             from: tokio::io::BufReader::new(from),
             pending: Vec::new(),
@@ -902,8 +979,13 @@ impl Session {
         }
     }
 
+    /// Makes sure that what the next step sends is sent once.
+    pub(crate) async fn send_once(&self) {
+        self.wire.renew().await;
+    }
+
     /// Runs `script` in the page and returns its value.
-    async fn eval(&mut self, script: &str) -> Result<Value, ToolError> {
+    pub(crate) async fn eval(&mut self, script: &str) -> Result<Value, ToolError> {
         let params = json!({ "expression": script, "returnByValue": true, "awaitPromise": true });
         let result = self.send("Runtime.evaluate", params).await?;
         if !result["exceptionDetails"].is_null() {
@@ -912,8 +994,8 @@ impl Session {
         Ok(result["result"]["value"].clone())
     }
 
-    /// Waits for the page to finish loading, then returns its address, title and text.
-    async fn read(&mut self) -> Result<String, ToolError> {
+    /// Waits for the page to finish loading.
+    pub(crate) async fn settle(&mut self) {
         tokio::time::sleep(Duration::from_millis(300)).await;
         for _ in 0..40 {
             // Mid-navigation there is no page to ask, which counts as not ready.
@@ -922,11 +1004,16 @@ impl Session {
             }
             tokio::time::sleep(Duration::from_millis(250)).await;
         }
+    }
+
+    /// Waits for the page to finish loading, then returns its address, title and text.
+    async fn read(&mut self) -> Result<String, ToolError> {
+        self.settle().await;
         let page = self.eval(READ).await?;
         Ok(clip(page.as_str().unwrap_or_default()))
     }
 
-    async fn goto(&mut self, url: &str) -> Result<String, ToolError> {
+    pub(crate) async fn goto(&mut self, url: &str) -> Result<String, ToolError> {
         let result = self.send("Page.navigate", json!({ "url": url })).await?;
         if let Some(why) = result["errorText"].as_str().filter(|why| !why.is_empty()) {
             return Err(ToolError::Refused(format!("the browser could not load {url}: {why}")));
@@ -935,7 +1022,7 @@ impl Session {
     }
 
     /// Types a secret into `field`, only while the open page is on `site`.
-    async fn fill(&mut self, field: &str, value: &str, site: &str) -> Result<String, ToolError> {
+    pub(crate) async fn fill(&mut self, field: &str, value: &str, site: &str) -> Result<String, ToolError> {
         let at = self.eval("location.hostname").await?;
         let at = at.as_str().unwrap_or_default();
         if !(at == site || at.ends_with(&format!(".{site}"))) {
@@ -957,6 +1044,9 @@ impl Session {
             let there = there.as_str().filter(|t| !t.is_empty()).unwrap_or("none");
             ToolError::Refused(format!("no {what} on this page is labelled {:?}. The page has: {there}", wanted.trim()))
         };
+        if action == "press enter" || action.starts_with("click ") {
+            self.send_once().await;
+        }
         if action == "press enter" {
             let key = json!({ "key": "Enter", "code": "Enter", "windowsVirtualKeyCode": 13 });
             let mut down = key.clone();
@@ -1022,9 +1112,14 @@ impl Secrets {
         self.0.is_empty()
     }
 
+    /// The value of `name`, for filling in on `host` and nowhere else.
+    pub(crate) fn for_site(&self, name: &str, host: &str) -> Option<&str> {
+        self.0.get(&name.to_ascii_lowercase()).filter(|(site, _)| host == site || host.ends_with(&format!(".{site}"))).map(|(_, value)| value.as_str())
+    }
+
     /// Takes every secret's value out of text on its way to the model, the
     /// event log and the screen.
-    fn scrub(&self, text: &str) -> String {
+    pub(crate) fn scrub(&self, text: &str) -> String {
         self.0.iter().fold(text.to_string(), |text, (name, (_, value))| text.replace(value, &format!("[hidden: the value of secret {name}]")))
     }
 }
@@ -1060,7 +1155,6 @@ impl std::fmt::Debug for Step {
 pub struct Browser {
     binary: PathBuf,
     root: PathBuf,
-    proxy: SocketAddr,
     /// The running browser of each agent that has one. An agent makes one
     /// call at a time, so a session is taken out for the length of a call.
     sessions: std::sync::Mutex<std::collections::HashMap<String, Session>>,
@@ -1091,8 +1185,7 @@ impl Browser {
             shells.pop()
         };
         let binary = named.or_else(on_path).or_else(playwright)?;
-        let proxy = public_only_proxy().await.ok()?;
-        Some(Self { binary, root, proxy, sessions: Default::default(), secrets: Secrets::default(), runners: Default::default() })
+        Some(Self { binary, root, sessions: Default::default(), secrets: Secrets::default(), runners: Default::default() })
     }
 
     /// The same browser, knowing which secrets to keep out of what it
@@ -1105,6 +1198,35 @@ impl Browser {
     fn sessions(&self) -> std::sync::MutexGuard<'_, std::collections::HashMap<String, Session>> {
         // The map is only ever inserted into and removed from, so it is sound after a panic.
         self.sessions.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// The page kept under `name`, or a new browser for it. `reach` is
+    /// where that one may connect to.
+    pub(crate) async fn page(&self, name: &str, reach: Reach) -> Result<Session, ToolError> {
+        let running = self.sessions().remove(name);
+        match running {
+            Some(session) => Ok(session),
+            None => Session::open(&self.binary, &self.root.join(name).join(PROFILE_DIR), reach).await,
+        }
+    }
+
+    pub(crate) fn keep(&self, name: &str, session: Session) {
+        self.sessions().insert(name.to_string(), session);
+    }
+
+    /// Runs a script in the page kept under `name`, for tests of a page that
+    /// changes by itself.
+    #[doc(hidden)]
+    pub async fn disturb(&self, name: &str, script: &str) -> Result<(), ToolError> {
+        let mut page = self.page(name, Reach::Public).await?;
+        page.eval(script).await?;
+        self.keep(name, page);
+        Ok(())
+    }
+
+    /// Closes the browser kept under `name`.
+    pub(crate) fn close(&self, name: &str) {
+        self.sessions().remove(name);
     }
 
     /// One step in `agent`'s browser, on its own machine if it has one.
@@ -1125,7 +1247,7 @@ impl Browser {
         let running = self.sessions().remove(agent);
         let mut session = match (running, &step) {
             (Some(session), _) => session,
-            (None, Step::Open(_)) => Session::open(&self.binary, &self.root.join(agent).join(".browser"), Some(self.proxy)).await?,
+            (None, Step::Open(_)) => Session::open(&self.binary, &self.root.join(agent).join(PROFILE_DIR), Reach::Public).await?,
             (None, _) => return Err(ToolError::Refused("no page is open: use browse with an address first".into())),
         };
         let outcome = match &step {
@@ -1394,11 +1516,11 @@ mod tests {
             .route("/form", get(|| async { Html(r#"<form action="/done"><label>Email <input name="email" value="old"></label><input placeholder="Search terms" name="q"><input type="password" aria-label="Password" name="pw"><button>Go</button></form>"#) }))
             .route("/done", get(|axum::extract::RawQuery(query): axum::extract::RawQuery| async move { Html(format!("<p>got {}</p>", query.unwrap_or_default())) }));
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-        let base = format!("http://{}", listener.local_addr().unwrap());
+        let address = listener.local_addr().unwrap();
+        let base = format!("http://{address}");
         tokio::spawn(async move { axum::serve(listener, site).await.unwrap() });
 
-        // No proxy here, so the test page on this machine is reachable.
-        let mut page = Session::open(&browser.binary, &root.join("profile"), None).await.unwrap();
+        let mut page = Session::open(&browser.binary, &root.join("profile"), Reach::Only(address)).await.unwrap();
         assert_eq!(page.goto(&base).await.unwrap(), format!("{base}/\n\n\nWelcome\nSign in"));
         assert!(page.act("click sign in").await.unwrap().starts_with(&format!("{base}/form")));
         // Typing replaces what the field held.
@@ -1434,20 +1556,33 @@ mod tests {
     #[tokio::test]
     async fn the_browser_proxy_only_tunnels_to_public_https() {
         use tokio::io::{AsyncReadExt, AsyncWriteExt};
-        let proxy = public_only_proxy().await.unwrap();
-        let ask = async |request: &str| {
-            let mut conn = tokio::net::TcpStream::connect(proxy).await.unwrap();
-            conn.write_all(request.as_bytes()).await.unwrap();
+        let ask = async |wire: &Wire, host: &str, port: u16| {
+            let mut conn = tokio::net::TcpStream::connect(wire.addr).await.unwrap();
+            let mut request = vec![5, 1, 0, 5, 1, 0, 3, host.len() as u8];
+            request.extend(host.bytes().chain(port.to_be_bytes()));
+            conn.write_all(&request).await.unwrap();
             let mut reply = [0u8; 12];
             conn.read_exact(&mut reply).await.unwrap();
-            String::from_utf8_lossy(&reply).into_owned()
+            (reply[3] == 0, conn)
         };
-        // This machine, a private network, the cloud metadata address, a
-        // port other than 443 and plain http are all refused.
-        for target in ["127.0.0.1:443", "localhost:443", "10.0.0.1:443", "169.254.169.254:443", "[::1]:443", "example.com:22"] {
-            assert_eq!(ask(&format!("CONNECT {target} HTTP/1.1\r\n\r\n")).await, "HTTP/1.1 403", "{target}");
+        // This machine, a private network, the cloud metadata address and a
+        // port other than 443 are all refused.
+        let wire = Wire::open(Reach::Public).await.unwrap();
+        for (host, port) in [("127.0.0.1", 443), ("localhost", 443), ("10.0.0.1", 443), ("169.254.169.254", 443), ("::1", 443), ("1.1.1.1", 22)] {
+            assert!(!ask(&wire, host, port).await.0, "{host}:{port}");
         }
-        assert_eq!(ask("GET http://example.com/ HTTP/1.1\r\n\r\n").await, "HTTP/1.1 403");
+        // The practice insurer's browser reaches that one address and nothing else.
+        let site = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let other = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let wire = Wire::open(Reach::Only(site.local_addr().unwrap())).await.unwrap();
+        assert!(!ask(&wire, "127.0.0.1", other.local_addr().unwrap().port()).await.0);
+        let (open, mut conn) = ask(&wire, "127.0.0.1", site.local_addr().unwrap().port()).await;
+        assert!(open);
+        // Renewing cuts what is open, and the next connection works again.
+        wire.renew().await;
+        let mut rest = Vec::new();
+        assert!(conn.read_to_end(&mut rest).await.is_err() || rest.is_empty());
+        assert!(ask(&wire, "127.0.0.1", site.local_addr().unwrap().port()).await.0);
     }
 
     #[tokio::test]

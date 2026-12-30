@@ -1,0 +1,37 @@
+name: hypothesis-finder
+version: 1.0.0
+mycel: ">=0.1.0"
+summary: Looks for relationships in one half of a table, writes each as a hypothesis, and tests them on the other half, which it has not looked at.
+entry: solver:HypothesisFinder
+problem_types: [hypothesis_generation, exploratory_analysis, scientific_discovery]
+keywords: [hypothesis, hypotheses, discover, discovery, explore, exploratory, relationship, relationships, correlation, pattern, patterns, associated, association, science, research, data, observations, survey]
+objective: Find relationships in a table that hold up on data they were not found in
+datasets:
+  observations:
+    description: One row per thing observed, with a column for each thing measured. Columns may hold numbers or a few categories. With a `unit` column, such as a person or a site, all rows of a unit stay in the same half.
+    columns: []
+    optional_columns: [unit]
+constraints: {}
+outputs:
+  hypotheses:
+    description: Every hypothesis that was tested, with its outcome on the half that was held back.
+    columns: [hypothesis, answer, strength_found, strength_tested, p, p_corrected]
+compute: [scipy]
+skills: [tables.read, statistics.holm]
+strategies:
+  believing every pattern: Searches all rows and believes what looks unlikely by chance.
+  found in one half, tested on the other: Tests what it found on rows it held back, corrected for the number of tests.
+verification:
+  - The two halves share no row and no unit, and make up the whole table
+  - Every strength counted again from the file without the solver's libraries
+  - Every chance figure compared with labels shuffled at random
+  - The correction for testing several hypotheses applied again
+metrics: [columns, pairs_searched, tested, confirmed]
+resources: { memory_mb: 1024, seconds: 120, processors: 1 }
+permissions: { network: false, write_files: false }
+agent_brief: Pass the table as it was measured, and leave out no column or row because of what it shows. Name an `outcome` if the question is about one column. A confirmed hypothesis is a relationship in this data and says nothing about cause, so propose an experiment that would test the cause. Run it once. Running it again with other seeds until something is confirmed undoes the correction.
+limitations:
+  - It finds relationships between two columns that go one way. Curves that turn round, and effects that need three columns, are missed.
+  - A relationship can come from a third thing. Columns in the table that explain a confirmed one are named. Things nobody measured cannot be.
+  - Half of the rows are spent on searching, so a weak relationship needs about twice the rows that a planned experiment would.
+  - Both halves come from the same table. What holds in both may still not hold in another place or year.

@@ -12,6 +12,7 @@ from . import model
 from .check import check
 
 MAX_ROWS, SHOWN, POINTS = 1_000_000, 10, 80
+GREW = 1.5  # an operation this many times slower than before is said to be slower
 
 
 class Params(Strict):
@@ -45,6 +46,13 @@ def failure(raw: str) -> bool:
     return code != 0 and not 100 <= code < 400
 
 
+def length(raw: str) -> float:
+    value = tables.number(raw)
+    if not 0 <= value < 1e12:
+        raise ValueError(f"{raw!r} is not a duration in milliseconds")
+    return value
+
+
 def readable(seconds: float) -> str:
     return dt.datetime.fromtimestamp(seconds, dt.timezone.utc).isoformat(" ", "seconds").removesuffix("+00:00")
 
@@ -73,7 +81,7 @@ class Data:
                 raise NeedsInput("No name in calls is a service in metrics or logs. Use the same names in every file.")
         self.traces: list[dict[str, Any]] = []
         if "traces" in problem.datasets:
-            self.traces = [r.values for r in tables.read(problem.datasets["traces"], {"time": moment, "service": tables.text, "operation": tables.text, "span": tables.text}, {"parent": tables.text, "status": failure})]
+            self.traces = [r.values for r in tables.read(problem.datasets["traces"], {"time": moment, "service": tables.text, "operation": tables.text, "span": tables.text}, {"parent": tables.text, "status": failure, "duration": length})]
             if len(self.traces) > MAX_ROWS:
                 raise TooLarge(f"There are {len(self.traces):,} spans, and this solver takes {MAX_ROWS:,}. Send a shorter period.")
             if not {s.service for s in self.signals} & {t["service"] for t in self.traces}:
@@ -91,6 +99,9 @@ class Data:
             raise NeedsInput(f"No signal has {model.FEWEST} measurements before {readable(start)} and {model.FEWEST} after it.")
         self.lines = model.lines(self.log, start)
         self.failing = self.failures(start)
+        timed = [(t["time"], t["service"], t["operation"], t["span"], t["parent"] or "", t["duration"]) for t in self.traces if t["duration"] is not None]
+        self.whole_seconds = bool(timed) and all(t[0] == int(t[0]) for t in timed)
+        self.steps = model.slowest(timed, start, SHOWN)
 
     def failures(self, start: float) -> list[model.Failing]:
         spans = [model.Span(t["time"] >= start, t["service"], t["operation"], t["span"], t["parent"] or "", bool(t["status"])) for t in self.traces]
@@ -104,18 +115,18 @@ class IncidentFinder(Solver):
         return Data(problem, params)
 
     def _candidate(self, data: Data, name: str, suspects: list[model.Suspect]) -> Candidate:
-        rows = []
+        rows, where = [], model.places(data.log, data.start)
         for s in suspects[:SHOWN]:
             crash = s.crash and {"text": s.crash.text, "before": s.crash.before, "after": s.crash.after}
             rows.append({
-                "service": s.service, "score": round(s.score, 4), "crash": crash, "failing": vars(s.failing) if s.failing else None,
+                "service": s.service, "score": round(s.score, 4), "crash": crash, "failing": vars(s.failing) if s.failing else None, "code": [vars(p) for p in where.get(s.service, [])],
                 "signals": [{"metric": m.signal.metric, "before": m.before, "after": m.after, "usual_range": m.spread, "times_usual": round(m.times_spread, 2)} for m in s.moves[:4]],
             })
         lead = suspects[0].score - suspects[1].score if len(suspects) > 1 else suspects[0].score
         new = sorted((x for x in data.lines if x.before == 0 and x.after >= 2), key=lambda x: (x.weight == 0, -x.after))
         solution = {
             "started": data.start, "started_at": readable(data.start), "suspects": rows, "services": len(suspects),
-            "new_lines": [{"service": x.service, "text": x.text, "count": x.after} for x in new[:SHOWN]], "chart": self._chart(suspects[0], data.start),
+            "slow_steps": [vars(s) for s in data.steps], "new_lines": [{"service": x.service, "text": x.text, "count": x.after} for x in new[:SHOWN]], "chart": self._chart(suspects[0], data.start),
         }
         return Candidate(name=name, solution=solution, metrics={"suspects": len(suspects), "lead": round(lead, 3), "start_given": data.given, "measurements": data.rows, "log_lines": len(data.log), "spans": len(data.traces)})
 
@@ -159,10 +170,22 @@ class IncidentFinder(Solver):
         if first["crash"]:
             c = first["crash"]
             findings.append(Finding(status="verified", text=f"The log of {first['service']} has {c['after']} crash lines of one kind since then, and {c['before']} before."))
+        if first["code"]:
+            p = first["code"][0]
+            findings.append(Finding(status="verified", text=f"{p['after']} of its stack traces since then end in {p['file']} line {p['line']}{', in ' + p['name'] if p['name'] else ''}. Start reading there. Once a test shows the fault, code-repair can look for a fix or test yours."))
         if f := first["failing"]:
             findings.append(Finding(status="verified", text=f"{f['after']:,} of {f['after_of']:,} calls that {f['caller']} recorded as {f['operation']} failed since then, and {f['before']:,} of {f['before_of']:,} did before."))
             if f["answers"] != f["caller"]:
                 findings.append(Finding(status="assumption", text=f"{f['answers']} answers those calls. The traces do not rule out that {f['caller']} asks wrongly."))
+        if s["slow_steps"]:
+            slow = s["slow_steps"][0]
+            findings.append(Finding(status="verified", text=f"{slow['operation']} of {slow['service']} takes the most time of its own since then: {slow['own_ms_after']:,.4g} ms a call, and {slow['share']:.0%} of the time of all steps."))
+            grew = [x for x in s["slow_steps"] if x["own_ms_before"] and x["own_ms_after"] > GREW * x["own_ms_before"]]
+            if grew:
+                worst = max(grew, key=lambda x: (x["own_ms_after"] - x["own_ms_before"]) * x["calls_after"])
+                findings.append(Finding(status="verified", text=f"{worst['operation']} of {worst['service']} became slower: {worst['own_ms_before']:,.4g} ms of its own a call before, and {worst['own_ms_after']:,.4g} ms since."))
+            if data.whole_seconds:
+                findings.append(Finding(status="assumption", text="The times of the traces are whole seconds, so calls that ran side by side are taken as made one after the other."))
         if len(s["suspects"]) > 1:
             second = s["suspects"][1]
             close = best.metrics["lead"] < 0.1 * max(first["score"], 1e-9)

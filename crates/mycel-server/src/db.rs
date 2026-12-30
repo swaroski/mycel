@@ -15,7 +15,7 @@ pub struct Db {
 }
 
 /// Applied in order, once each; `_schema_applied.id` is the 1-based index.
-const MIGRATIONS: [&str; 11] = [
+const MIGRATIONS: [&str; 17] = [
     include_str!("../migrations/0001_init.sql"),
     include_str!("../migrations/0002_approval_command.sql"),
     include_str!("../migrations/0003_backfill_tables.sql"),
@@ -27,6 +27,12 @@ const MIGRATIONS: [&str; 11] = [
     include_str!("../migrations/0009_partners.sql"),
     include_str!("../migrations/0010_integration_tools.sql"),
     include_str!("../migrations/0011_solves.sql"),
+    include_str!("../migrations/0012_changes.sql"),
+    include_str!("../migrations/0013_rules.sql"),
+    include_str!("../migrations/0014_access_keys.sql"),
+    include_str!("../migrations/0015_sign_ins.sql"),
+    include_str!("../migrations/0016_connectors.sql"),
+    include_str!("../migrations/0017_continue.sql"),
 ];
 
 impl Db {

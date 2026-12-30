@@ -1,0 +1,114 @@
+{
+  "solver": "architecture-review",
+  "version": "1.0.0",
+  "mycel": "0.1.0",
+  "about": "the imports of public Python packages as they are installed here. The fewest places to change so that no circular import is left, beside removing every import that leads back on a walk through the program. Lower is better.",
+  "python": "3.10.12",
+  "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+  "quick": false,
+  "model_tokens": 0,
+  "summary": {
+    "reviews_that_pass_every_check": "8 of 8",
+    "proven_smallest": "8 of 8",
+    "places_to_change": 384,
+    "every_use_that_leads_back": 818
+  },
+  "cases": [
+    {
+      "case": "setuptools",
+      "version": "59.6.0",
+      "status": "solved",
+      "modules": 120,
+      "uses": 93,
+      "in_circles": 12,
+      "places_to_change": 4,
+      "at_least": 4,
+      "every_use_that_leads_back": 12,
+      "seconds": 1.6
+    },
+    {
+      "case": "pydantic",
+      "version": "2.14.4",
+      "status": "solved",
+      "modules": 106,
+      "uses": 508,
+      "in_circles": 68,
+      "places_to_change": 70,
+      "at_least": 70,
+      "every_use_that_leads_back": 193,
+      "seconds": 1.7
+    },
+    {
+      "case": "numpy",
+      "version": "2.2.6",
+      "status": "solved",
+      "modules": 240,
+      "uses": 721,
+      "in_circles": 130,
+      "places_to_change": 70,
+      "at_least": 70,
+      "every_use_that_leads_back": 144,
+      "seconds": 3.0
+    },
+    {
+      "case": "pip",
+      "version": "22.0.2",
+      "status": "solved",
+      "modules": 511,
+      "uses": 1777,
+      "in_circles": 134,
+      "places_to_change": 64,
+      "at_least": 64,
+      "every_use_that_leads_back": 174,
+      "seconds": 4.9
+    },
+    {
+      "case": "scipy",
+      "version": "1.15.3",
+      "status": "solved",
+      "modules": 545,
+      "uses": 1568,
+      "in_circles": 262,
+      "places_to_change": 158,
+      "at_least": 158,
+      "every_use_that_leads_back": 272,
+      "seconds": 6.1
+    },
+    {
+      "case": "ortools",
+      "version": "9.15.6755",
+      "status": "solved",
+      "modules": 133,
+      "uses": 191,
+      "in_circles": 0,
+      "places_to_change": 0,
+      "at_least": 0,
+      "every_use_that_leads_back": 0,
+      "seconds": 0.6
+    },
+    {
+      "case": "PIL",
+      "version": "12.3.0",
+      "status": "solved",
+      "modules": 97,
+      "uses": 307,
+      "in_circles": 22,
+      "places_to_change": 17,
+      "at_least": 17,
+      "every_use_that_leads_back": 22,
+      "seconds": 1.1
+    },
+    {
+      "case": "yaml",
+      "version": "6.0.5",
+      "status": "solved",
+      "modules": 17,
+      "uses": 43,
+      "in_circles": 2,
+      "places_to_change": 1,
+      "at_least": 1,
+      "every_use_that_leads_back": 1,
+      "seconds": 0.2
+    }
+  ]
+}

@@ -19,6 +19,7 @@ use mycel_audit::AuditRecord;
 use mycel_core::Outcome;
 use serde_json::{Value, json};
 
+use crate::access::{self, Key};
 use crate::federation::{self, GRANTS_HEADER, ORG_HEADER, PROOF_HEADER};
 use crate::orchestrate::{self, ObjectiveRequest};
 use crate::routes::ops;
@@ -167,8 +168,16 @@ async fn call(state: &Arc<AppState>, name: &str, args: &Value, partner: Option<&
     }
 }
 
+/// Who a message comes from, and so what it may ask for.
+enum Caller<'a> {
+    Operator,
+    Partner(&'a str),
+    /// An outside AI: only the tools of the services its key names.
+    Ai(&'a Key),
+}
+
 /// Answers one JSON-RPC message.
-async fn respond(state: &Arc<AppState>, msg: &Value, partner: Option<&str>) -> Response {
+async fn respond(state: &Arc<AppState>, msg: &Value, from: Caller<'_>) -> Response {
     // A message without an id is a notification and gets no body back.
     let Some(id) = msg.get("id").filter(|v| !v.is_null()).cloned() else {
         return StatusCode::ACCEPTED.into_response();
@@ -178,16 +187,28 @@ async fn respond(state: &Arc<AppState>, msg: &Value, partner: Option<&str>) -> R
         "initialize" => {
             let asked = params["protocolVersion"].as_str().unwrap_or_default();
             let version = VERSIONS.iter().find(|v| **v == asked).unwrap_or(&VERSIONS[0]);
-            Ok(json!({
+            let mut hello = json!({
                 "protocolVersion": version,
                 "capabilities": { "tools": {} },
                 "serverInfo": { "name": "mycel", "version": env!("CARGO_PKG_VERSION") }
-            }))
+            });
+            if let Caller::Ai(_) = from {
+                hello["instructions"] = access::INSTRUCTIONS.into();
+            }
+            Ok(hello)
         }
         "ping" => Ok(json!({})),
-        "tools/list" => Ok(json!({ "tools": tools(partner.is_some(), state.solvers.is_some()) })),
+        "tools/list" => Ok(json!({ "tools": match from {
+            Caller::Ai(key) => access::tools(state, key),
+            _ => tools(matches!(from, Caller::Partner(_)), state.solvers.is_some()),
+        } })),
         "tools/call" => {
-            let out = call(state, params["name"].as_str().unwrap_or_default(), &params["arguments"], partner).await;
+            let (name, arguments) = (params["name"].as_str().unwrap_or_default(), &params["arguments"]);
+            let out = match from {
+                Caller::Operator => call(state, name, arguments, None).await,
+                Caller::Partner(partner) => call(state, name, arguments, Some(partner)).await,
+                Caller::Ai(key) => access::ask(state, key, name, arguments).await,
+            };
             let text = match &out {
                 Ok(v) => v.to_string(),
                 Err(e) => e.clone(),
@@ -203,8 +224,13 @@ async fn respond(state: &Arc<AppState>, msg: &Value, partner: Option<&str>) -> R
     Json(body).into_response()
 }
 
-pub async fn handle(State(state): State<Arc<AppState>>, Json(msg): Json<Value>) -> Response {
-    respond(&state, &msg, None).await
+pub async fn handle(State(state): State<Arc<AppState>>, headers: HeaderMap, Json(msg): Json<Value>) -> Response {
+    let Some(bearer) = crate::auth::access_key(&headers) else { return respond(&state, &msg, Caller::Operator).await };
+    match access::known(&state, bearer).await {
+        Ok(Some(key)) => respond(&state, &msg, Caller::Ai(&key)).await,
+        Ok(None) => (StatusCode::UNAUTHORIZED, "This key is not known here, or it was revoked.").into_response(),
+        Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()).into_response(),
+    }
 }
 
 /// A call from a partner organization. The grant is checked against the
@@ -232,7 +258,7 @@ pub async fn federated(State(state): State<Arc<AppState>>, headers: HeaderMap, r
         return (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()).into_response();
     }
     match admitted {
-        Ok(partner) => respond(&state, &msg, Some(&partner)).await,
+        Ok(partner) => respond(&state, &msg, Caller::Partner(&partner)).await,
         Err(why) => (StatusCode::FORBIDDEN, why).into_response(),
     }
 }

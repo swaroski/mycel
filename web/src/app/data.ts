@@ -4,7 +4,7 @@ import { listAutomations, listEvents, listPendingApprovals, listWorkspaces, subs
 import { useRemote, type Remote } from '../lib/hooks';
 import { SCENARIOS, type Scenario } from '../marketing/Scene';
 import { WORK, type DemoWork, type WorkState } from './demo';
-import { buildSwarm, demoEvents, type GNode, type Swarm } from './swarm';
+import { buildSwarm, demoEvents, ended, type GNode, type Swarm } from './swarm';
 
 export type Org = 'local' | 'demo';
 export const OrgCtx = createContext<{ org: Org; setOrg: (o: Org) => void }>({ org: 'demo', setOrg: () => {} });
@@ -55,7 +55,7 @@ export function useWork(): Remote<Row[]> {
       if (org === 'demo') return [];
       const [ws, approvals, autos] = await Promise.all([listWorkspaces(), listPendingApprovals(), listAutomations()]);
       const waiting = new Map<string, number>();
-      approvals.forEach((a) => waiting.set(a.workspace_id, (waiting.get(a.workspace_id) ?? 0) + 1));
+      for (const { workspace_id: id } of approvals) if (id) waiting.set(id, (waiting.get(id) ?? 0) + 1);
       const rows: Row[] = ws.map((w) => ({
         id: w.id,
         objective: w.objective,
@@ -141,8 +141,7 @@ export function useRun(id: string, hold = false): Run {
         setTick((v) => v + 1);
       },
     };
-  const done = events.some((e) => e.kind === 'objective.completed' || e.kind === 'objective.failed');
-  return { events, demo: false, live: !done };
+  return { events, demo: false, live: !ended(events) };
 }
 
 /* ───────────── fleet: every run in the workspace as one list ───────────── */

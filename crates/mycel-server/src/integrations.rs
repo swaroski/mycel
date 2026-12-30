@@ -5,7 +5,7 @@
 //! resource `service://<service>/<tool>`.
 //!
 //! A service's token comes from `MYCEL_INTEGRATION_<NAME>_TOKEN` and is never
-//! stored. Tool names and descriptions come from the service and are shown
+//! stored, or from a person who signs in (`oauth.rs`). Tool names and descriptions come from the service and are shown
 //! to the model, so only connect a service you trust to describe itself.
 
 use std::collections::BTreeMap;
@@ -16,7 +16,9 @@ use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
+use crate::connectors::Connectors;
 use crate::db::Db;
+use crate::oauth::SignIns;
 use crate::runner::plain_name;
 use crate::tool::{INTEGRATION_CALL, Tool, ToolError, clip};
 
@@ -35,6 +37,8 @@ pub enum Kind {
     #[default]
     Mcp,
     Openapi,
+    /// A program on a computer that runs the connector.
+    Connector,
 }
 
 impl Kind {
@@ -42,6 +46,7 @@ impl Kind {
         match self {
             Kind::Mcp => "mcp",
             Kind::Openapi => "openapi",
+            Kind::Connector => "connector",
         }
     }
 }
@@ -70,6 +75,29 @@ pub struct RemoteTool {
     pub arguments: Vec<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub http: Option<Http>,
+    /// Its arguments as a JSON Schema, for an outside AI. Left out when the
+    /// service describes them at great length.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub schema: Option<Value>,
+    /// Stands for where the tool is and exactly what it takes. It changes
+    /// when any of that does.
+    #[serde(default)]
+    pub shape: String,
+}
+
+/// The longest schema that is kept.
+const MAX_SCHEMA_BYTES: usize = 32 << 10;
+
+impl RemoteTool {
+    /// Fills in `shape`, and drops a schema too long to pass on.
+    fn sealed(mut self, url: &str, base: Option<&str>) -> Self {
+        use sha2::{Digest, Sha256};
+        let schema = self.schema.take().unwrap_or_default();
+        let all = json!([url, base, self.name, self.arguments, self.http, schema]).to_string();
+        self.shape = Sha256::digest(all.as_bytes()).iter().map(|b| format!("{b:02x}")).collect();
+        self.schema = Some(schema).filter(|s| s.is_object() && s.to_string().len() <= MAX_SCHEMA_BYTES);
+        self
+    }
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -114,6 +142,10 @@ impl Tokens {
         Self::parse(std::env::vars().filter_map(|(key, value)| {
             Some((key.strip_prefix("MYCEL_INTEGRATION_")?.strip_suffix("_TOKEN")?.to_string(), value))
         }))
+    }
+
+    pub fn get(&self, service: &str) -> Option<&str> {
+        self.0.get(service).map(String::as_str)
     }
 
     pub fn parse(named: impl IntoIterator<Item = (String, String)>) -> Self {
@@ -163,9 +195,50 @@ fn api_base(spec: &Value, from: &reqwest::Url) -> Result<reqwest::Url, ToolError
     Ok(base)
 }
 
+/// Tools as MCP lists them: those that can be named, and that the operator keeps.
+fn listed_tools(tools: &Value, only: &[String]) -> Vec<RemoteTool> {
+    let tools = tools.as_array().map(Vec::as_slice).unwrap_or_default().iter().filter(|t| t["name"].as_str().is_some_and(|name| tool_name(name) && kept(only, name))).take(MAX_TOOLS);
+    tools
+        .map(|t| {
+            let required: Vec<&str> = t["inputSchema"]["required"].as_array().into_iter().flatten().filter_map(Value::as_str).collect();
+            let properties = t["inputSchema"]["properties"].as_object();
+            RemoteTool {
+                name: t["name"].as_str().unwrap_or_default().to_string(),
+                description: one_line(t["description"].as_str().unwrap_or_default()),
+                arguments: properties.into_iter().flatten().take(12).map(|(key, _)| format!("{}{}", one_line(key), if required.contains(&key.as_str()) { "*" } else { "" })).collect(),
+                http: None,
+                schema: Some(t["inputSchema"].clone()),
+                shape: String::new(),
+            }
+        })
+        .collect()
+}
+
 /// The operations of an OpenAPI document as tools: one per path and method,
 /// named by its `operationId`.
 fn operations(spec: &Value) -> Vec<RemoteTool> {
+    /// Copies the shared parts `value` points at into `defs`, and points it there.
+    fn gather(spec: &Value, value: &mut Value, defs: &mut serde_json::Map<String, Value>) {
+        match value {
+            Value::Object(map) => {
+                if let Some(Value::String(at)) = map.get_mut("$ref")
+                    && let Some(mut found) = at.strip_prefix('#').and_then(|p| spec.pointer(p)).cloned()
+                {
+                    let name = at.trim_start_matches("#/").replace(['/', '~', '%'], "_");
+                    *at = format!("#/$defs/{name}");
+                    if !defs.contains_key(&name) {
+                        // Entered before it is followed, so a part that points at itself ends.
+                        defs.insert(name.clone(), Value::Null);
+                        gather(spec, &mut found, defs);
+                        defs.insert(name, found);
+                    }
+                }
+                map.values_mut().for_each(|v| gather(spec, v, defs));
+            }
+            Value::Array(list) => list.iter_mut().for_each(|v| gather(spec, v, defs)),
+            _ => {}
+        }
+    }
     // A parameter is often a `$ref` into the document's shared ones.
     let resolve = |v: &Value| v["$ref"].as_str().and_then(|r| spec.pointer(r.strip_prefix('#')?)).unwrap_or(v).clone();
     let mut tools: Vec<RemoteTool> = Vec::new();
@@ -182,6 +255,7 @@ fn operations(spec: &Value) -> Vec<RemoteTool> {
                 continue;
             }
             let (mut arguments, mut query) = (Vec::new(), Vec::new());
+            let mut properties = serde_json::Map::new();
             for p in [&item["parameters"], &op["parameters"]].into_iter().filter_map(Value::as_array).flatten().map(resolve) {
                 let (Some(arg), Some(place)) = (p["name"].as_str().filter(|n| tool_name(n)), p["in"].as_str()) else { continue };
                 if !matches!(place, "path" | "query") || arguments.iter().any(|a: &String| a.trim_end_matches('*') == arg) {
@@ -189,6 +263,7 @@ fn operations(spec: &Value) -> Vec<RemoteTool> {
                 }
                 let required = place == "path" || p["required"].as_bool().unwrap_or(false);
                 arguments.push(format!("{arg}{}", if required { "*" } else { "" }));
+                properties.insert(arg.to_string(), if p["schema"].is_object() { p["schema"].clone() } else { json!({}) });
                 if place == "query" {
                     query.push(arg.to_string());
                 }
@@ -196,10 +271,19 @@ fn operations(spec: &Value) -> Vec<RemoteTool> {
             let body = resolve(&op["requestBody"]);
             if body.is_object() {
                 arguments.push(format!("body{}", if body["required"].as_bool().unwrap_or(false) { "*" } else { "" }));
+                let written = &body["content"]["application/json"]["schema"];
+                properties.insert("body".into(), if written.is_object() { written.clone() } else { json!({}) });
+            }
+            let required: Vec<&str> = arguments.iter().filter_map(|a| a.strip_suffix('*')).collect();
+            let mut schema = json!({ "type": "object", "properties": properties, "required": required });
+            let mut defs = serde_json::Map::new();
+            gather(spec, &mut schema, &mut defs);
+            if !defs.is_empty() {
+                schema["$defs"] = Value::Object(defs);
             }
             let about = op["summary"].as_str().or(op["description"].as_str()).unwrap_or_default();
             let http = Http { method: method.to_uppercase(), path: path.clone(), query, body: body.is_object() };
-            tools.push(RemoteTool { name, description: one_line(about), arguments, http: Some(http) });
+            tools.push(RemoteTool { name, description: one_line(about), arguments, http: Some(http), schema: Some(schema), shape: String::new() });
         }
     }
     tools
@@ -247,6 +331,8 @@ pub struct Integrations {
     db: Db,
     client: reqwest::Client,
     tokens: Tokens,
+    pub sign_ins: Arc<SignIns>,
+    pub connectors: Connectors,
     federation: Arc<crate::federation::Federation>,
     list: RwLock<BTreeMap<String, Integration>>,
     /// The MCP session open with each service, if it gave one a name.
@@ -267,7 +353,7 @@ impl std::fmt::Debug for Integrations {
 }
 
 impl Integrations {
-    pub async fn open(db: Db, tokens: Tokens, federation: Arc<crate::federation::Federation>) -> anyhow::Result<Arc<Self>> {
+    pub async fn open(db: Db, tokens: Tokens, sign_ins: Arc<SignIns>, federation: Arc<crate::federation::Federation>) -> anyhow::Result<Arc<Self>> {
         type Saved = (String, String, String, String, String, Option<String>, String);
         let saved: Vec<Saved> = db
             .run(|conn| {
@@ -280,7 +366,11 @@ impl Integrations {
         for (name, url, tools, created_at, kind, base, only) in saved {
             let only = serde_json::from_str(&only).unwrap_or_default();
             let tools = serde_json::from_str(&tools).map_err(|e| anyhow::anyhow!("saved tools of the service {name} are unreadable: {e}"))?;
-            let kind = if kind == "openapi" { Kind::Openapi } else { Kind::Mcp };
+            let kind = match kind.as_str() {
+                "openapi" => Kind::Openapi,
+                "connector" => Kind::Connector,
+                _ => Kind::Mcp,
+            };
             let has_token = tokens.0.contains_key(&name);
             list.insert(name.clone(), Integration { name, kind, url, base, tools, created_at, has_token, only });
         }
@@ -289,7 +379,7 @@ impl Integrations {
             // A redirect could carry the token to another host.
             .redirect(reqwest::redirect::Policy::none())
             .build()?;
-        Ok(Arc::new(Self { db, client, tokens, federation, list: RwLock::new(list), sessions: Default::default() }))
+        Ok(Arc::new(Self { connectors: Connectors::new(db.clone()), db, client, tokens, sign_ins, federation, list: RwLock::new(list), sessions: Default::default() }))
     }
 
     fn read(&self) -> std::sync::RwLockReadGuard<'_, BTreeMap<String, Integration>> {
@@ -299,6 +389,11 @@ impl Integrations {
 
     pub fn list(&self) -> Vec<Integration> {
         self.read().values().cloned().collect()
+    }
+
+    /// One tool of a connected service as it is now.
+    pub fn tool(&self, service: &str, tool: &str) -> Option<RemoteTool> {
+        self.read().get(service)?.tools.iter().find(|t| t.name == tool).cloned()
     }
 
     /// Connects the service at `url`, or asks one already connected what it
@@ -317,13 +412,21 @@ impl Integrations {
         if only.len() > MAX_TOOLS || !only.iter().all(|pattern| tool_name(pattern.strip_suffix('*').unwrap_or(pattern))) {
             return Err(ToolError::Refused(format!("tools to keep are given by name, or by the start of a name followed by *, {MAX_TOOLS} at most")));
         }
+        if kind == Kind::Connector || self.read().get(name).is_some_and(|it| it.kind == Kind::Connector) {
+            return Err(ToolError::Refused(format!("{name} is a program on a computer. It is connected by pairing that computer")));
+        }
         let url = checked_url(url)?;
         // Asked afresh: the address may have changed.
         self.session(name, None);
         let (tools, base) = match kind {
-            Kind::Mcp => (self.mcp_tools(name, url.as_str(), only).await?, None),
+            Kind::Mcp => (self.mcp_tools(name, url.as_str(), self.token(name).await?.as_deref(), only).await?, None),
+            Kind::Connector => return Err(ToolError::Refused("a program on a computer is paired".into())),
             Kind::Openapi => {
-                let spec = self.document(name, url.clone()).await?;
+                // The token is for the API. A document hosted elsewhere is read
+                // without it, and so is one read before anybody signed in.
+                let elsewhere = base.map(checked_url).transpose()?.is_some_and(|b| b.origin() != url.origin());
+                let token = if elsewhere { None } else { self.token(name).await.unwrap_or(None) };
+                let spec = self.document(name, url.clone(), token.as_deref()).await?;
                 let all = operations(&spec);
                 if all.is_empty() {
                     return Err(ToolError::Refused("that document describes no operations. It has to be an OpenAPI document in JSON or YAML".into()));
@@ -339,8 +442,34 @@ impl Integrations {
         if tools.is_empty() && !only.is_empty() {
             return Err(ToolError::Refused(format!("the service {name} has no tool with the names you gave")));
         }
+        let tools: Vec<RemoteTool> = tools.into_iter().map(|t| t.sealed(url.as_str(), base.as_deref())).collect();
         let created_at = self.read().get(name).map_or_else(|| chrono::Utc::now().to_rfc3339(), |old| old.created_at.clone());
         let entry = Integration { name: name.to_string(), kind, url: url.to_string(), base, tools, created_at, has_token: self.tokens.0.contains_key(name), only: only.to_vec() };
+        self.keep(entry).await
+    }
+
+    /// Whether a computer may be paired as `name`.
+    pub fn may_pair(&self, name: &str) -> Result<(), ToolError> {
+        match self.read().get(name).map(|it| it.kind) {
+            _ if !plain_name(name) => Err(ToolError::Refused("a service name is lower-case letters, digits and hyphens".into())),
+            Some(Kind::Mcp | Kind::Openapi) => Err(ToolError::Refused(format!("there is another service named {name}"))),
+            _ => Ok(()),
+        }
+    }
+
+    /// Saves what the program on a paired computer can do, as that computer says.
+    pub async fn connector_offers(&self, name: &str, tools: &Value) -> Result<(), ToolError> {
+        self.may_pair(name)?;
+        let url = format!("connector:{name}");
+        let tools: Vec<RemoteTool> = listed_tools(tools, &[]).into_iter().map(|t| t.sealed(&url, None)).collect();
+        if tools.is_empty() {
+            return Err(ToolError::Refused("the connector offers nothing".into()));
+        }
+        let created_at = self.read().get(name).map_or_else(|| chrono::Utc::now().to_rfc3339(), |old| old.created_at.clone());
+        self.keep(Integration { name: name.to_string(), kind: Kind::Connector, url, base: None, tools, created_at, has_token: false, only: vec![] }).await.map(|_| ())
+    }
+
+    async fn keep(&self, entry: Integration) -> Result<Integration, ToolError> {
         let (row, saved_tools, saved_only) = (entry.clone(), serde_json::to_string(&entry.tools).unwrap_or_default(), serde_json::to_string(&entry.only).unwrap_or_default());
         self.db
             .run(move |conn| {
@@ -352,7 +481,7 @@ impl Integrations {
             })
             .await
             .map_err(|e| ToolError::Refused(format!("could not save the service: {e}")))?;
-        self.list.write().unwrap_or_else(|e| e.into_inner()).insert(name.to_string(), entry.clone());
+        self.list.write().unwrap_or_else(|e| e.into_inner()).insert(entry.name.clone(), entry.clone());
         Ok(entry)
     }
 
@@ -360,6 +489,8 @@ impl Integrations {
     pub async fn remove(&self, name: &str) -> anyhow::Result<bool> {
         let gone = self.list.write().unwrap_or_else(|e| e.into_inner()).remove(name).is_some();
         self.session(name, None);
+        self.sign_ins.remove(name).await?;
+        self.connectors.remove(name).await?;
         let name = name.to_string();
         self.db.run(move |conn| conn.execute("DELETE FROM integrations WHERE name = ?1", [&name])).await?;
         Ok(gone)
@@ -367,16 +498,34 @@ impl Integrations {
 
     /// Calls one tool of a connected service and returns its text.
     pub async fn call(&self, service: &str, tool: &str, arguments: Value) -> Result<String, ToolError> {
-        let known = self.read().get(service).map(|it| (it.url.clone(), it.base.clone(), it.tools.iter().find(|t| t.name == tool).cloned()));
-        let (url, base, found) = match known {
-            Some((url, base, Some(found))) => (url, base, found),
+        let token = self.token(service).await?;
+        // A service may repeat what it was sent, and its token is for no reader.
+        let clean = |text: String| match &token {
+            Some(token) => text.replace(token.as_str(), "[hidden]"),
+            None => text,
+        };
+        match self.call_as_is(service, tool, arguments, token.as_deref()).await {
+            Ok(text) => Ok(clean(text)),
+            Err(ToolError::Refused(why)) => Err(ToolError::Refused(clean(why))),
+            Err(ToolError::Lost(why)) => Err(ToolError::Lost(clean(why))),
+            Err(other) => Err(other),
+        }
+    }
+
+    async fn call_as_is(&self, service: &str, tool: &str, arguments: Value, token: Option<&str>) -> Result<String, ToolError> {
+        let known = self.read().get(service).map(|it| (it.kind, it.url.clone(), it.base.clone(), it.tools.iter().find(|t| t.name == tool).cloned()));
+        let (kind, url, base, found) = match known {
+            Some((kind, url, base, Some(found))) => (kind, url, base, found),
             Some(_) => return Err(ToolError::Refused(format!("the service {service} has no tool named {tool}"))),
             None => return Err(ToolError::Refused(format!("no service named {service} is connected"))),
         };
-        if let (Some(http), Some(base)) = (&found.http, &base) {
-            return self.http_call(service, tool, base, http, &arguments).await;
+        if kind == Kind::Connector {
+            return self.connectors.call(service, tool, arguments).await;
         }
-        let result = self.ask(service, &url, "tools/call", json!({ "name": tool, "arguments": arguments })).await?;
+        if let (Some(http), Some(base)) = (&found.http, &base) {
+            return self.http_call(service, tool, base, http, &arguments, token).await;
+        }
+        let result = self.ask(service, &url, token, "tools/call", json!({ "name": tool, "arguments": arguments })).await?;
         let text = result["content"]
             .as_array()
             .into_iter()
@@ -394,28 +543,25 @@ impl Integrations {
     }
 
     /// The tools an MCP server says it has.
-    async fn mcp_tools(&self, service: &str, url: &str, only: &[String]) -> Result<Vec<RemoteTool>, ToolError> {
-        let listed = self.ask(service, url, "tools/list", json!({})).await?;
-        let tools = listed["tools"].as_array().map(Vec::as_slice).unwrap_or_default().iter().filter(|t| t["name"].as_str().is_some_and(|name| tool_name(name) && kept(only, name))).take(MAX_TOOLS);
-        Ok(tools
-            .map(|t| {
-                let required: Vec<&str> = t["inputSchema"]["required"].as_array().into_iter().flatten().filter_map(Value::as_str).collect();
-                let properties = t["inputSchema"]["properties"].as_object();
-                RemoteTool {
-                    name: t["name"].as_str().unwrap_or_default().to_string(),
-                    description: one_line(t["description"].as_str().unwrap_or_default()),
-                    arguments: properties.into_iter().flatten().take(12).map(|(key, _)| format!("{}{}", one_line(key), if required.contains(&key.as_str()) { "*" } else { "" })).collect(),
-                    http: None,
-                }
-            })
-            .collect())
+    async fn mcp_tools(&self, service: &str, url: &str, token: Option<&str>, only: &[String]) -> Result<Vec<RemoteTool>, ToolError> {
+        let listed = self.ask(service, url, token, "tools/list", json!({})).await?;
+        Ok(listed_tools(&listed["tools"], only))
     }
 
-    fn signed(&self, service: &str, request: reqwest::RequestBuilder) -> reqwest::RequestBuilder {
-        match self.tokens.0.get(service) {
-            Some(token) => request.bearer_auth(token),
-            None => request,
+    /// The token for `service`: from a person who signed in, or a fixed one.
+    async fn token(&self, service: &str) -> Result<Option<String>, ToolError> {
+        Ok(self.sign_ins.token(service).await?.or_else(|| self.tokens.get(service).map(String::from)))
+    }
+
+    /// Sends a request with the token. One that the service turns down is
+    /// renewed before the next call, and this call is not made again.
+    async fn signed(&self, service: &str, token: Option<&str>, request: reqwest::RequestBuilder) -> Result<reqwest::Response, ToolError> {
+        let Some(token) = token else { return Ok(request.send().await?) };
+        let response = request.bearer_auth(token).send().await?;
+        if response.status() == reqwest::StatusCode::UNAUTHORIZED {
+            self.sign_ins.turned_down(service, token).await;
         }
+        Ok(response)
     }
 
     /// Reads a reply's body, up to `limit` bytes.
@@ -424,15 +570,15 @@ impl Integrations {
         while let Some(chunk) = response.chunk().await? {
             body.extend_from_slice(&chunk);
             if body.len() > limit {
-                return Err(ToolError::Refused(format!("the service {service} sent more than {} MB", limit >> 20)));
+                return Err(ToolError::Lost(format!("the service {service} sent more than {} MB", limit >> 20)));
             }
         }
         Ok(body)
     }
 
     /// Fetches an OpenAPI document, written in JSON or in YAML.
-    async fn document(&self, service: &str, url: reqwest::Url) -> Result<Value, ToolError> {
-        let response = self.signed(service, self.client.get(url).header("accept", "application/json, application/yaml, */*")).send().await?;
+    async fn document(&self, service: &str, url: reqwest::Url, token: Option<&str>) -> Result<Value, ToolError> {
+        let response = self.signed(service, token, self.client.get(url).header("accept", "application/json, application/yaml, */*")).await?;
         if !response.status().is_success() {
             return Err(ToolError::Refused(format!("the service {service} answered {}", response.status())));
         }
@@ -443,20 +589,21 @@ impl Integrations {
     }
 
     /// Makes the HTTP request behind one operation and returns what came back.
-    async fn http_call(&self, service: &str, tool: &str, base: &str, http: &Http, args: &Value) -> Result<String, ToolError> {
+    async fn http_call(&self, service: &str, tool: &str, base: &str, http: &Http, args: &Value, token: Option<&str>) -> Result<String, ToolError> {
         let base = reqwest::Url::parse(base).map_err(|e| ToolError::Refused(format!("the saved address of {service} cannot be read: {e}")))?;
         let method = reqwest::Method::from_bytes(http.method.as_bytes()).map_err(|_| ToolError::Refused(format!("{service}.{tool} has no usable method")))?;
-        let mut request = self.signed(service, self.client.request(method, request_url(&base, http, args)?).header("accept", "application/json"));
+        let mut request = self.client.request(method, request_url(&base, http, args)?).header("accept", "application/json");
         if http.body && !args["body"].is_null() {
             request = request.json(&args["body"]);
         }
-        let response = request.send().await?;
+        let response = self.signed(service, token, request).await?;
         let status = response.status();
         let body = Self::body(service, response, MAX_REPLY_BYTES).await?;
         let text = clip(&String::from_utf8_lossy(&body));
-        match status.is_success() {
-            true => Ok(text),
-            false => Err(ToolError::Refused(format!("{service}.{tool} answered {status}: {text}"))),
+        match status.as_u16() {
+            _ if status.is_success() => Ok(text),
+            502..=504 => Err(ToolError::Lost(format!("{service}.{tool} answered {status}"))),
+            _ => Err(ToolError::Refused(format!("{service}.{tool} answered {status}: {text}"))),
         }
     }
 
@@ -473,32 +620,33 @@ impl Integrations {
     /// its result. A session is opened first when there is none, or when the
     /// service has forgotten the one it had. A request the service did take
     /// is never sent twice.
-    async fn ask(&self, service: &str, url: &str, method: &str, params: Value) -> Result<Value, ToolError> {
+    async fn ask(&self, service: &str, url: &str, token: Option<&str>, method: &str, params: Value) -> Result<Value, ToolError> {
         let forgot = || ToolError::Refused(format!("the service {service} does not keep the session it opens"));
         let open = self.sessions.lock().unwrap_or_else(|e| e.into_inner()).get(service).cloned();
         if let Some(session) = open {
-            match self.send(service, url, session.as_deref(), Some(2), method, params.clone()).await? {
+            match self.send(service, url, token, session.as_deref(), Some(2), method, params.clone()).await? {
                 Sent::Reply(result, _) => return Ok(result),
                 Sent::Forgotten => self.session(service, None),
             }
         }
         let hello = json!({ "protocolVersion": PROTOCOL, "capabilities": {}, "clientInfo": { "name": "mycel", "version": env!("CARGO_PKG_VERSION") } });
-        let Sent::Reply(_, session) = self.send(service, url, None, Some(1), "initialize", hello).await? else { return Err(forgot()) };
-        self.send(service, url, session.as_deref(), None, "notifications/initialized", json!({})).await?;
-        let Sent::Reply(result, _) = self.send(service, url, session.as_deref(), Some(2), method, params).await? else { return Err(forgot()) };
+        let Sent::Reply(_, session) = self.send(service, url, token, None, Some(1), "initialize", hello).await? else { return Err(forgot()) };
+        self.send(service, url, token, session.as_deref(), None, "notifications/initialized", json!({})).await?;
+        let Sent::Reply(result, _) = self.send(service, url, token, session.as_deref(), Some(2), method, params).await? else { return Err(forgot()) };
         self.session(service, Some(session));
         Ok(result)
     }
 
     /// One JSON-RPC message. With an `id` the matching result comes back,
     /// whether the service answers with JSON or with an event stream.
-    async fn send(&self, service: &str, url: &str, session: Option<&str>, id: Option<u64>, method: &str, params: Value) -> Result<Sent, ToolError> {
+    #[allow(clippy::too_many_arguments)]
+    async fn send(&self, service: &str, url: &str, token: Option<&str>, session: Option<&str>, id: Option<u64>, method: &str, params: Value) -> Result<Sent, ToolError> {
         let mut message = json!({ "jsonrpc": "2.0", "method": method, "params": params });
         if let Some(id) = id {
             message["id"] = id.into();
         }
         let body = message.to_string();
-        let mut request = self.signed(service, self.client.post(url).header("accept", "application/json, text/event-stream").header("content-type", "application/json"));
+        let mut request = self.client.post(url).header("accept", "application/json, text/event-stream").header("content-type", "application/json");
         // A partner organization is shown a grant made out to it, for these exact bytes.
         if let Some(partner) = self.federation.partner_at(url) {
             let shown = self.federation.warrant(&partner, body.as_bytes()).map_err(|e| ToolError::Refused(format!("no grant could be made for {partner}: {e}")))?;
@@ -513,7 +661,7 @@ impl Integrations {
         if let Some(session) = session {
             request = request.header("mcp-session-id", session);
         }
-        let mut response = request.send().await?;
+        let mut response = self.signed(service, token, request).await?;
         let status = response.status();
         let header = |name: &str| response.headers().get(name).and_then(|v| v.to_str().ok()).map(String::from);
         let (session, stream) = (header("mcp-session-id"), header("content-type").is_some_and(|t| t.contains("event-stream")));
@@ -521,6 +669,9 @@ impl Integrations {
         // is missing. It did not take the request either way.
         if method != "initialize" && matches!(status.as_u16(), 400 | 404) {
             return Ok(Sent::Forgotten);
+        }
+        if matches!(status.as_u16(), 502..=504) {
+            return Err(ToolError::Lost(format!("the service {service} answered {status}")));
         }
         if !status.is_success() {
             return Err(ToolError::Refused(format!("the service {service} answered {status}")));
@@ -537,7 +688,7 @@ impl Integrations {
                     let Some(chunk) = response.chunk().await? else { break };
                     seen.extend_from_slice(&chunk);
                     if seen.len() > MAX_REPLY_BYTES {
-                        return Err(ToolError::Refused(format!("the service {service} sent more than {} MB", MAX_REPLY_BYTES >> 20)));
+                        return Err(ToolError::Lost(format!("the service {service} sent more than {} MB", MAX_REPLY_BYTES >> 20)));
                     }
                     // Only whole lines are read, each once.
                     while let Some(end) = seen[from..].iter().position(|b| *b == b'\n') {
@@ -557,7 +708,7 @@ impl Integrations {
         match reply {
             Some(reply) if reply.get("result").is_some() => Ok(Sent::Reply(reply["result"].clone(), session)),
             Some(reply) => Err(ToolError::Refused(format!("the service {service} refused {method}: {}", one_line(reply["error"]["message"].as_str().unwrap_or("no reason given"))))),
-            None => Err(ToolError::Refused(format!("the service {service} did not answer {method} in a form MCP defines"))),
+            None => Err(ToolError::Lost(format!("the service {service} did not answer {method} in a form MCP defines"))),
         }
     }
 }
@@ -678,7 +829,7 @@ mod tests {
 
         let db = crate::open_db(":memory:").unwrap();
         let federation = crate::federation::Federation::open(db.clone(), "a.example", mycel_grant::KeyPair::generate()).await.unwrap();
-        let services = Integrations::open(db, Tokens::default(), federation).await.unwrap();
+        let services = Integrations::open(db.clone(), Tokens::default(), SignIns::open(db, Default::default()).await.unwrap(), federation).await.unwrap();
         let heard = tokio::time::timeout(Duration::from_secs(5), async {
             let connected = services.connect("streamer", &url, Kind::Mcp).await.unwrap();
             assert_eq!((connected.tools[0].name.as_str(), connected.tools[0].arguments.as_slice()), ("echo", ["text*".to_string()].as_slice()));

@@ -1,0 +1,18 @@
+services:
+  mycel:
+    build: .
+    # Only this computer can reach it. Put a proxy with TLS in front to open it up.
+    ports: ["127.0.0.1:4000:4000"]
+    volumes: ["data:/data"]
+    # Model settings and MYCEL_TOKEN, which the server needs here.
+    env_file: .env
+    # Agents' commands run in a sandbox of their own, which bubblewrap can
+    # only make inside a container when Docker allows new namespaces.
+    security_opt: ["seccomp=unconfined", "apparmor=unconfined", "systempaths=unconfined"]
+    cap_drop: [ALL]
+    init: true
+    # Chromium keeps pages in shared memory.
+    shm_size: 1gb
+    restart: unless-stopped
+volumes:
+  data:

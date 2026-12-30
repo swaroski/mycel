@@ -1,0 +1,318 @@
+{
+  "solver": "code-repair",
+  "version": "1.0.0",
+  "mycel": "0.1.0",
+  "about": "30 faults written by hand into 10 small invented programs, some of which need more than one small edit. The solver sees every other test. A fix counts as right only if it also passes the tests it did not see. Easier than real projects, which are larger and have fewer tests.",
+  "python": "3.10.12",
+  "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+  "quick": false,
+  "model_tokens": 0,
+  "summary": {
+    "passes_the_tests_it_saw": "21 of 30",
+    "right_on_hidden_tests_too": "20 of 30",
+    "a_right_one_is_listed": "20 of 30",
+    "fault_line_in_first_three": "23 of 30"
+  },
+  "cases": [
+    {
+      "case": "price 1",
+      "passes_seen_tests": true,
+      "passes_hidden_tests": true,
+      "one_listed_passes_hidden": true,
+      "fault_line_in_first_three": true,
+      "other_fixes": 3,
+      "edits_tried": 63,
+      "seconds": 3.7
+    },
+    {
+      "case": "price 2",
+      "passes_seen_tests": true,
+      "passes_hidden_tests": true,
+      "one_listed_passes_hidden": true,
+      "fault_line_in_first_three": false,
+      "other_fixes": 0,
+      "edits_tried": 67,
+      "seconds": 4.0
+    },
+    {
+      "case": "price 3",
+      "passes_seen_tests": false,
+      "passes_hidden_tests": false,
+      "one_listed_passes_hidden": false,
+      "fault_line_in_first_three": true,
+      "other_fixes": 0,
+      "edits_tried": 64,
+      "seconds": 2.4
+    },
+    {
+      "case": "average 1",
+      "passes_seen_tests": true,
+      "passes_hidden_tests": true,
+      "one_listed_passes_hidden": true,
+      "fault_line_in_first_three": true,
+      "other_fixes": 0,
+      "edits_tried": 53,
+      "seconds": 3.8
+    },
+    {
+      "case": "average 2",
+      "passes_seen_tests": true,
+      "passes_hidden_tests": true,
+      "one_listed_passes_hidden": true,
+      "fault_line_in_first_three": false,
+      "other_fixes": 0,
+      "edits_tried": 53,
+      "seconds": 2.9
+    },
+    {
+      "case": "average 3",
+      "passes_seen_tests": false,
+      "passes_hidden_tests": false,
+      "one_listed_passes_hidden": false,
+      "fault_line_in_first_three": true,
+      "other_fixes": 0,
+      "edits_tried": 33,
+      "seconds": 1.5
+    },
+    {
+      "case": "overlap 1",
+      "passes_seen_tests": true,
+      "passes_hidden_tests": false,
+      "one_listed_passes_hidden": false,
+      "fault_line_in_first_three": true,
+      "other_fixes": 2,
+      "edits_tried": 70,
+      "seconds": 4.4
+    },
+    {
+      "case": "overlap 2",
+      "passes_seen_tests": true,
+      "passes_hidden_tests": true,
+      "one_listed_passes_hidden": true,
+      "fault_line_in_first_three": true,
+      "other_fixes": 0,
+      "edits_tried": 68,
+      "seconds": 3.8
+    },
+    {
+      "case": "overlap 3",
+      "passes_seen_tests": true,
+      "passes_hidden_tests": true,
+      "one_listed_passes_hidden": true,
+      "fault_line_in_first_three": true,
+      "other_fixes": 1,
+      "edits_tried": 75,
+      "seconds": 4.1
+    },
+    {
+      "case": "pages 1",
+      "passes_seen_tests": true,
+      "passes_hidden_tests": true,
+      "one_listed_passes_hidden": true,
+      "fault_line_in_first_three": false,
+      "other_fixes": 3,
+      "edits_tried": 64,
+      "seconds": 6.0
+    },
+    {
+      "case": "pages 2",
+      "passes_seen_tests": true,
+      "passes_hidden_tests": true,
+      "one_listed_passes_hidden": true,
+      "fault_line_in_first_three": true,
+      "other_fixes": 2,
+      "edits_tried": 63,
+      "seconds": 5.1
+    },
+    {
+      "case": "pages 3",
+      "passes_seen_tests": false,
+      "passes_hidden_tests": false,
+      "one_listed_passes_hidden": false,
+      "fault_line_in_first_three": true,
+      "other_fixes": 0,
+      "edits_tried": 89,
+      "seconds": 4.7
+    },
+    {
+      "case": "find 1",
+      "passes_seen_tests": true,
+      "passes_hidden_tests": true,
+      "one_listed_passes_hidden": true,
+      "fault_line_in_first_three": true,
+      "other_fixes": 1,
+      "edits_tried": 60,
+      "seconds": 4.4
+    },
+    {
+      "case": "find 2",
+      "passes_seen_tests": true,
+      "passes_hidden_tests": true,
+      "one_listed_passes_hidden": true,
+      "fault_line_in_first_three": true,
+      "other_fixes": 2,
+      "edits_tried": 60,
+      "seconds": 51.3
+    },
+    {
+      "case": "find 3",
+      "passes_seen_tests": true,
+      "passes_hidden_tests": true,
+      "one_listed_passes_hidden": true,
+      "fault_line_in_first_three": true,
+      "other_fixes": 2,
+      "edits_tried": 62,
+      "seconds": 4.6
+    },
+    {
+      "case": "words 1",
+      "passes_seen_tests": true,
+      "passes_hidden_tests": true,
+      "one_listed_passes_hidden": true,
+      "fault_line_in_first_three": false,
+      "other_fixes": 0,
+      "edits_tried": 71,
+      "seconds": 4.1
+    },
+    {
+      "case": "words 2",
+      "passes_seen_tests": false,
+      "passes_hidden_tests": false,
+      "one_listed_passes_hidden": false,
+      "fault_line_in_first_three": true,
+      "other_fixes": 0,
+      "edits_tried": 75,
+      "seconds": 2.6
+    },
+    {
+      "case": "words 3",
+      "passes_seen_tests": false,
+      "passes_hidden_tests": false,
+      "one_listed_passes_hidden": false,
+      "fault_line_in_first_three": false,
+      "other_fixes": 0,
+      "edits_tried": 87,
+      "seconds": 2.7
+    },
+    {
+      "case": "merge 1",
+      "passes_seen_tests": true,
+      "passes_hidden_tests": true,
+      "one_listed_passes_hidden": true,
+      "fault_line_in_first_three": true,
+      "other_fixes": 2,
+      "edits_tried": 61,
+      "seconds": 4.6
+    },
+    {
+      "case": "merge 2",
+      "passes_seen_tests": false,
+      "passes_hidden_tests": false,
+      "one_listed_passes_hidden": false,
+      "fault_line_in_first_three": true,
+      "other_fixes": 0,
+      "edits_tried": 211,
+      "seconds": 7.6
+    },
+    {
+      "case": "merge 3",
+      "passes_seen_tests": true,
+      "passes_hidden_tests": true,
+      "one_listed_passes_hidden": true,
+      "fault_line_in_first_three": true,
+      "other_fixes": 0,
+      "edits_tried": 60,
+      "seconds": 4.0
+    },
+    {
+      "case": "account 1",
+      "passes_seen_tests": true,
+      "passes_hidden_tests": true,
+      "one_listed_passes_hidden": true,
+      "fault_line_in_first_three": true,
+      "other_fixes": 1,
+      "edits_tried": 64,
+      "seconds": 3.5
+    },
+    {
+      "case": "account 2",
+      "passes_seen_tests": true,
+      "passes_hidden_tests": true,
+      "one_listed_passes_hidden": true,
+      "fault_line_in_first_three": false,
+      "other_fixes": 3,
+      "edits_tried": 63,
+      "seconds": 4.6
+    },
+    {
+      "case": "account 3",
+      "passes_seen_tests": false,
+      "passes_hidden_tests": false,
+      "one_listed_passes_hidden": false,
+      "fault_line_in_first_three": true,
+      "other_fixes": 0,
+      "edits_tried": 143,
+      "seconds": 5.2
+    },
+    {
+      "case": "leap 1",
+      "passes_seen_tests": false,
+      "passes_hidden_tests": false,
+      "one_listed_passes_hidden": false,
+      "fault_line_in_first_three": true,
+      "other_fixes": 0,
+      "edits_tried": 53,
+      "seconds": 3.8
+    },
+    {
+      "case": "leap 2",
+      "passes_seen_tests": true,
+      "passes_hidden_tests": true,
+      "one_listed_passes_hidden": true,
+      "fault_line_in_first_three": true,
+      "other_fixes": 1,
+      "edits_tried": 64,
+      "seconds": 7.7
+    },
+    {
+      "case": "leap 3",
+      "passes_seen_tests": true,
+      "passes_hidden_tests": true,
+      "one_listed_passes_hidden": true,
+      "fault_line_in_first_three": true,
+      "other_fixes": 2,
+      "edits_tried": 51,
+      "seconds": 6.9
+    },
+    {
+      "case": "retry 1",
+      "passes_seen_tests": true,
+      "passes_hidden_tests": true,
+      "one_listed_passes_hidden": true,
+      "fault_line_in_first_three": true,
+      "other_fixes": 0,
+      "edits_tried": 31,
+      "seconds": 5.9
+    },
+    {
+      "case": "retry 2",
+      "passes_seen_tests": true,
+      "passes_hidden_tests": true,
+      "one_listed_passes_hidden": true,
+      "fault_line_in_first_three": false,
+      "other_fixes": 1,
+      "edits_tried": 60,
+      "seconds": 6.7
+    },
+    {
+      "case": "retry 3",
+      "passes_seen_tests": false,
+      "passes_hidden_tests": false,
+      "one_listed_passes_hidden": false,
+      "fault_line_in_first_three": true,
+      "other_fixes": 0,
+      "edits_tried": 85,
+      "seconds": 4.6
+    }
+  ]
+}

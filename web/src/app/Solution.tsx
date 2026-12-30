@@ -1,6 +1,6 @@
 /** What each solver found, drawn the way its reader would lay it out. A solver this file does not know gets plain tables. */
 import { Download } from 'lucide-react';
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { Button } from '../components/ui';
 import { csv, metricText, title } from './solve';
 
@@ -78,6 +78,38 @@ function Roster({ solution }: { solution: Row }) {
         </table>
       </div>
     </Section>
+  );
+}
+
+/** What the roster asks of each person. Older records have no such list. */
+function Hours({ solution }: { solution: Row }) {
+  const people = rowsOf(solution.people);
+  if (!people.length) return null;
+  return (
+    <Section name="Hours of each person" rows={people} about="Nights and weekends are counted together. The share is of the hours that each may work.">
+      <Bars wide rows={people} label={(r) => String(r.name)} value="hours" />
+      <Table rows={people.map((p) => ({ ...p, share_of_max: p.share_of_max === null ? '' : `${Math.round(Number(p.share_of_max) * 100)}%` }) as Row)} columns={['name', 'hours', 'share_of_max', 'nights_and_weekends']} />
+    </Section>
+  );
+}
+
+/** Which statements are proved, and the Lean file with the proofs. */
+function Theorems({ solution }: { solution: Row }) {
+  const rows = rowsOf(solution.theorems);
+  return (
+    <>
+      <Section name="Statements" rows={rows}>
+        <ul>
+          {rows.map((t) => (
+            <li key={String(t.name)} className="border-b border-line py-2.5 last:border-0">
+              <span className="font-mono text-[13px] font-semibold break-words">{String(t.name)}</span> <span className={'ml-1 ' + (t.proved ? 'rounded-[4px] border border-ink bg-pop px-1.5 text-[11.5px] font-medium text-pop-ink' : 'rounded-[4px] border border-ink px-1.5 text-[11.5px] font-medium')}>{t.proved ? 'proved' : 'still open'}</span>
+              {t.method !== '' && <span className="mt-1 block font-mono text-[11.5px] break-words text-ink-2">{String(t.method)}</span>}
+            </li>
+          ))}
+        </ul>
+      </Section>
+      <Section name="The Lean file"><pre className="mt-3 max-h-[28rem] overflow-auto rounded-[8px] border-[1.5px] border-ink bg-surface p-3 font-mono text-[11.5px] whitespace-pre-wrap">{String(solution.file)}</pre></Section>
+    </>
   );
 }
 
@@ -212,6 +244,7 @@ function Timeline({ solution }: { solution: Row }) {
   const at = (day: number) => `${(100 * day) / last}%`;
   const when = (t: Row) => (t.starts ? `${t.starts} to ${t.ends}` : `day ${t.first_day} to ${t.last_day}`);
   const simulated = rowsOf(solution.simulated);
+  const overruns = rowsOf(solution.overruns);
   return (
     <>
       <Section name="Timeline" rows={tasks}>
@@ -243,7 +276,8 @@ function Timeline({ solution }: { solution: Row }) {
           </div>
         </div>
       </Section>
-      {simulated.length > 0 && <Section name="If tasks run early or late" about="Share of simulated runs that finish by each working day."><Table rows={simulated.map((r) => ({ share_of_runs: metricText('share', r.chance), done_by_day: r.finish_days }))} /></Section>}
+      {simulated.length > 0 && <Section name="If tasks run early or late" about="Share of simulated runs that finish by each working day, and that cost no more than each sum."><Table rows={simulated.map((r) => ({ share_of_runs: metricText('share', r.chance), done_by_day: r.finish_days, costs_up_to: r.cost }))} /></Section>}
+      {overruns.length > 0 && <Section name="What can overrun" rows={overruns} about="What each task adds if it alone takes its longest."><Table rows={overruns} columns={['task', 'extra_days', 'later_finish_days', 'extra_cost']} /></Section>}
       <Section name="Tasks"><Table rows={tasks} columns={['task', 'starts', 'ends', 'first_day', 'last_day', 'days', 'supplier', 'amount', 'can_slip_days'].filter((c) => tasks.some((t) => c in t && t[c] !== '') && !(c.endsWith('_day') && tasks[0].starts))} /></Section>
     </>
   );
@@ -290,6 +324,7 @@ function Energy({ solution }: { solution: Row }) {
   const top = Math.max(...use.values());
   const options = rowsOf(solution.options);
   const unusual = rowsOf(solution.unusual);
+  const ahead = solution.forecast as Row | null | undefined;
   return (
     <>
       <Section name="Tariffs" about="A year of the present use under each."><Bars wide rows={rowsOf(solution.tariffs)} label={(r) => String(r.tariff)} value="yearly_cost" /></Section>
@@ -303,6 +338,11 @@ function Energy({ solution }: { solution: Row }) {
         </div>
       </Section>
       {unusual.length > 0 && <Section name="More than normal" rows={unusual} about="The costliest first. Each may have a good reason, so ask before you act."><Table rows={unusual} /></Section>}
+      {ahead && (
+        <Section name="The days ahead" rows={rowsOf(ahead.days)} about={`Taken from ${ahead.method}. ${ahead.error === null ? '' : `On the last ${rowsOf(ahead.tested).length} days, which it had not seen, it was ${Math.round(Number(ahead.error) * 100)}% off a day. `}Four of five days should fall between low and high.`}>
+          <Table rows={rowsOf(ahead.days).map((d) => ({ day: new Date(String(d.from).replace(' ', 'T')).toLocaleDateString('en', { weekday: 'short', day: 'numeric', month: 'short' }), kwh: d.kwh, low: d.low, high: d.high, cost: d.cost }) as Row)} />
+        </Section>
+      )}
     </>
   );
 }
@@ -355,6 +395,7 @@ function Suspects({ solution }: { solution: Row }) {
   const suspects = rowsOf(solution.suspects);
   const chart = solution.chart as { service: string; metric: string; points: { minute: number; value: number }[] } | null;
   const lines = rowsOf(solution.new_lines);
+  const slow = rowsOf(solution.slow_steps);
   const top = Math.max(...suspects.map((s) => Number(s.score)), 1e-9);
   const [w, h] = [640, 190];
   const minutes = chart?.points.map((p) => p.minute) ?? [];
@@ -377,10 +418,11 @@ function Suspects({ solution }: { solution: Row }) {
                   <span aria-hidden className={'h-4 rounded-r-[4px] ' + (i ? 'bg-ink/30' : 'bg-brand')} style={{ width: `${Math.max(0, 100 * Number(s.score)) / top}%` }} />
                   <span className="num text-right">{metricText('score', s.score)}</span>
                 </div>
-                {i < 3 && (signals.length > 0 || crash || failing) && (
+                {i < 3 && (signals.length > 0 || crash || failing || rowsOf(s.code).length > 0) && (
                   <ul className="mt-1 space-y-0.5 text-[12.5px] text-ink-2">
                     {signals.map((m) => <li key={String(m.metric)}>{title(String(m.metric))} went from <span className="num">{metricText('v', m.before)}</span> to <span className="num">{metricText('v', m.after)}</span></li>)}
                     {failing && <li><span className="num">{metricText('n', failing.after)}</span> of <span className="num">{metricText('n', failing.after_of)}</span> calls that {String(failing.caller)} recorded as {String(failing.operation)} failed since the start, <span className="num">{metricText('n', failing.before)}</span> of <span className="num">{metricText('n', failing.before_of)}</span> before</li>}
+                    {rowsOf(s.code).map((c) => <li key={String(c.text)}><span className="num">{metricText('n', c.after)}</span> stack traces since the start end in <code className="font-mono text-[11.5px] break-all">{String(c.file)}:{String(c.line)}</code>{c.name ? ` (${String(c.name)})` : ''}, <span className="num">{metricText('n', c.before)}</span> before</li>)}
                     {crash && <li><pre className="mt-1 max-h-28 overflow-auto rounded-[4px] border border-line bg-sunk p-2 font-mono text-[11.5px] whitespace-pre-wrap">{String(crash.text)}</pre>{String(crash.after)} times since the start, {String(crash.before)} before</li>}
                   </ul>
                 )}
@@ -389,6 +431,11 @@ function Suspects({ solution }: { solution: Row }) {
           })}
         </ol>
       </Section>
+      {slow.length > 0 && (
+        <Section name="Slowest steps" rows={slow} about="What each step takes by itself in milliseconds, without the calls it waits for.">
+          <Table rows={slow.map((r) => ({ step: `${r.operation} of ${r.service}`, before: r.own_ms_before ?? '', since_the_start: r.own_ms_after, calls: r.calls_after, share_of_all_time: metricText('share', r.share) }))} />
+        </Section>
+      )}
       {chart && chart.points.length > 1 && (
         <Section name={`${title(chart.metric)} of ${chart.service}`} rows={chart.points as unknown as Row[]} about="The signal that moved most, by minutes from the start of the incident.">
           <svg viewBox={`0 0 ${w} ${h}`} className="mt-3 w-full rounded-[8px] border-[1.5px] border-ink bg-surface" role="img" aria-label={`${title(chart.metric)} of ${chart.service} over time. It is at most ${metricText('v', y1)}. The file holds the values.`}>
@@ -496,6 +543,95 @@ function Sites({ solution }: { solution: Row }) {
   );
 }
 
+function Roads({ solution }: { solution: Row }) {
+  const roads = rowsOf(solution.roads).map((r) => ({ ...r, road: `${r.from} to ${r.to}`, of_capacity: `${Math.round(Number(r.full) * 100)}%` }) as Row).sort((a, b) => Number(b.hours_lost) - Number(a.hours_lost));
+  const works = rowsOf(solution.works).map((w) => ({ ...w, road: `${w.from} to ${w.to}` }) as Row);
+  const slow = roads.filter((r) => Number(r.hours_lost) > 0);
+  const driven = rowsOf(solution.simulation);
+  return (
+    <>
+      <Section name="Where time is lost" about="Hours lost by all drivers together, on the roads that cost them the most.">
+        {slow.length === 0 ? <p className="py-3 text-[13.5px]">No road holds anyone up.</p> : <Bars wide rows={slow.slice(0, 10)} label={(r) => String(r.road)} value="hours_lost" />}
+      </Section>
+      {works.length > 0 && <Section name="Works" rows={rowsOf(solution.works)} about="Hours that each would save by itself. A minus sign means it would cost drivers time."><Table rows={works} columns={['road', 'cost', 'saves_hours', 'chosen']} /></Section>}
+      {driven.map((d) => (
+        <Section key={String(d.case)} name={`Driven one by one, ${d.case}`} rows={rowsOf(d.queues)} about={`${metricText('trips', d.trips)} vehicles take ${metricText('hours', d.vehicle_hours)} hours, ${metricText('hours', d.hours_queueing)} of them in queues. The last one arrives after ${metricText('minutes', d.minutes_until_clear)} minutes. These are the worst queues.`}>
+          <Bars wide rows={rowsOf(d.queues).slice(0, 6)} label={(r) => `${r.from} to ${r.to}`} value="longest" />
+        </Section>
+      ))}
+      <Section name="All roads" rows={rowsOf(solution.roads)}><Table rows={roads} columns={['road', 'flow', 'of_capacity', 'minutes', 'hours_lost', 'widened']} /></Section>
+    </>
+  );
+}
+
+/** Which warehouse supplies whom, and what one failure would mean. */
+function Distribution({ solution }: { solution: Row }) {
+  const open = rowsOf(solution.open).map((w) => ({ ...w, use: `${Math.round(Number(w.use) * 100)}%` }) as Row);
+  const failures = rowsOf(solution.failures).map((f) => ({ if_this_fails: f.warehouse, units_missing: f.units_missing, short: (f.customers_short as string[]).join(', ') || 'nobody', extra_shipping: f.extra_cost ?? '' }) as Row);
+  return (
+    <>
+      <Section name="Warehouses to run" rows={rowsOf(solution.open)}><Bars wide rows={rowsOf(solution.open)} label={(r) => String(r.warehouse)} value="shipped" /><Table rows={open} columns={['warehouse', 'shipped', 'capacity', 'use', 'running_cost']} /></Section>
+      <Section name="If one fails" rows={failures} about="The best that the other open warehouses can do on their own."><Table rows={failures} /></Section>
+      <Section name="Shipments" rows={rowsOf(solution.shipments)}><Table rows={rowsOf(solution.shipments)} columns={['warehouse', 'customer', 'units', 'cost']} /></Section>
+    </>
+  );
+}
+
+function Architecture({ solution }: { solution: Row }) {
+  const cuts = rowsOf(solution.cuts), wrong = rowsOf(solution.violations), circles = rowsOf(solution.circles);
+  return (
+    <>
+      <Section name="Uses to remove" rows={cuts} about="The cheapest set that leaves no circle. A person decides whether each one makes sense.">
+        {cuts.length ? <Table rows={cuts} columns={['module', 'uses', 'count', 'where']} /> : <p className="py-3 text-[13.5px]">There is no circle, so nothing has to go.</p>}
+      </Section>
+      {circles.length > 0 && <Section name="Modules in circles">{circles.map((c) => <p key={String(c.circle)} className="border-b border-line py-2 font-mono text-[12px] break-words last:border-0">{(c.modules as string[]).join(', ')}</p>)}</Section>}
+      {wrong.length > 0 && <Section name="Against the layers" rows={wrong}><Table rows={wrong} columns={['module', 'uses', 'where']} /></Section>}
+      <Section name="What a change can reach" rows={rowsOf(solution.modules)} about="Affects counts every module that uses this one, directly or through others."><Table rows={rowsOf(solution.modules)} columns={['module', 'affects', 'used_by', 'uses']} /></Section>
+    </>
+  );
+}
+
+const WENT_WRONG: Record<string, string> = { going_in_circles: 'Going in circles', unknown_tool: 'Tool does not exist', missing_argument: 'Argument left out', same_error_again: 'Same error again', ended_on_an_error: 'Ended on an error', expected_tool_not_used: 'Expected tool not used' };
+
+/** Relationships found on half of the rows, with how they did on the other half. */
+function Hypotheses({ solution }: { solution: Row }) {
+  const rows = rowsOf(solution.hypotheses);
+  const width = (v: unknown) => `${Math.min(100, Math.abs(Number(v)) * 100)}%`;
+  return (
+    <Section name="Hypotheses" rows={rows} about="Strength runs from 0, no link, to 1, or to -1 where one is lower. Each was found on one half of the rows and tested on the other.">
+      <ul>
+        {rows.map((h) => (
+          <li key={String(h.hypothesis)} className="grid gap-x-6 gap-y-2 border-b border-line py-3 last:border-0 sm:grid-cols-[1fr_15rem]">
+            <div className="min-w-0">
+              <p className="text-[14.5px] break-words">{String(h.hypothesis).replaceAll('_', ' ')}</p>
+              <p className="mt-1 text-[12.5px] text-muted"><b className={'mr-2 font-semibold ' + (h.answer === 'confirmed' ? 'text-brand' : 'text-ink-2')}>{h.answer === 'confirmed' ? 'Confirmed' : 'Not confirmed'}</b>Chance alone gives one as strong in {Number(h.p_corrected) < 0.0001 ? 'fewer than 1 in 10,000 cases' : `${(Number(h.p_corrected) * 100).toFixed(1)}% of cases`}.</p>
+              {rowsOf(h.explained_by).length > 0 && <p className="mt-1 text-[12.5px]">Most of it goes away with {rowsOf(h.explained_by).map((e) => String(e.column).replaceAll('_', ' ')).join(' or ')} accounted for.</p>}
+            </div>
+            <dl className="num grid grid-cols-[3.2rem_1fr_2.6rem] items-center gap-x-2 gap-y-1 text-[12px]">
+              {([['found', h.strength_found, 'bg-lilac-wash'], ['tested', h.strength_tested, 'bg-brand']] as const).map(([name, v, fill]) => (
+                <Fragment key={name}><dt className="text-muted">{name}</dt><dd aria-hidden className="h-3"><span className={'block h-full min-w-px border border-ink ' + fill} style={{ width: width(v) }} /></dd><dd className="text-right">{Number(v).toFixed(2)}</dd></Fragment>
+              ))}
+            </dl>
+          </li>
+        ))}
+      </ul>
+      {rows.length === 0 && <p className="py-3 text-[13.5px]">No pair of columns showed a pattern worth testing.</p>}
+    </Section>
+  );
+}
+
+function AgentProblems({ solution }: { solution: Row }) {
+  const problems = rowsOf(solution.problems).map((p) => ({ run: p.run, problem: WENT_WRONG[String(p.problem)] ?? title(String(p.problem)), tool: p.tool, what_happened: p.detail, lines: (p.lines as number[]).slice(0, 6).join(', ') }) as Row);
+  const signs = rowsOf(solution.signs).map((s) => ({ problem: WENT_WRONG[String(s.sign)] ?? title(String(s.sign)), failed_runs: `${s.failed_with} of ${s.failed_runs}`, passed_runs: `${s.passed_with} of ${s.passed_runs}`, chance: Number(s.p_adjusted) < 0.001 ? 'under 0.001' : Number(s.p_adjusted).toFixed(3) }) as Row);
+  return (
+    <>
+      <Section name="What went wrong" rows={problems}>{problems.length ? <Table rows={problems} /> : <p className="py-3 text-[13.5px]">None of the rules found anything.</p>}</Section>
+      {signs.length > 0 && <Section name="Does it go with failing?" rows={signs} about="How likely a split at least this uneven would be by chance, corrected for looking at several problems."><Table rows={signs} /></Section>}
+      <Section name="Tools" rows={rowsOf(solution.tools)}><Table rows={rowsOf(solution.tools).map((t) => ({ ...t, failure_rate: `${Math.round(Number(t.failure_rate) * 100)}%` }) as Row)} /></Section>
+    </>
+  );
+}
+
 const ASKED: Record<string, string> = { over_cost: 'Over cost', late: 'Late', contracts_over_project: 'Contracts over the project', split: 'Under the tender limit in parts', repeated: 'Entered twice', one_bid: 'One bid', one_supplier: 'Mostly one supplier' };
 
 function Questions({ solution }: { solution: Row }) {
@@ -526,6 +662,129 @@ function Questions({ solution }: { solution: Row }) {
   );
 }
 
+/** One line per day, with the days that cost more shaded. */
+function Daily({ service, points, rises }: { service: string; points: { day: string; cost: number }[]; rises: Row[] }) {
+  const [w, h] = [640, 150];
+  const top = Math.max(...points.map((p) => p.cost), 1e-9);
+  const x = (i: number) => 8 + (i / Math.max(1, points.length - 1)) * (w - 16);
+  const y = (v: number) => h - 24 - (v / top) * (h - 46);
+  const at = (day: unknown) => points.findIndex((p) => p.day === day);
+  return (
+    <figure className="mt-3">
+      <figcaption className="text-[13px] font-semibold">{service}</figcaption>
+      <svg viewBox={`0 0 ${w} ${h}`} className="mt-1 w-full rounded-[8px] border-[1.5px] border-ink bg-surface" role="img" aria-label={`Cost of ${service} by day, at most ${metricText('v', top)}. The table of rises has the numbers.`}>
+        {rises.map((r) => <rect key={String(r.from)} x={x(Math.max(0, at(r.from) - 0.5))} width={Math.max(4, x(at(r.to) + 0.5) - x(at(r.from) - 0.5))} y={0} height={h} className="fill-lilac-wash" />)}
+        <line x1={8} x2={w - 8} y1={y(0)} y2={y(0)} className="stroke-line-2" />
+        <polyline points={points.map((p, i) => `${x(i).toFixed(1)},${y(p.cost).toFixed(1)}`).join(' ')} fill="none" strokeLinejoin="round" strokeWidth={2} className="stroke-brand" />
+        {points.map((p, i) => <rect key={p.day} x={x(i) - 4} y={0} width={8} height={h} fill="transparent"><title>{`${p.day}: ${metricText('v', p.cost)}`}</title></rect>)}
+        <text x={8} y={h - 8} className="num fill-muted text-[11px]">{points[0].day}</text>
+        <text x={w - 8} y={h - 8} textAnchor="end" className="num fill-muted text-[11px]">{points[points.length - 1].day}</text>
+        <text x={8} y={14} className="num fill-muted text-[11px]">{metricText('v', top)}</text>
+      </svg>
+    </figure>
+  );
+}
+
+function Bill({ solution }: { solution: Row }) {
+  const rises = rowsOf(solution.rises);
+  const chart = rowsOf(solution.chart) as unknown as { service: string; points: { day: string; cost: number }[] }[];
+  const unit = solution.currency ? ` ${solution.currency}` : '';
+  return (
+    <>
+      <Section name="What began to cost more" rows={rises.map((r) => ({ service: r.service, from: r.from, to: r.to, over: r.over, before_per_day: r.before_per_day, after_per_day: r.after_per_day, extra: r.extra }))} about="Each is compared with the same weekdays in the weeks before it.">
+        {rises.length === 0 && <p className="py-3 text-[13.5px]">No service had a sudden rise.</p>}
+        <ul>
+          {rises.slice(0, 20).map((r) => (
+            <li key={`${r.service}|${r.from}`} className="border-b border-line py-3 last:border-0">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-4"><b className="font-semibold">{String(r.service)} <span className={'ml-1 ' + wash}>{r.over ? 'over' : 'still lasts'}</span></b><span className="num serif text-[16px]">+{metricText('v', r.extra)}{unit}</span></div>
+              <p className="mt-0.5 text-[13.5px]"><span className="num">{metricText('v', r.before_per_day)}</span> a day before, <span className="num">{metricText('v', r.after_per_day)}</span> {r.over && r.from !== r.to ? `from ${r.from} to ${r.to}` : r.over ? `on ${r.from}` : `since ${r.from}`}.</p>
+              {rowsOf(r.parts).filter((p) => Number(p.share) >= 0.5).map((p) => <p key={String(p.kind)} className="mt-0.5 text-[12.5px] text-ink-2"><span className="num">{Math.round(Math.min(1, Number(p.share)) * 100)}%</span> of it is in {title(String(p.kind)).toLowerCase()} <span className="font-mono text-[11.5px] break-all">{String(p.name)}</span></p>)}
+            </li>
+          ))}
+        </ul>
+      </Section>
+      {chart.length > 0 && <Section name="Cost by day" about="The shaded days are the rises. Each service has a scale of its own.">{chart.map((c) => <Daily key={c.service} service={c.service} points={c.points} rises={rises.filter((r) => r.service === c.service)} />)}</Section>}
+      <Section name="Every service" rows={rowsOf(solution.services)}><Table rows={rowsOf(solution.services)} /></Section>
+    </>
+  );
+}
+
+/** A diff as text: added and removed lines keep their sign, so colour is not the only mark. */
+function Diff({ text }: { text: string }) {
+  return (
+    <pre className="mt-3 overflow-x-auto rounded-[8px] border-[1.5px] border-ink bg-surface py-2 font-mono text-[12px]" tabIndex={0} aria-label="The change as a diff">
+      {text.split('\n').filter(Boolean).map((l, i) => <span key={i} className={'block w-max min-w-full px-3 ' + (/^(\+\+\+|---|@@)/.test(l) ? 'text-muted' : l.startsWith('+') ? 'bg-pop text-pop-ink' : l.startsWith('-') ? 'bg-lilac-wash line-through' : '')}>{l}</span>)}
+    </pre>
+  );
+}
+
+function Fix({ solution }: { solution: Row }) {
+  const [others, failing, suspects] = [rowsOf(solution.others), rowsOf(solution.failing), rowsOf(solution.suspects)];
+  return (
+    <>
+      {solution.diff ? <Section name="The change" about="Nothing was changed in your files. Read it before you use it."><Diff text={String(solution.diff)} /></Section> : <Section name="The change"><p className="py-3 text-[13.5px]">No small edit makes the tests pass. The lines below are where to look.</p></Section>}
+      {others.length > 0 && <Section name="Others that pass the same tests" about="The tests do not tell these apart from the one above."><div>{others.map((o, i) => <details key={i} className="border-b border-line py-2 text-[13px] last:border-0"><summary className="cursor-pointer">{String(o.file)} line {String(o.line)}: {String(o.what)}</summary><Diff text={String(o.diff)} /></details>)}</div></Section>}
+      <Section name="Tests that failed" rows={failing}><ul>{failing.map((f) => <li key={String(f.test)} className="border-b border-line py-2 last:border-0"><b className="font-mono text-[12px] font-semibold break-all">{String(f.test)}</b><p className="font-mono text-[11.5px] break-words text-muted">{String(f.why).split('\n')[0]}</p></li>)}</ul></Section>
+      {suspects.length > 0 && <Section name="Lines the failing tests point to" rows={suspects}><ul>{suspects.map((s) => <li key={`${s.file}:${s.line}`} className="grid grid-cols-[1fr_3rem] gap-3 border-b border-line py-1.5 font-mono text-[11.5px] last:border-0"><span className="min-w-0 break-words"><span className="text-muted">{String(s.file)}:{String(s.line)}</span> {String(s.text)}</span><span className="num text-right">{metricText('v', s.score)}</span></li>)}</ul></Section>}
+    </>
+  );
+}
+
+function Papers({ solution }: { solution: Row }) {
+  const [rows, unread, earlier, closest] = [rowsOf(solution.studies), rowsOf(solution.unread), rowsOf(solution.earlier), rowsOf(solution.closest).slice(0, 5)];
+  const kinds = [...new Set(rows.map((r) => String(r.kind)))];
+  const [all, setAll] = useState(false);
+  const link = (doi: unknown) => (/^10\.\d+\/\S+$/.test(String(doi)) ? `https://doi.org/${encodeURI(String(doi))}` : undefined);
+  const source = (r: Row) => (link(r.doi) ? <a href={link(r.doi)} target="_blank" rel="noreferrer" className="underline">{String(r.study)}</a> : String(r.study));
+  return (
+    <>
+      {rows.length === 0 && <p className="text-[13.5px]">No abstract gives an effect with an interval.</p>}
+      {kinds.map((k) => {
+        const mine = rows.filter((r) => r.kind === k);
+        const log = Boolean(mine[0].on_log_scale);
+        const on = (v: unknown) => (log ? Math.log(Number(v)) : Number(v));
+        // The middle half of the widths sets the scale, so that one wide study does not flatten the rest.
+        const ends = mine.map((r) => Math.max(Math.abs(on(r.low)), Math.abs(on(r.high)))).sort((a, b) => a - b);
+        const far = Math.max(ends[Math.floor(0.75 * (ends.length - 1))] * 1.2, 1e-12);
+        const at = (v: unknown) => Math.max(0, Math.min(100, 50 + (50 * on(v)) / far));
+        return (
+          <Section key={k} name={title(k)} rows={mine} about="The dot is the effect and the line is its interval. The mark in the middle stands for no effect.">
+            <ul>
+              {mine.slice(0, all ? undefined : 15).map((r, i) => (
+                <li key={i} className="border-b border-line py-2 text-[13px] last:border-0">
+                  <div className="grid grid-cols-[1fr_auto] items-center gap-x-3 sm:grid-cols-[9rem_1fr_11rem]">
+                    <span className="truncate">{source(r)}</span>
+                    <svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden className="order-last col-span-2 h-5 w-full sm:order-none sm:col-span-1">
+                      <line x1={50} x2={50} y1={0} y2={10} vectorEffect="non-scaling-stroke" className="stroke-ink" strokeWidth={1} />
+                      <line x1={at(r.low)} x2={at(r.high)} y1={5} y2={5} vectorEffect="non-scaling-stroke" className={r.side ? 'stroke-brand' : 'stroke-muted'} strokeWidth={3} />
+                      <line x1={at(r.value)} x2={at(r.value)} y1={5} y2={5} vectorEffect="non-scaling-stroke" strokeLinecap="round" className={r.side ? 'stroke-brand' : 'stroke-muted'} strokeWidth={11} />
+                    </svg>
+                    <span className="num text-right">{metricText('v', r.value)} ({metricText('v', r.low)} to {metricText('v', r.high)})</span>
+                  </div>
+                  <p className="mt-1 text-[12.5px] text-ink-2">{String(r.sentence)}</p>
+                </li>
+              ))}
+            </ul>
+            {mine.length > 15 && <Button size="sm" variant="ghost" onClick={() => setAll(!all)}>{all ? 'Show fewer' : `Show all ${mine.length}`}</Button>}
+          </Section>
+        );
+      })}
+      {earlier.length > 0 && <Section name="To pool" rows={earlier} about="Save this file and compare every row with its paper. Then write your name in the column checked, and give the file to the experiment analyst as earlier studies."><Table rows={earlier} columns={['study', 'difference', 'standard_error', 'doi']} /></Section>}
+      {rowsOf(solution.map).length > 0 && (
+        <Section name="What has been studied" rows={rowsOf(solution.map)} about="Papers that mention each group together with each outcome. A row with none may be a gap in the research, or in the search.">
+          <Table rows={rowsOf(solution.map)} columns={['group', 'outcome', 'papers', 'with_an_effect']} />
+        </Section>
+      )}
+      {closest.length > 0 && (
+        <Section name="Closest to your question" about="By the words they share with it, the rare ones counting most.">
+          <ol className="list-decimal py-2 pl-5 text-[13px]">{closest.map((p) => <li key={String(p.doi)} className="py-1">{String(p.title)} <span className="text-muted">{source(p)}</span></li>)}</ol>
+        </Section>
+      )}
+      {unread.length > 0 && <Section name="Could not be read for certain" rows={unread}><details className="py-2 text-[13px]"><summary className="cursor-pointer">{unread.length === 1 ? 'One sentence' : `${unread.length} sentences`} with an interval</summary><ul>{unread.map((u, i) => <li key={i} className="border-b border-line py-2 last:border-0"><b className="font-semibold">{source(u)}</b> {String(u.sentence)}</li>)}</ul></details></Section>}
+    </>
+  );
+}
+
 /** A flow: what every step found, one step at a time. The last one is what was asked for. */
 function FlowSteps({ solution }: { solution: Row }) {
   const steps = rowsOf(solution.steps);
@@ -548,7 +807,8 @@ function FlowSteps({ solution }: { solution: Row }) {
 }
 
 export function SolutionView({ solver, solution }: { solver: string; solution: Row }) {
-  if (solver === 'workforce-scheduler' && rowsOf(solution.assignments).length) return <Roster solution={solution} />;
+  if (solver === 'workforce-scheduler' && rowsOf(solution.assignments).length) return <><Roster solution={solution} /><Hours solution={solution} /></>;
+  if (solver === 'theorem-prover' && Array.isArray(solution.theorems)) return <Theorems solution={solution} />;
   if (solver === 'inventory-optimizer' && rowsOf(solution.policies).length) return <Stock solution={solution} />;
   if (solver === 'vehicle-router' && rowsOf(solution.routes).length) return <Routes solution={solution} />;
   if (solver === 'document-audit' && Array.isArray(solution.findings)) return <Findings solution={solution} />;
@@ -559,7 +819,15 @@ export function SolutionView({ solver, solution }: { solver: string; solution: R
   if (solver === 'incident-finder' && rowsOf(solution.suspects).length) return <Suspects solution={solution} />;
   if (solver === 'experiment-analyst' && rowsOf(solution.comparisons).length) return <Comparisons solution={solution} />;
   if (solver === 'site-planner' && rowsOf(solution.open).length) return <Sites solution={solution} />;
+  if (solver === 'traffic-planner' && rowsOf(solution.roads).length) return <Roads solution={solution} />;
+  if (solver === 'distribution-planner' && rowsOf(solution.shipments).length) return <Distribution solution={solution} />;
+  if (solver === 'architecture-review' && Array.isArray(solution.cuts)) return <Architecture solution={solution} />;
+  if (solver === 'hypothesis-finder' && Array.isArray(solution.hypotheses)) return <Hypotheses solution={solution} />;
+  if (solver === 'agent-review' && Array.isArray(solution.problems)) return <AgentProblems solution={solution} />;
   if (solver === 'spending-review' && Array.isArray(solution.questions)) return <Questions solution={solution} />;
+  if (solver === 'cloud-costs' && Array.isArray(solution.rises)) return <Bill solution={solution} />;
+  if (solver === 'code-repair' && Array.isArray(solution.failing)) return <Fix solution={solution} />;
+  if (solver === 'literature-finder' && Array.isArray(solution.studies)) return <Papers solution={solution} />;
   if (rowsOf(solution.steps).length && rowsOf(solution.steps).every((s) => s.solver && s.solution)) return <FlowSteps solution={solution} />;
   const plain = Object.entries(solution).filter(([, v]) => v === null || typeof v !== 'object');
   return (

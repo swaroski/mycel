@@ -28,6 +28,12 @@ use crate::tool::{Browser, BrowserAct, BrowserSecret, Sandbox, Shell, Tool, WebF
 pub struct RunContext {
     tokens: AtomicU64,
     max_tokens: u64,
+    /// Billionths of a dollar, by the operator's prices, and the most of them.
+    spent: AtomicU64,
+    max_spent: Option<u64>,
+    /// When its time is up, and how many seconds it had.
+    until: Option<(std::time::Instant, u64)>,
+    prices: Arc<crate::prices::Prices>,
     cancelled: AtomicBool,
     /// Held by the operator: its agents wait before their next step.
     paused: AtomicBool,
@@ -42,11 +48,12 @@ tokio::task_local! {
     /// around every worker it starts, so a model call or a stop check knows
     /// whose it is without being handed it.
     pub static RUN: Arc<RunContext>;
+    static WITHOUT_MODEL: ();
 }
 
 impl RunContext {
     pub fn new(max_tokens: u64) -> Self {
-        Self { tokens: AtomicU64::new(0), max_tokens, cancelled: AtomicBool::new(false), paused: AtomicBool::new(false), steering: Default::default(), model: None }
+        Self { tokens: AtomicU64::new(0), max_tokens, spent: AtomicU64::new(0), max_spent: None, until: None, prices: Default::default(), cancelled: AtomicBool::new(false), paused: AtomicBool::new(false), steering: Default::default(), model: None }
     }
 
     pub fn with_model(mut self, model: Option<String>) -> Self {
@@ -54,9 +61,45 @@ impl RunContext {
         self
     }
 
+    /// Gives it `seconds` from now, with the time it waits for a person.
+    pub fn with_time(mut self, seconds: Option<u64>) -> Self {
+        self.until = seconds.and_then(|s| Some((std::time::Instant::now().checked_add(std::time::Duration::from_secs(s))?, s)));
+        self
+    }
+
+    fn check_time(&self) -> anyhow::Result<()> {
+        match self.until {
+            Some((until, had)) if std::time::Instant::now() >= until => anyhow::bail!("this objective reached its time limit ({had} seconds)"),
+            _ => Ok(()),
+        }
+    }
+
+    /// Counts money as well, up to `max` dollars if there is a limit.
+    pub fn with_prices(mut self, prices: Arc<crate::prices::Prices>, max: Option<f64>) -> Self {
+        self.prices = prices;
+        self.max_spent = max.map(|dollars| (dollars * 1e9) as u64);
+        self
+    }
+
+    /// Starts from what an objective spent before it was interrupted.
+    pub fn with_spent(self, tokens: u64, nanodollars: u64) -> Self {
+        self.tokens.store(tokens, Ordering::SeqCst);
+        self.spent.store(nanodollars, Ordering::SeqCst);
+        self
+    }
+
     /// The model the current objective asked for, if it asked for one.
     pub fn model() -> Option<String> {
+        if WITHOUT_MODEL.try_with(|()| ()).is_ok() {
+            return None;
+        }
         RUN.try_with(|run| run.model.clone()).ok().flatten()
+    }
+
+    /// Runs one request as if the objective had asked for no model of its
+    /// own, for a provider that may not know that one.
+    pub async fn without_model<T>(work: impl Future<Output = T>) -> T {
+        WITHOUT_MODEL.scope((), work).await
     }
 
     pub fn tokens(&self) -> u64 {
@@ -67,6 +110,11 @@ impl RunContext {
         self.max_tokens
     }
 
+    /// Billionths of a dollar, or `None` where no prices were given.
+    pub fn spent(&self) -> Option<u64> {
+        (!self.prices.is_empty()).then(|| self.spent.load(Ordering::SeqCst))
+    }
+
     /// What the operator has said to the current objective, oldest first.
     pub fn steering() -> Vec<String> {
         RUN.try_with(|run| run.steering.lock().unwrap_or_else(|e| e.into_inner()).clone()).unwrap_or_default()
@@ -75,15 +123,31 @@ impl RunContext {
     /// Called by a model provider before a request: refuses once the
     /// current objective has used up its tokens.
     pub fn check_budget() -> anyhow::Result<()> {
-        match RUN.try_with(|run| (run.tokens(), run.max_tokens)) {
-            Ok((used, max)) if used >= max => anyhow::bail!("this objective reached its token limit ({used} of {max} used)"),
-            _ => Ok(()),
+        let Ok(run) = RUN.try_with(Arc::clone) else { return Ok(()) };
+        run.check_time()?;
+        let (used, max, spent) = (run.tokens(), run.max_tokens, run.spent.load(Ordering::SeqCst));
+        anyhow::ensure!(used < max, "this objective reached its token limit ({used} of {max} used)");
+        if let Some(most) = run.max_spent.filter(|most| spent >= *most) {
+            anyhow::bail!("this objective reached its cost limit (${:.4} of ${:.4} spent)", spent as f64 / 1e9, most as f64 / 1e9);
         }
+        Ok(())
     }
 
-    /// Called by a model provider with what one request cost.
-    pub fn charge(tokens: u64) {
-        let _ = RUN.try_with(|run| run.tokens.fetch_add(tokens, Ordering::SeqCst));
+    /// The same for one model. With a limit in dollars, a model whose price
+    /// nobody wrote down is not asked: its cost could not be counted.
+    pub fn may_ask(model: &str) -> anyhow::Result<()> {
+        Self::check_budget()?;
+        let unknown = RUN.try_with(|run| run.max_spent.is_some() && run.prices.cost(model, Default::default()).is_none()).unwrap_or(false);
+        anyhow::ensure!(!unknown, "MYCEL_MAX_COST is set, and MYCEL_PRICES has no price for {model}");
+        Ok(())
+    }
+
+    /// Called by a model provider with what one request used.
+    pub fn charge(model: &str, used: crate::prices::Used) {
+        let _ = RUN.try_with(|run| {
+            run.tokens.fetch_add(used.total(), Ordering::SeqCst);
+            run.spent.fetch_add(run.prices.cost(model, used).unwrap_or(0), Ordering::SeqCst);
+        });
     }
 }
 
@@ -125,6 +189,10 @@ pub struct AppState {
     pub solvers: Option<Arc<Solvers>>,
     /// The organizations this one works with.
     pub federation: Arc<crate::federation::Federation>,
+    /// Policy changes for an insurance agency, when that is set up.
+    pub desk: Option<Arc<crate::changes::Desk>>,
+    pub webhook: Option<crate::webhook::Webhook>,
+    pub browser: Option<Arc<Browser>>,
     /// Whether a fix learned from a recovery waits for a person before it is kept.
     pub review_fixes: bool,
     /// The agents' mailboxes, when a mail domain is configured.
@@ -140,6 +208,10 @@ pub struct AppState {
     runs: std::sync::Mutex<HashMap<String, Arc<RunContext>>>,
     /// The most model tokens one objective may use.
     pub max_tokens: u64,
+    /// The most seconds one objective may take, if there is a limit.
+    pub max_seconds: Option<u64>,
+    pub prices: Arc<crate::prices::Prices>,
+    pub max_cost: Option<f64>,
     /// The models an objective may ask for in place of the server's.
     pub models: Vec<String>,
 }
@@ -156,7 +228,7 @@ impl AppState {
     /// switch and the audit chain. An in-memory database keeps all of it
     /// in memory, for tests.
     pub async fn open(db: Db, provider: Arc<dyn ModelProvider>, settings: crate::Settings) -> anyhow::Result<Self> {
-        let crate::Settings { mail, secrets, runners, max_tokens, models, integration_tokens, review_fixes, solvers } = settings;
+        let crate::Settings { mail, secrets, runners, max_tokens, max_seconds, prices, max_cost, models, integration_tokens, sign_in, review_fixes, solvers, desk, webhook } = settings;
         let (audit, agent_dirs): (Arc<dyn AuditLog>, PathBuf) = match db.file() {
             Some(file) => (Arc::new(SqliteAudit::open(file)?), PathBuf::from(format!("{file}-agents"))),
             None => (
@@ -168,8 +240,8 @@ impl AppState {
         let shell = Arc::new(Shell { root: agent_dirs.clone(), sandbox: sandbox.clone(), quota_bytes: crate::tool::QUOTA_BYTES, runners: runners.clone() });
         let mut tools: Vec<Arc<dyn Tool>> = vec![shell.clone(), Arc::new(WebFetch::new()?), Arc::new(crate::tool::Download::new(shell.clone())?)];
         // Installed only where a Chromium is found.
-        if let Some(browser) = Browser::detect(agent_dirs).await {
-            let browser = Arc::new(browser.with(secrets.clone(), runners.clone()));
+        let browser = Browser::detect(agent_dirs).await.map(|browser| Arc::new(browser.with(secrets.clone(), runners.clone())));
+        if let Some(browser) = browser.clone() {
             tools.push(browser.clone());
             tools.push(Arc::new(BrowserAct(browser.clone())));
             if !secrets.is_empty() {
@@ -189,7 +261,8 @@ impl AppState {
         if let Some(solvers) = &solvers {
             tools.push(Arc::new(crate::solvers::Solve { solvers: solvers.clone(), shell: shell.clone() }));
         }
-        let mail = mail.map(|config| Mailbox::new(db.clone(), config)).transpose()?;
+        let desk = crate::changes::Desk::open(desk, secrets, &db).await?;
+        let mail = mail.map(|config| Mailbox::new(db.clone(), config)).transpose()?.map(|m| m.with_desk(desk.is_some()));
         if let Some(mailbox) = &mail {
             tools.push(Arc::new(mail::Inbox(mailbox.clone())));
             tools.push(Arc::new(mail::Send(mailbox.clone())));
@@ -200,11 +273,13 @@ impl AppState {
             None => mycel_grant::KeyPair::generate(),
         };
         let federation = crate::federation::Federation::open(db.clone(), org(), key.clone()).await?;
-        let integrations = crate::integrations::Integrations::open(db.clone(), integration_tokens, federation.clone()).await?;
+        let integrations = crate::integrations::Integrations::open(db.clone(), integration_tokens, crate::oauth::SignIns::open(db.clone(), sign_in).await?, federation.clone()).await?;
         tools.push(Arc::new(crate::integrations::Call(integrations.clone())));
         let capabilities = tools
             .iter()
-            .map(|t| Capability::parse(t.capability()))
+            .map(|t| t.capability())
+            .chain([crate::changes::POLICY_FILL, crate::changes::POLICY_SUBMIT].into_iter().filter(|_| desk.is_some()))
+            .map(Capability::parse)
             .collect::<Result<Vec<_>, _>>()?;
 
         // Agents that were running when the last process stopped are gone,
@@ -241,6 +316,9 @@ impl AppState {
             solvers,
             review_fixes,
             federation,
+            desk,
+            webhook,
+            browser,
             authority: Authority::new(org(), &capabilities, key)?,
             tools,
             mail,
@@ -249,6 +327,9 @@ impl AppState {
             stopped: AtomicBool::new(load(&db, "stopped").await?.unwrap_or(false)),
             runs: Default::default(),
             max_tokens: max_tokens.unwrap_or(500_000),
+            max_seconds,
+            prices: Arc::new(prices),
+            max_cost,
             models,
             db,
         })
@@ -311,7 +392,7 @@ impl AppState {
         if RUN.try_with(|run| run.cancelled.load(Ordering::SeqCst)).unwrap_or(false) {
             anyhow::bail!("cancelled by the operator");
         }
-        Ok(())
+        RUN.try_with(|run| run.check_time()).unwrap_or(Ok(()))
     }
 
     /// Where an agent stands between two steps: it waits here while the
@@ -341,10 +422,11 @@ impl AppState {
         self.runs.lock().unwrap_or_else(|e| e.into_inner())
     }
 
-    /// Starts counting for one objective. `max_tokens` is a lower limit of
-    /// its own; the server's is never passed.
-    pub fn begin(&self, workspace_id: &str, max_tokens: Option<u64>, model: Option<String>) -> Arc<RunContext> {
-        let run = Arc::new(RunContext::new(max_tokens.map_or(self.max_tokens, |own| own.min(self.max_tokens))).with_model(model));
+    /// Starts counting for one objective. `max_tokens` and `max_seconds` are lower
+    /// limits of its own; the server's are never passed. `spent` is what it used before it was
+    /// interrupted, in tokens and billionths of a dollar.
+    pub fn begin(&self, workspace_id: &str, max_tokens: Option<u64>, max_seconds: Option<u64>, model: Option<String>, spent: (u64, u64)) -> Arc<RunContext> {
+        let run = Arc::new(RunContext::new(max_tokens.map_or(self.max_tokens, |own| own.min(self.max_tokens))).with_model(model).with_time(max_seconds.into_iter().chain(self.max_seconds).min()).with_prices(self.prices.clone(), self.max_cost).with_spent(spent.0, spent.1));
         self.runs().insert(workspace_id.to_string(), run.clone());
         run
     }
@@ -385,6 +467,9 @@ impl AppState {
         kind: &str,
         payload: serde_json::Value,
     ) -> anyhow::Result<WsEvent> {
+        if let (Some(hook), "objective.completed" | "objective.failed" | "approval.requested") = (&self.webhook, kind) {
+            hook.send(kind, workspace_id, kind.split_once('.').map_or(kind, |(_, status)| status));
+        }
         let created_at = Utc::now();
         let (ws, k, p, ts) = (
             workspace_id.to_string(),
@@ -470,6 +555,8 @@ rules:
   - { action: mail.read, resource: "mail://*", effect: allow }
   - { action: mail.send, resource: "mail://*", effect: approval }
   - { action: integration.call, resource: "service://*", effect: approval }
+  - { action: policy.fill, resource: "insurer://*", effect: allow }
+  - { action: policy.submit, resource: "insurer://*", effect: approval }
 delegation:
   max_depth: 1
 "#

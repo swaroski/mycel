@@ -5,11 +5,16 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import json
+import os
+import re
 import sys
 from pathlib import Path
 
+import yaml
+
 from . import __version__, compute
-from .core import BUILTIN, NeedsInput, Problem, Result, Solver, catalogue, classify, listing, replay, reverify, read_manifest
+from .core import BUILTIN, NeedsInput, Problem, Result, Solver, catalogue, classify, listing, measured, raw_manifest, replay, reverify, read_manifest, solver_folders
+from .package import Package, packages
 from .skills import skills
 
 MARKS = {True: "pass", False: "FAIL", None: "not run"}
@@ -58,10 +63,19 @@ def _solve(args) -> int:
     problem = _problem(args)
     name = args.solver
     if name == "auto":
-        ranked = classify(problem)
+        from .lessons import leaning, saved
+
+        ranked = classify(problem, leaning([r for _, r in saved("mycel-runs")]))
         if not ranked:
             raise NeedsInput("No installed solver suits this problem. Describe the objective or add datasets.")
         name = ranked[0][0]
+        from .flow import joined, save
+
+        if made := joined(problem):
+            # Kept, so that the run can be checked and repeated later.
+            name = str(save(made, Path("mycel-runs") / "flows"))
+            print(f"The solver for this question needs a file you did not give. Joined {' and '.join(s['solver'] for s in made['steps'])} in {name}.", file=sys.stderr)
+            problem = problem.model_copy(update={"constraints": []})
     on_step = (lambda step: print(json.dumps(step), file=sys.stderr, flush=True)) if args.progress else None
     result = Solver.load(name).solve(problem, verify=not args.no_verify, max_iterations=args.max_iterations, time_limit=args.time_limit, on_step=on_step)
     if args.json:
@@ -76,6 +90,61 @@ def _solve(args) -> int:
     return 0 if result.status == "solved" else 2
 
 
+def _suggest(args) -> int:
+    ranked = classify(Problem(objective=args.text))[:5]
+    print(json.dumps([n for n, _ in ranked]) if args.json else "\n".join(n for n, _ in ranked) or "No installed solver suits this.")
+    return 0
+
+
+def _lessons(args) -> int:
+    from .lessons import lessons, saved
+
+    found = lessons([r for _, r in saved(args.runs)])
+    if args.json:
+        print(json.dumps([e.model_dump() for e in found]))
+        return 0
+    for e in found:
+        print(f"{e.solver}: {e.solved} of {e.runs} runs solved, {e.median_seconds:g} seconds in the middle" + "".join(f"\n  {a}" for a in e.advice))
+    print("" if found else f"There are no saved runs in {args.runs}.", end="" if found else "\n")
+    return 0
+
+
+def _trial(args) -> int:
+    from .lessons import trial
+
+    settings = {}
+    for pair in args.set:
+        name, eq, value = pair.partition("=")
+        if not eq:
+            raise ValueError(f"write {pair!r} as name=value")
+        settings[name] = yaml.safe_load(value)
+    done = trial(Solver.load(args.solver), args.runs, settings, args.time_limit, args.most)
+    if args.json:
+        print(json.dumps([t.model_dump() for t in done]))
+        return 0
+    for t in done:
+        moved = ", ".join(f"{k} {v:+g}" for k, v in t.change.items()) or "the same numbers"
+        print(f"{t.run}: {t.before} before, {t.after} now, {'the same answer' if t.same_answer else moved}")
+    if not done:
+        print(f"There is no saved run of this solver in {args.runs}.")
+    return 0
+
+
+def _sensitivity(args) -> int:
+    from .sensitivity import CHANGES, sensitivity
+
+    changes = sorted({s * p / 100 for p in args.by for s in (-1, 1)}) if args.by else CHANGES
+    found = sensitivity(Solver.load(args.solver), _problem(args), changes, args.time_limit)
+    if args.json:
+        print(found.model_dump_json())
+        return 0
+    print(f"As given: {found.status}. " + ", ".join(f"{k} {v:g}" for k, v in found.metrics.items()))
+    for t in found.trials:
+        moved = ", ".join(f"{k} {v:+g}" for k, v in t.change.items() if v) or "the same numbers"
+        print(f"  {t.limit} {t.tried:g} (was {t.given:g}): {t.status}" + (f", {moved}" if t.change else "") + (" (stopped on the time limit)" if t.time_limited else ""))
+    return 0
+
+
 def _again(run):
     def command(args) -> int:
         checks = run(args.run_folder)
@@ -88,15 +157,39 @@ def _again(run):
     return command
 
 
+def _show_package(p: dict) -> None:
+    """Everything a person agrees to when they use an agent or a tool."""
+    if p["kind"] == "agent":
+        print("  An agent. It works by this brief:\n" + "\n".join(f"    {line}" for line in p["brief"].strip().splitlines()))
+        print(f"  the most it may use: {', '.join(p['tools']) or 'every tool of your server'}")
+    else:
+        print(f"  A tool. It connects to {p['url']}" + (f", and to {p['base']}" if p["base"] else ""))
+        print(f"  what it offers agents: {', '.join(p['tools']) or 'everything that service has'}")
+
+
 def _install(args) -> int:
-    from .registry import install, standing
+    from .registry import install, reviews, standing
+
+    word = args.source.lower()
+    if not re.search(r"[:/]", word) and word not in {r.name for r in reviews()}:
+        here = catalogue()
+        if m := next((m for m in here if m.name == word), None):
+            print(f"{m.name} {m.version} is installed already. `mycel inspect {m.name}` shows what it takes.")
+            return 0
+        does = [m.name for m in here if word.replace("-", "_") in m.problem_types]
+        raise ValueError(f"No reviewed solver is called {word}. " + (f"{' and '.join(does)}, which you have, does that." if does else f"`mycel search {word} --online` looks for one on GitHub, and you install it as github:owner/repository"))
 
     def agree(manifest, origin, files) -> bool:
+        if origin["needed_by"]:
+            print(f"{origin['needed_by']} needs this solver:")
         print(f"{manifest.name} {manifest.version} ({manifest.license}) from {origin['source']}, commit {origin['commit'][:12]}\n  {manifest.summary}")
-        print(f"  asks for: {', '.join(k.replace('_', ' ') for k, v in manifest.permissions.items() if v) or 'no permissions'}\n  {len(files)} files: {', '.join(files[:12])}{' ...' if len(files) > 12 else ''}")
-        missing = [e for e in manifest.compute if not compute.available(e)]
-        if missing:
-            print(f"  it also needs {', '.join(missing)}, which is not installed")
+        if isinstance(manifest, Package):
+            _show_package(manifest.model_dump())
+        else:
+            print(f"  asks for: {', '.join(k.replace('_', ' ') for k, v in manifest.permissions.items() if v) or 'no permissions'}\n  {len(files)} files: {', '.join(files[:12])}{' ...' if len(files) > 12 else ''}")
+            missing = [e for e in manifest.compute if not compute.available(e)]
+            if missing:
+                print(f"  it also needs {', '.join(missing)}, which is not installed")
         if signer := origin["signer"]:
             owns = origin["source"].removeprefix("github:").split("/")[0].lower() == signer.lower()
             print(f"  Signed by {signer}, {'who owns the repository' if owns else 'who does not own the repository'}.")
@@ -109,7 +202,8 @@ def _install(args) -> int:
             print(f"  Nobody has reviewed this version. {found.reviewer} read version {found.version}, which `mycel install {found.name}` gets you.")
         else:
             print("  Nobody has reviewed it for you.")
-        print("  Its code runs with your permissions when you use it from this command.")
+        if not isinstance(manifest, Package):
+            print("  Its code runs with your permissions when you use it from this command.")
         return args.yes or input("Install it? [y/N] ").strip().lower() == "y"
 
     done = install(args.source, agree)
@@ -150,11 +244,29 @@ def _flow(args) -> int:
     return 0
 
 
+def _new(args) -> int:
+    from .written import write
+
+    template = json.loads((Path(__file__).with_name("solver.template.json")).read_text("utf-8"))
+    template["manifest"]["name"] = args.name
+    folder = write(template, Path(args.to))
+    print(f"{folder} holds a small solver that works. Try it, and then make it yours:\n  mycel solve {folder if folder.is_absolute() else f'./{folder}'} --config {folder}/example/problem.yaml")
+    return 0
+
+
 def _write(args) -> int:
     from .written import write
 
     folder = write(json.loads(Path(args.definition).read_text("utf-8")), Path(args.to), Path(args.beside) if args.beside else None)
     print(f"Saved to {folder}")
+    return 0
+
+
+def _literature(args) -> int:
+    from .literature import save
+
+    saved, found = save(" ".join(args.words), args.limit, Path(args.to))
+    print(f"{saved} of {found:,} papers are in {args.to}. To list what they measured:\n  mycel solve literature-finder --dataset papers={args.to}")
     return 0
 
 
@@ -167,14 +279,15 @@ def _uninstall(args) -> int:
 
 
 def _list(args) -> int:
-    needle = " ".join(getattr(args, "words", []) or []).lower()
+    words = re.split(r"[\s_-]+", " ".join(getattr(args, "words", []) or []).lower())
+    fits = lambda text: all(w in text.lower() for w in words)  # noqa: E731
     if getattr(args, "online", False):
         from .registry import online
 
         repos = online(args.words)
         print(json.dumps(repos) if args.json else "\n".join(f"{r['source']} ({r['stars']} stars)\n  {r['about']}" for r in repos) or "No public repository matches.")
         return 0 if repos else 1
-    found = [m for m in catalogue() if needle in f"{m.name} {m.summary} {' '.join(m.keywords)}".lower()]
+    found = [m for m in catalogue() if fits(f"{m.name} {m.summary} {' '.join(m.keywords + m.problem_types)}")]
     if args.json:
         names = {m.name for m in found}
         print(json.dumps([s for s in listing() if s["name"] in names]))
@@ -183,18 +296,36 @@ def _list(args) -> int:
             print(f"{m.name} {m.version}\n  {m.summary}")
         from .registry import reviews
 
-        have = {m.name for m in catalogue()}
+        extra = [p for p in packages() if fits(f"{p['name']} {p['summary']} {p['kind']}")]
+        for p in extra:
+            print(f"{p['name']} {p['version']}, {p['kind'] or 'unreadable'}\n  {p['missing'] or p['summary']}")
+        have = {m.name for m in catalogue()} | {p["name"] for p in extra}
         for r in reviews():
-            if r.name not in have and needle in f"{r.name} {r.notes}".lower():
+            if r.name not in have and fits(f"{r.name} {r.notes}"):
                 print(f"{r.name} {r.version}, not installed. {r.reviewer} reviewed it on {r.reviewed_on}\n  {r.notes}")
+        return 0 if found or extra else 1
     return 0 if found else 1
 
 
+def _show_benchmark(b: dict | None, version: str) -> None:
+    if b:
+        old = "" if b["version"] == version else f" of version {b['version']}"
+        print(f"\nBenchmark{old}, as its author measured it\n  {b['about']}")
+        for k, v in b["summary"].items():
+            print(f"  {k.replace('_', ' ')}: {v}")
+
+
 def _inspect(args) -> int:
+    if p := next((p for p in packages() if p["name"] == args.solver), None):
+        print(json.dumps(p) if args.json else f"{p['name']} {p['version']}\n{p['missing'] or p['summary']}")
+        if not args.json and p["kind"]:
+            _show_package(p)
+        return 0
     solver = Solver.load(args.solver)
     m = solver.manifest
+    folder = next((f for f in solver_folders() if raw_manifest(f).get("name") == m.name), Path(args.solver))
     if args.json:
-        print(json.dumps({**m.model_dump(), "parameters": solver.Params.model_json_schema()}))
+        print(json.dumps({**m.model_dump(), "benchmark": measured(folder), "parameters": solver.Params.model_json_schema()}))
         return 0
     print(f"{m.name} {m.version} ({m.license})\n{m.summary}\nObjective: {m.objective}\n\nDatasets")
     for role, spec in m.datasets.items():
@@ -207,18 +338,29 @@ def _inspect(args) -> int:
     print("\nConstraints")
     for name, about in m.constraints.items():
         print(f"  {name}: {about}")
+    if m.preferences:
+        print("\nWhat it tries for, and gives up where it has to")
+        for name, about in m.preferences.items():
+            print(f"  {name}: {about}")
     print("\nParameters")
     for name, spec in solver.Params.model_json_schema().get("properties", {}).items():
         print(f"  {name} = {spec.get('default')}: {spec.get('description', '')}")
     print("\nCompute")
     for engine in m.compute + m.optional_compute:
         print(f"  {engine}: {'installed' if compute.available(engine) else 'not installed'}{'' if engine in m.compute else ' (optional)'}")
+    if m.strategies:
+        print("\nWays it tries")
+        for name, about in m.strategies.items():
+            print(f"  {name}: {about}")
     print("\nVerification")
     for v in m.verification:
         print(f"  {v}")
     print("\nLimitations")
     for v in m.limitations:
         print(f"  {v}")
+    if m.resources:
+        print("\nThe most it gets on a server\n  " + ", ".join(f"{k.replace('_', ' ')} {v}" for k, v in m.resources.items()))
+    _show_benchmark(measured(folder), m.version)
     return 0
 
 
@@ -250,8 +392,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("words", nargs="+")
     p.add_argument("--online", action="store_true", help="look on GitHub for repositories with the topic mycel-solver")
     p.add_argument("--json", action="store_true")
-    p = command("install", _install, "Install a solver from GitHub.")
-    p.add_argument("source", help="github:owner/repository, then /folder and @version if needed")
+    p = command("install", _install, "Install a solver, an agent or a tool from GitHub.")
+    p.add_argument("source", help="github:owner/repository, then /folder and @version if needed, or the name of a reviewed one")
     p.add_argument("--yes", action="store_true", help="do not ask first")
     p = command("review", _review, "Download a solver to read it, and get the entry for the list of reviewed solvers.")
     p.add_argument("source", help="github:owner/repository, then /folder and @version if needed")
@@ -260,8 +402,11 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("folder")
     p.add_argument("--as", dest="signer", required=True, metavar="NAME", help="your GitHub name. GitHub has to list the key for it")
     p.add_argument("--key", default="~/.ssh/id_ed25519", help="your private SSH key (default: ~/.ssh/id_ed25519)")
-    p = command("uninstall", _uninstall, "Remove an installed solver.")
+    p = command("uninstall", _uninstall, "Remove what `mycel install` added.")
     p.add_argument("name")
+    p = command("new", _new, "Start a solver of your own from a small one that works.")
+    p.add_argument("name", help="lowercase words joined by hyphens")
+    p.add_argument("--to", default=".", help="the folder to put it in (default: here)")
     p = command("flow", _flow, "Make a solver out of other solvers, from a file that lists the steps.")
     p.add_argument("definition")
     p.add_argument("--to", default=".", help="the folder to put it in")
@@ -269,6 +414,10 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("definition")
     p.add_argument("--to", default=".", help="the folder to put it in")
     p.add_argument("--beside", help="the folder it will be moved to, where its name has to be free")
+    p = command("literature", _literature, "Save a search of published papers from Europe PMC, for literature-finder to read.")
+    p.add_argument("words", nargs="+", help="what to look for, in the search language of Europe PMC")
+    p.add_argument("--to", required=True, help="a new JSON file")
+    p.add_argument("--limit", type=int, default=100, help="how many papers, at most 1000 (default: 100)")
     p = command("inspect", _inspect, "Show what a solver takes, does and cannot do.")
     p.add_argument("solver")
     p.add_argument("--json", action="store_true")
@@ -286,6 +435,29 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--out", help="folder for the run, or none (default: mycel-runs/...)")
     p.add_argument("--json", action="store_true")
     p.add_argument("--progress", action="store_true", help="write each finished step to stderr as JSON")
+    p = command("suggest", _suggest, "Name the solvers that suit a problem described in a sentence, best first.")
+    p.add_argument("text")
+    p.add_argument("--json", action="store_true")
+    p = command("lessons", _lessons, "Show how each solver did in the saved runs, and what to change.")
+    p.add_argument("--runs", default="mycel-runs", help="the folder with the runs (default: mycel-runs)")
+    p.add_argument("--json", action="store_true")
+    p = command("trial", _trial, "Solve saved problems again with other settings or another version of a solver, and compare.")
+    p.add_argument("solver", help="its name, or a folder with a changed version of it")
+    p.add_argument("--runs", default="mycel-runs", help="the folder with the runs (default: mycel-runs)")
+    p.add_argument("--set", action="append", default=[], metavar="NAME=VALUE", help="a parameter to change")
+    p.add_argument("--time-limit", type=float, help="seconds one round of solving may take")
+    p.add_argument("--most", type=int, default=10, help="how many of the latest runs (default: 10)")
+    p.add_argument("--json", action="store_true")
+    p = command("sensitivity", _sensitivity, "Solve again with each limit a little tighter and looser, to see what the answer depends on.")
+    p.add_argument("solver")
+    p.add_argument("--config", help="the problem as YAML or JSON")
+    p.add_argument("--dataset", action="append", default=[], metavar="ROLE=FILE")
+    p.add_argument("--constraint", action="append", default=[], metavar="'NAME >= NUMBER'")
+    p.add_argument("--objective")
+    p.add_argument("--seed", type=int)
+    p.add_argument("--by", type=float, action="append", metavar="PERCENT", help="how far to move each limit, both ways (default: 10 and 20)")
+    p.add_argument("--time-limit", type=float, default=60.0, help="seconds one round of solving may take")
+    p.add_argument("--json", action="store_true")
     p = command("verify", _again(reverify), "Check a saved solution again without solving.")
     p.add_argument("run_folder")
     p.add_argument("--json", action="store_true")
@@ -298,6 +470,13 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--out", help="write the results to this JSON file")
 
     args = parser.parse_args(argv)
+    if sys.stdout is sys.__stdout__ and sys.stdout:
+        # Engines written in C++, such as HiGHS, print past Python, which would
+        # end up in the middle of an answer that a program reads.
+        sys.stdout.flush()
+        sys.stdout = os.fdopen(os.dup(1), "w", 1 if sys.stdout.isatty() else -1, encoding=sys.stdout.encoding, errors=sys.stdout.errors)
+        with open(os.devnull, "w") as nowhere:
+            os.dup2(nowhere.fileno(), 1)
     try:
         return args.run(args)
     except NeedsInput as e:

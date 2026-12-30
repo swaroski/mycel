@@ -2,12 +2,12 @@ import { ArrowUp, Check, CircleAlert, Pause, Play, RotateCw, Square } from 'luci
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Button, DemoNote, Empty, ErrorState, Loading, Status } from '../components/ui';
-import { cancelObjective, decideApproval, getWorkspace, pauseObjective, steerObjective, type WsEvent } from '../lib/api';
+import { cancelObjective, continueObjective, decideApproval, getWorkspace, pauseObjective, steerObjective, type WsEvent } from '../lib/api';
 import { useRemote } from '../lib/hooks';
 import { demoScenario, useRun } from './data';
 import { WORK } from './demo';
 import SwarmView from './SwarmGraph';
-import { approvalAsk, buildSwarm, describe } from './swarm';
+import { approvalAsk, buildSwarm, describe, ended } from './swarm';
 
 const TABS = ['Overview', 'Activity', 'Agents', 'Artifacts', 'Evidence'] as const;
 type Tab = (typeof TABS)[number];
@@ -80,8 +80,8 @@ export default function Objective() {
 
   const live = !run.demo && ws.state === 'ready' ? ws.data : null;
   const objective = live?.objective ?? row?.objective ?? '';
-  const done = events.some((e) => e.kind === 'objective.completed');
-  const failed = events.some((e) => e.kind === 'objective.failed') || live?.status === 'failed';
+  const done = ended(events) === 'completed';
+  const failed = ended(events) === 'failed' || (!ended(events) && live?.status === 'failed');
   const ask = events.filter((e) => e.kind === 'approval.requested').find((r) => !events.some((e) => e.kind === 'approval.decided' && (e.payload as P).approval_id === (r.payload as P).approval_id));
   // On the local server a pause is an event like any other; the latest one says where it stands.
   const held = !done && !failed && events.findLast((e) => e.kind === 'operator.paused' || e.kind === 'operator.resumed')?.kind === 'operator.paused';
@@ -138,6 +138,11 @@ export default function Objective() {
               </>
             ) : (
               <>
+              {failed && live?.can_continue && (
+                <Button size="sm" disabled={busy} onClick={() => { setBusy(true); setDecideError(null); continueObjective(id!).then(() => ws.state === 'ready' && ws.refresh(), (e: unknown) => setDecideError(e instanceof Error ? e.message : String(e))).finally(() => setBusy(false)); }}>
+                  <RotateCw size={12} /> Continue
+                </Button>
+              )}
               <Button variant="quiet" size="sm" disabled={done || failed || busy} onClick={() => id && pauseObjective(id, !held).then(() => setDecideError(null), (e: unknown) => setDecideError(e instanceof Error ? e.message : String(e)))}>
                 {held ? <Play size={12} /> : <Pause size={12} />} {held ? 'Resume' : 'Pause'}
               </Button>

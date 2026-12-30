@@ -8,7 +8,7 @@ from typing import Any
 from pydantic import Field
 
 from mycel.core import Candidate, Check, Finding, NeedsInput, Problem, Solver, Strict, TooLarge
-from mycel.skills import tables
+from mycel.skills import constraints, finance, forecasting, tables
 
 from . import model
 from .check import check
@@ -20,6 +20,8 @@ YEAR = 365
 
 class Params(Strict):
     grams_co2_per_kwh: float | None = Field(None, ge=0, le=2000, description="What a kWh emits, from your supplier or grid operator, to add emissions")
+    forecast_days: int = Field(14, ge=0, le=60, description="How many days ahead to forecast the use")
+    interest_percent: float = Field(0.0, ge=0, le=50, description="What borrowing the money for a measure costs a year, or what it would earn elsewhere")
 
 
 def moment(raw: str) -> dt.datetime:
@@ -71,6 +73,7 @@ class Measure:
     cost: float
     years: float
     window: Window
+    per_year: float  # the cost spread over its life, with interest
 
 
 class Data:
@@ -139,12 +142,9 @@ class Data:
                 raise TooLarge(f"There are {len(rows)} measures. Every combination is compared, so this solver takes {MAX_MEASURES}.")
             if len({r["measure"] for r in rows}) != len(rows) or any(r["years"] == 0 for r in rows):
                 raise NeedsInput("Every measure needs its own name and a life of more than 0 years.")
-            self.measures = [Measure(r["measure"], r["saves_percent"], r["cost"], r["years"], Window.of(r)) for r in rows]
-        self.budget = self.payback = None
-        for c in problem.limits():
-            if c.op != "<=" or c.value < 0:
-                raise NeedsInput(f"Give {c.name} as `{c.name} <= number`.")
-            setattr(self, "budget" if c.name == "budget" else "payback", c.value)
+            self.measures = [Measure(r["measure"], r["saves_percent"], r["cost"], r["years"], Window.of(r), finance.yearly_cost(r["cost"], r["years"], self.params.interest_percent / 100)) for r in rows]
+        limits = constraints.at_most(problem)
+        self.budget, self.payback = limits.get("budget"), limits.get("payback_years")
 
     def yearly(self, tariff: str, chosen: tuple[int, ...] = ()) -> float:
         """What a year costs, with overlapping measures acting on what the others leave."""
@@ -166,12 +166,12 @@ class EnergySaver(Solver):
     def _candidate(self, data: Data, name: str, tariff: str, chosen: tuple[int, ...]) -> Candidate:
         now, cost = data.yearly(data.now), data.yearly(tariff, chosen)
         upfront = sum(data.measures[i].cost for i in chosen)
-        per_year = sum(data.measures[i].cost / data.measures[i].years for i in chosen)
+        per_year = sum(data.measures[i].per_year for i in chosen)
         left = sum(k * _left(data, slot, chosen) for slot, k in data.slots.items()) * data.scale
         rows = []
         for i, m in enumerate(data.measures):
             alone = data.yearly(tariff) - data.yearly(tariff, (i,))
-            rows.append({"measure": m.name, "chosen": i in chosen, "cost": m.cost, "saves_alone_per_year": round(alone, 2), "payback_years": round(m.cost / alone, 2) if alone > 0 else None})
+            rows.append({"measure": m.name, "chosen": i in chosen, "cost": m.cost, "saves_alone_per_year": round(alone, 2), "payback_years": None if (back := finance.payback_years(m.cost, alone)) is None else round(back, 2)})
         solution: dict[str, Any] = {
             "tariff": tariff, "measures": [data.measures[i].name for i in chosen],
             "tariffs": [{"tariff": t, "yearly_cost": round(data.yearly(t), 2)} for t in data.tariffs], "options": rows,
@@ -208,7 +208,7 @@ class EnergySaver(Solver):
         for i, m in enumerate(data.measures):
             alone = sum(money * m.share for works, money in groups.items() if works[i])
             # Overlap only lowers what a measure saves, so one that does not pay alone never does.
-            if not free and alone > m.cost / m.years and (data.payback is None or m.cost <= data.payback * alone):
+            if not free and alone > m.per_year and (data.payback is None or m.cost <= data.payback * alone):
                 usable.append(i)
         best = (sum(groups.values()) + fixed, tariff, ())
 
@@ -222,7 +222,7 @@ class EnergySaver(Solver):
             i = usable[k]
             m = data.measures[i]
             if data.budget is None or spent + m.cost <= data.budget + 1e-9:
-                walk(k + 1, (*chosen, i), {w: v * (1 - m.share) if w[i] else v for w, v in left.items()}, spent + m.cost, per_year + m.cost / m.years)
+                walk(k + 1, (*chosen, i), {w: v * (1 - m.share) if w[i] else v for w, v in left.items()}, spent + m.cost, per_year + m.per_year)
             walk(k + 1, chosen, left, spent, per_year)
 
         walk(0, (), dict(groups), 0.0, 0.0)
@@ -241,12 +241,33 @@ class EnergySaver(Solver):
         lowest = sorted(h.kwh for h in data.hours)[len(data.hours) // 20]
         stretches = [{"from": e.first.isoformat(" ", "minutes"), "to": e.last.isoformat(" ", "minutes"), "kwh": round(e.kwh, 2), "normally": round(e.expected, 2), "extra_cost": round((e.kwh - e.expected) * average, 2)} for e in events]
         week = [{"day": d, "hour": h, "kwh": round(sum(v) / len(v), 3)} for d in range(7) for h in range(24) if (v := [x.kwh for x in data.hours if x.slot == d * 24 + h])]
+        ahead = self._forecast(data) if data.params.forecast_days else None
         for c in out:
-            c.solution |= {"unusual": stretches, "typical_week": week}
+            c.solution |= {"unusual": stretches, "typical_week": week, "forecast": ahead}
             c.metrics |= {
                 "pattern_error": round(known[weather], 4) if known else None, "weather_helps": weather, "unusual_stretches": len(events),
                 "unusual_kwh": round(sum(e.kwh - e.expected for e in events), 1), "always_on_share": round(min(1.0, lowest * len(data.hours) / data.kwh), 4),
             }
+
+    def _forecast(self, data: Data) -> dict[str, Any] | None:
+        """The use of the next days, and what it costs on the present tariff."""
+        ahead = forecasting.hourly({h.at: h.kwh for h in data.hours}, data.params.forecast_days)
+        if not ahead:
+            return None
+        prices = defaultdict(list)
+        for (day, minute), p in data.tariffs[data.now].items():
+            prices[day, minute // 60].append(p)
+        average = sum(k * data.tariffs[data.now][s] for s, k in data.slots.items()) / data.kwh
+        cost = [k * (sum(p) / len(p) if (p := prices.get((at.weekday(), at.hour))) else average) for at, k in ahead.values]
+        rows = []
+        for n in range(0, len(ahead.values), 24):
+            kwh = sum(k for _, k in ahead.values[n : n + 24])
+            rows.append({"from": ahead.values[n][0].isoformat(" ", "minutes"), "kwh": round(kwh, 2), "low": round(kwh * ahead.low, 2), "high": round(kwh * ahead.high, 2), "cost": round(sum(cost[n : n + 24]) + data.standing[data.now], 2)})
+        off, used = sum(abs(p - r) for _, p, r in ahead.tested), sum(r for _, _, r in ahead.tested)
+        return {
+            "method": ahead.method, "kwh": round(sum(r["kwh"] for r in rows), 2), "cost": round(sum(r["cost"] for r in rows), 2), "error": round(off / used, 4) if used else None,
+            "days": rows, "tested": [{"from": at.isoformat(" ", "minutes"), "forecast": round(p, 2), "used": round(r, 2)} for at, p, r in ahead.tested],
+        }
 
     def check(self, problem: Problem, params: Params, solution: dict[str, Any]) -> list[Check]:
         return check(problem, solution)
@@ -276,6 +297,10 @@ class EnergySaver(Solver):
             if s["unusual"]:
                 e = s["unusual"][0]
                 findings.append(Finding(status="uncertain", text=f"In {m['unusual_stretches']} stretches the building used more than normal, {m['unusual_kwh']:,.0f} kWh in all. The largest began on {e['from']} and used {e['kwh']:,.0f} kWh where {e['normally']:,.0f} is normal."))
+        if f := s["forecast"]:
+            findings.append(Finding(status="estimate", text=f"The next {len(f['days'])} days should use {f['kwh']:,.0f} kWh and cost {f['cost']:,.2f} on {data.now}. The same rule was {f['error']:.0%} off a day over the last {len(f['tested'])} days, which it had not seen." if f["error"] is not None else f"The next {len(f['days'])} days should use {f['kwh']:,.0f} kWh."))
+        elif data.params.forecast_days:
+            findings.append(Finding(status="uncertain", text=f"There are too few readings to forecast {data.params.forecast_days} days and to test the forecast."))
         what = " and ".join([f"move to {s['tariff']}"] * (s["tariff"] != data.now) + [f"do {', '.join(s['measures'])}"] * bool(s["measures"]))
         if not what:
             return f"Nothing on offer beats the present {t['yearly_cost_now']:,.2f} a year.", findings

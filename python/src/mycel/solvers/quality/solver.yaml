@@ -22,13 +22,16 @@ outputs:
     description: Every repair, with what was there before.
     columns: [row, column, before, after, kind, confidence, reason]
 compute: []
-skills: []
+skills: [anomalies.outliers]
+strategies:
+  trim spaces and empty markers: What a quick cleaning does.
+  repair what the table settles: Learns the usual form of each column and which columns fix others, and repairs what the rest of the table settles.
 verification:
   - Every repair compared with the cell it changes, and undone again to get the original table back exactly
   - The reason of every repair counted again on the repaired table by code that shares nothing with the search
   - Every duplicate and every column change recomputed from the files
 metrics: [repairs, certain_repairs, likely_repairs, uncertain_repairs, flagged_cells, duplicate_rows, cells]
-resources: { memory_mb: 2048, seconds: 120 }
+resources: { memory_mb: 2048, seconds: 120, processors: 1 }
 permissions: { network: false, write_files: false }
 agent_brief: Give the CSV file as `table`. Put columns that must be unique in `key`, and ones nobody may touch in `keep`. Report certain, likely and uncertain repairs separately, and say that a repair follows from the rest of the table and was not looked up at the source.
 limitations:

@@ -106,6 +106,17 @@ def test_a_budget_is_kept_or_the_shortfall_is_named(solved):
     assert broke.status == "infeasible" and broke.solution["budget_needed"] > 5000 and broke.verification[0].passed
 
 
+def test_a_monthly_budget_is_kept_or_what_it_takes_is_named(solved, monkeypatch):
+    # As in the first example of the SDK: files by name, and both limits.
+    monkeypatch.chdir(FOLDER)
+    given = {"objective": "Minimize warehouse inventory costs", "datasets": ["inventory.csv", "sales.csv"]}
+    ample = SOLVER.solve(Problem(**given, constraints=["service_level >= 0.98", "monthly_budget <= 100000"]), verify=True, max_iterations=20)
+    assert next(c for c in ample.verification if c.name == "monthly_budget").passed and ample.metrics["annual_cost"] <= 1_200_000
+    month = solved.metrics["annual_cost"] / 12
+    short = SOLVER.solve(problem(constraints=["service_level >= 95%", f"monthly_budget <= {month / 3:.0f}"]))
+    assert short.status == "infeasible" and short.solution["monthly_budget_needed"] > month / 3 and short.verification[0].passed
+
+
 def test_wrong_answers_are_caught(solved):
     params = SOLVER.params(problem())
     for change, noticed in (

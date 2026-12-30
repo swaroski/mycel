@@ -3,12 +3,15 @@
 //! agent's next step, check another agent's work, report the result) are
 //! built on it.
 
+use crate::prices::Used;
 use crate::state::RunContext;
 use std::time::Duration;
 
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
 
+/// Used when there is an Anthropic key and no `MYCEL_MODEL`.
+const DEFAULT_MODEL: &str = "claude-haiku-5-5";
 /// The most subtasks one objective is split into.
 pub const MAX_TASKS: usize = 4;
 
@@ -109,13 +112,24 @@ fn parse_next(reply: &str) -> Next {
     }
 }
 
-const DECOMPOSE_SYSTEM: &str = "You decide whether an objective should be split between agents \
-    that work at the same time and share nothing: each has its own directory and cannot see \
-    another's files or results. Split only into parts that are fully independent. Steps that \
-    build on each other (create something, then use it) must stay together in one subtask. \
-    Most objectives are a single subtask: for those, reply with the objective itself as the \
+/// Stands where a call would, before what a task was given to go on.
+pub const GIVEN: &str = "what is known so far";
+
+const DECOMPOSE_SYSTEM: &str = "You decide whether an objective should be split between agents. \
+    Each has its own directory and cannot see another's files. Parts that do not need each \
+    other are worked on at the same time. A part that needs what other parts report begins \
+    with `after` and their line numbers, as in `after 1, 2: say which of the two totals is \
+    larger`, and gets their reports as text. Steps that pass on files (create something, then \
+    use it) must stay together in one subtask. Most objectives are a single subtask: for those, reply with the objective itself as the \
     only line. Reply with 1 to 4 lines, one self-contained subtask per line. Every line is \
     work for an agent to do. Never number the lines, and never explain or comment on your choice.";
+const REPLAN_SYSTEM: &str = "An agent failed at one task of a larger objective, and its result was \
+    rejected. You see the objective, the task, the calls it made and which of them failed. Write \
+    1 to 4 lines that replace the task and go about it another way, one self-contained subtask \
+    per line, with the tools listed. A line that needs what earlier lines report begins with \
+    `after` and their line numbers, as in `after 1: ...`. Agents cannot see each other's files. \
+    Ask for nothing the objective does not ask for. Never number the lines, and never explain. If \
+    no other way is likely to work, reply with only the word NONE.";
 const STEP_HEAD: &str = "You are an agent working on one task, one step at a time. Reply with \
     ONLY that step and no explanation. It is one line, unless it is a shell script. The step is one of:";
 const STEP_TAIL: &str = "or `done:` followed by the result, once the tool output so far completes \
@@ -146,10 +160,23 @@ pub trait ModelProvider: Send + Sync {
     async fn complete(&self, system: &str, user: &str) -> anyhow::Result<String>;
     /// Identifies which concrete provider is wired in, for the Connections screen.
     fn name(&self) -> &str;
+    /// Whether a language model answers. The echo stand-in is none.
+    fn is_model(&self) -> bool {
+        true
+    }
 
     /// Splits an objective into at most [`MAX_TASKS`] subtasks.
     async fn decompose(&self, objective: &str) -> anyhow::Result<Vec<String>> {
         Ok(parse_tasks(&self.complete(DECOMPOSE_SYSTEM, objective).await?, objective))
+    }
+    /// Other tasks in place of one that failed, or none when there is no other
+    /// way. What tools returned stays out of it, because a page could write
+    /// itself into the plan that way.
+    async fn replan(&self, objective: &str, task: &str, calls: &[Call], tools: &str) -> anyhow::Result<Vec<String>> {
+        let made: Vec<String> = calls.iter().filter(|(call, _)| call != GIVEN).map(|(call, output)| format!("{call}\n({})", if output.starts_with("[error]") { "failed" } else { "ran" })).collect();
+        let user = format!("Objective: {objective}\n\nTask: {task}\n\nTools: {tools}\n\nCalls it made:\n{}", if made.is_empty() { "none".into() } else { made.join("\n") });
+        let reply = self.complete(REPLAN_SYSTEM, &user).await?;
+        Ok(if reply.trim().trim_matches(['.', '`']).eq_ignore_ascii_case("none") || reply.trim().is_empty() { Vec::new() } else { parse_tasks(&reply, task) })
     }
     /// The agent's next step on `task`, given the calls it has made so far.
     /// `tools` says how each installed tool is asked for, and `notes` is
@@ -162,13 +189,22 @@ pub trait ModelProvider: Send + Sync {
     }
     /// Whether `calls` support `result` and `result` completes `task`.
     async fn verify(&self, task: &str, calls: &[Call], result: &str) -> anyhow::Result<bool> {
-        let user = format!("Task: {task}\n\nTool calls:\n{}\n\nReported result: {result}", transcript(calls));
-        Ok(self.complete(&with_secret_note(VERIFY_SYSTEM, &user), &user).await?.trim_start().to_ascii_uppercase().starts_with("PASS"))
+        let (system, user) = to_verify(task, calls, result);
+        Ok(passed(&self.complete(&system, &user).await?))
     }
     /// Given the objective and the tools' output, writes the final result.
     async fn summarize(&self, objective: &str, tool_output: &str) -> anyhow::Result<String> {
         self.complete(&with_secret_note(SUMMARY_SYSTEM, tool_output), &format!("Objective: {objective}\n\nTool output:\n{tool_output}")).await
     }
+}
+
+fn to_verify(task: &str, calls: &[Call], result: &str) -> (String, String) {
+    let user = format!("Task: {task}\n\nTool calls:\n{}\n\nReported result: {result}", transcript(calls));
+    (with_secret_note(VERIFY_SYSTEM, &user), user)
+}
+
+fn passed(verdict: &str) -> bool {
+    verdict.trim_start().to_ascii_uppercase().starts_with("PASS")
 }
 
 /// One task per line, without the list marker a model may add anyway. An
@@ -202,31 +238,125 @@ fn http() -> reqwest::Client {
         .unwrap_or_default()
 }
 
-/// Picks the provider from the environment. `MYCEL_MODEL` is `vendor:model`
-/// (`openai:`, `openrouter:`, `ollama:` or `compatible:` for any server that
-/// speaks the OpenAI chat API); anything else is an Anthropic model id.
-/// Returns `None` when nothing is configured at all.
-pub fn from_env() -> anyhow::Result<Option<std::sync::Arc<dyn ModelProvider>>> {
-    let var = |k: &str| std::env::var(k).ok().filter(|v| !v.is_empty());
-    let need = |k: &str| var(k).ok_or_else(|| anyhow::anyhow!("{k} must be set for MYCEL_MODEL={}", var("MYCEL_MODEL").unwrap_or_default()));
-    let spec = var("MYCEL_MODEL");
-    let (vendor, model) = match spec.as_deref().and_then(|s| s.split_once(':')) {
+type Model = std::sync::Arc<dyn ModelProvider>;
+
+fn var(name: &str) -> Option<String> {
+    std::env::var(name).ok().filter(|v| !v.is_empty())
+}
+
+/// Picks the models from the environment. `MYCEL_MODEL` does the work,
+/// `MYCEL_MODEL_SMALL` the simple steps, `MYCEL_MODEL_CHECK` judges the results,
+/// and `MYCEL_MODEL_FALLBACK` takes over a request the others could not answer. Returns `None` when no model
+/// is configured at all.
+pub fn from_env() -> anyhow::Result<Option<Model>> {
+    let named = |name: &str| var(name).map(|spec| one(name, &spec)).transpose();
+    let main = match named("MYCEL_MODEL")? {
+        Some(main) => main,
+        None if var("ANTHROPIC_API_KEY").is_some() => one("MYCEL_MODEL", DEFAULT_MODEL)?,
+        None => return Ok(None),
+    };
+    let (small, check, fallback, hide) = (named("MYCEL_MODEL_SMALL")?, named("MYCEL_MODEL_CHECK")?, named("MYCEL_MODEL_FALLBACK")?, var("MYCEL_HIDE_DETAILS").is_some_and(|v| v == "1"));
+    if small.is_none() && check.is_none() && fallback.is_none() && !hide {
+        return Ok(Some(main));
+    }
+    Ok(Some(std::sync::Arc::new(Models { main, small, check, fallback, hide })))
+}
+
+/// Several models that work as one.
+pub struct Models {
+    pub main: Model,
+    /// Splits objectives and writes the closing summary.
+    pub small: Option<Model>,
+    /// Judges what the agents report, so that no model marks its own work.
+    pub check: Option<Model>,
+    /// Asked once when another model fails.
+    pub fallback: Option<Model>,
+    /// Keeps private details out of every request. See [`crate::private`].
+    pub hide: bool,
+}
+
+impl std::fmt::Debug for Models {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let name = |m: &Option<Model>| m.as_ref().map(|m| m.name().to_string());
+        f.debug_struct("Models").field("main", &self.main.name()).field("small", &name(&self.small)).field("fallback", &name(&self.fallback)).field("hide", &self.hide).finish()
+    }
+}
+
+impl Models {
+    async fn ask(&self, model: &Model, system: &str, user: &str) -> anyhow::Result<String> {
+        let (user, marks) = if self.hide { crate::private::hide(user) } else { (user.to_string(), vec![]) };
+        let reply = match (model.complete(system, &user).await, &self.fallback) {
+            (Err(e), Some(fallback)) => {
+                // An objective that has used up its tokens gets no second model either.
+                RunContext::check_budget()?;
+                tracing::warn!("{} failed, asking {}: {e}", model.name(), fallback.name());
+                // The model an objective asked for is the first provider's.
+                RunContext::without_model(fallback.complete(system, &user)).await.map_err(|second| anyhow::anyhow!("{e}. The fallback failed too: {second}"))?
+            }
+            (reply, _) => reply?,
+        };
+        Ok(crate::private::show(&reply, &marks))
+    }
+
+    /// Asks `other` if it is set, and otherwise the main model.
+    async fn by(&self, other: &Option<Model>, system: &str, user: &str) -> anyhow::Result<String> {
+        match other {
+            // The model an objective asked for is the first provider's.
+            Some(other) => RunContext::without_model(self.ask(other, system, user)).await,
+            None => self.ask(&self.main, system, user).await,
+        }
+    }
+}
+
+#[async_trait]
+impl ModelProvider for Models {
+    async fn complete(&self, system: &str, user: &str) -> anyhow::Result<String> {
+        self.ask(&self.main, system, user).await
+    }
+    fn name(&self) -> &str {
+        self.main.name()
+    }
+    async fn decompose(&self, objective: &str) -> anyhow::Result<Vec<String>> {
+        Ok(parse_tasks(&self.by(&self.small, DECOMPOSE_SYSTEM, objective).await?, objective))
+    }
+    async fn verify(&self, task: &str, calls: &[Call], result: &str) -> anyhow::Result<bool> {
+        let (system, user) = to_verify(task, calls, result);
+        Ok(passed(&self.by(&self.check, &system, &user).await?))
+    }
+    async fn summarize(&self, objective: &str, tool_output: &str) -> anyhow::Result<String> {
+        self.by(&self.small, &with_secret_note(SUMMARY_SYSTEM, tool_output), &format!("Objective: {objective}\n\nTool output:\n{tool_output}")).await
+    }
+}
+
+/// One model, written `vendor:model`. Anything without a vendor is an
+/// Anthropic model id, and `compatible:` is any server that speaks the OpenAI
+/// chat API at `MYCEL_MODEL_URL`. `setting` is the variable it came from.
+fn one(setting: &str, spec: &str) -> anyhow::Result<Model> {
+    let need = |k: &str| var(k).ok_or_else(|| anyhow::anyhow!("{k} must be set for {setting}={spec}"));
+    let (vendor, model) = match spec.split_once(':') {
         Some((v, m)) if !m.is_empty() => (v, m),
-        _ => ("anthropic", spec.as_deref().unwrap_or_default()),
+        _ => ("anthropic", spec),
     };
-    let compatible = |base: String, key: Option<String>| -> anyhow::Result<Option<std::sync::Arc<dyn ModelProvider>>> {
-        Ok(Some(std::sync::Arc::new(OpenAiCompatible::new(vendor, base, key, model))))
-    };
+    let compatible = |base: String, key: Option<String>| -> anyhow::Result<Model> { Ok(std::sync::Arc::new(OpenAiCompatible::new(vendor, base, key, model))) };
     match vendor {
         "openai" => compatible("https://api.openai.com/v1".into(), Some(need("OPENAI_API_KEY")?)),
         "openrouter" => compatible("https://openrouter.ai/api/v1".into(), Some(need("OPENROUTER_API_KEY")?)),
+        "deepseek" => compatible("https://api.deepseek.com/v1".into(), Some(need("DEEPSEEK_API_KEY")?)),
+        "gemini" => compatible("https://generativelanguage.googleapis.com/v1beta/openai".into(), Some(need("GEMINI_API_KEY")?)),
+        "azure" => {
+            // The endpoint as Azure shows it, with or without the path of the API.
+            let endpoint = need("AZURE_OPENAI_ENDPOINT")?;
+            let base = endpoint.trim_end_matches('/').trim_end_matches("/openai/v1");
+            Ok(std::sync::Arc::new(OpenAiCompatible::azure(base, need("AZURE_OPENAI_API_KEY")?, model)))
+        }
+        "bedrock" => {
+            let region = need("AWS_REGION")?;
+            anyhow::ensure!(region.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-'), "AWS_REGION {region:?} is not a region");
+            Ok(std::sync::Arc::new(Bedrock::new(format!("https://bedrock-runtime.{region}.amazonaws.com"), need("AWS_BEARER_TOKEN_BEDROCK")?, model)))
+        }
         "ollama" => compatible(var("MYCEL_MODEL_URL").unwrap_or_else(|| "http://127.0.0.1:11434/v1".into()), None),
         "compatible" => compatible(need("MYCEL_MODEL_URL")?, var("MYCEL_MODEL_KEY")),
-        _ => match (var("ANTHROPIC_API_KEY"), spec) {
-            (Some(_), _) => Ok(Some(std::sync::Arc::new(AnthropicProvider::from_env()?))),
-            (None, Some(_)) => Err(need("ANTHROPIC_API_KEY").unwrap_err()),
-            (None, None) => Ok(None),
-        },
+        _ => Ok(std::sync::Arc::new(AnthropicProvider::new(need("ANTHROPIC_API_KEY")?, spec))),
     }
 }
 
@@ -237,6 +367,8 @@ pub struct OpenAiCompatible {
     name: String,
     base_url: String,
     api_key: Option<String>,
+    /// The header the key goes in, where it is not a bearer token.
+    key_header: Option<&'static str>,
     model: String,
     client: reqwest::Client,
 }
@@ -247,22 +379,36 @@ impl OpenAiCompatible {
             name: format!("{vendor}: {model}"),
             base_url: base_url.into().trim_end_matches('/').to_string(),
             api_key,
+            key_header: None,
             model: model.into(),
             client: http(),
         }
+    }
+
+    /// A deployment on Azure, which speaks the same API and takes its key in a header of its own.
+    pub fn azure(endpoint: &str, key: String, deployment: &str) -> Self {
+        Self { key_header: Some("api-key"), ..Self::new("azure", format!("{endpoint}/openai/v1"), Some(key), deployment) }
     }
 }
 
 #[async_trait]
 impl ModelProvider for OpenAiCompatible {
     async fn complete(&self, system: &str, user: &str) -> anyhow::Result<String> {
-        RunContext::check_budget()?;
+        let asked = RunContext::model();
+        let model = asked.as_deref().unwrap_or(&self.model);
+        RunContext::may_ask(model)?;
+        // Other models are cached by their provider without being asked to.
+        let claude = self.base_url.contains("openrouter.ai") && model.starts_with("anthropic/");
+        let (system, user) = if claude { cached(system, user) } else { (system.into(), user.into()) };
         let mut req = self.client.post(format!("{}/chat/completions", self.base_url)).json(&serde_json::json!({
-            "model": RunContext::model().as_deref().unwrap_or(&self.model),
+            "model": model,
             "messages": [{ "role": "system", "content": system }, { "role": "user", "content": user }],
         }));
         if let Some(key) = &self.api_key {
-            req = req.bearer_auth(key);
+            req = match self.key_header {
+                Some(header) => req.header(header, key),
+                None => req.bearer_auth(key),
+            };
         }
         let resp = req.send().await?;
         if !resp.status().is_success() {
@@ -271,7 +417,11 @@ impl ModelProvider for OpenAiCompatible {
             anyhow::bail!("{} API error {status}: {text}", self.name);
         }
         let body: serde_json::Value = resp.json().await?;
-        RunContext::charge(body["usage"]["total_tokens"].as_u64().unwrap_or(0));
+        let usage = &body["usage"];
+        let (total, read) = (usage["total_tokens"].as_u64().unwrap_or(0), usage["prompt_tokens"].as_u64().unwrap_or(0));
+        let cached = usage["prompt_tokens_details"]["cached_tokens"].as_u64().unwrap_or(0).min(read);
+        // What is not known to have been read counts as written, which costs more.
+        RunContext::charge(model, Used { input: read - cached, output: total.saturating_sub(read), cached, written: 0 });
         body["choices"][0]["message"]["content"]
             .as_str()
             .map(|s| s.trim().to_string())
@@ -283,18 +433,37 @@ impl ModelProvider for OpenAiCompatible {
     }
 }
 
+/// The two parts of a prompt with the marks that let Claude reuse what it has
+/// read before. An agent's next step repeats the last one with one more tool
+/// call at the end, so the text is cut at each call and marked at its end.
+/// A prompt too short to be kept costs the same as without the marks.
+fn cached(system: &str, user: &str) -> (serde_json::Value, serde_json::Value) {
+    let mut blocks: Vec<serde_json::Value> = Vec::new();
+    let mut rest = user;
+    while !rest.is_empty() {
+        let end = rest.get(1..).and_then(|r| r.find("\n\n$ ")).map_or(rest.len(), |at| at + 1);
+        blocks.push(serde_json::json!({ "type": "text", "text": &rest[..end] }));
+        rest = &rest[end..];
+    }
+    let mark = serde_json::json!({ "type": "ephemeral" });
+    if let Some(last) = blocks.last_mut() {
+        last["cache_control"] = mark.clone();
+    }
+    (serde_json::json!([{ "type": "text", "text": system, "cache_control": mark }]), blocks.into())
+}
+
 #[derive(Serialize)]
 struct AnthropicRequest<'a> {
     model: &'a str,
     max_tokens: u32,
-    system: &'a str,
+    system: serde_json::Value,
     messages: Vec<AnthropicMessage<'a>>,
 }
 
 #[derive(Serialize)]
 struct AnthropicMessage<'a> {
     role: &'a str,
-    content: &'a str,
+    content: serde_json::Value,
 }
 
 #[derive(Deserialize)]
@@ -308,6 +477,10 @@ struct AnthropicResponse {
 struct AnthropicUsage {
     #[serde(default)]
     input_tokens: u64,
+    #[serde(default)]
+    cache_creation_input_tokens: u64,
+    #[serde(default)]
+    cache_read_input_tokens: u64,
     #[serde(default)]
     output_tokens: u64,
 }
@@ -326,31 +499,26 @@ pub struct AnthropicProvider {
 }
 
 impl AnthropicProvider {
-    pub fn from_env() -> anyhow::Result<Self> {
-        let api_key = std::env::var("ANTHROPIC_API_KEY")
-            .map_err(|_| anyhow::anyhow!("ANTHROPIC_API_KEY is not set"))?;
-        let model =
-            std::env::var("MYCEL_MODEL").unwrap_or_else(|_| "claude-haiku-4-5-20251001".into());
-        Ok(Self {
-            api_key,
-            model,
-            client: http(),
-        })
+    pub fn new(api_key: String, model: &str) -> Self {
+        Self { api_key, model: model.into(), client: http() }
     }
 }
 
 #[async_trait]
 impl ModelProvider for AnthropicProvider {
     async fn complete(&self, system: &str, user: &str) -> anyhow::Result<String> {
-        RunContext::check_budget()?;
         let asked = RunContext::model();
+        let model = asked.as_deref().unwrap_or(&self.model);
+        RunContext::may_ask(model)?;
+        let (system, content) = cached(system, user);
         let body = AnthropicRequest {
-            model: asked.as_deref().unwrap_or(&self.model),
-            max_tokens: 512,
+            model,
+            // A step can be a whole script.
+            max_tokens: 8192,
             system,
             messages: vec![AnthropicMessage {
                 role: "user",
-                content: user,
+                content,
             }],
         };
         let resp = self
@@ -367,7 +535,8 @@ impl ModelProvider for AnthropicProvider {
             anyhow::bail!("anthropic API error {status}: {text}");
         }
         let parsed: AnthropicResponse = resp.json().await?;
-        RunContext::charge(parsed.usage.input_tokens + parsed.usage.output_tokens);
+        let used = &parsed.usage;
+        RunContext::charge(model, Used { input: used.input_tokens, output: used.output_tokens, cached: used.cache_read_input_tokens, written: used.cache_creation_input_tokens });
         Ok(parsed
             .content
             .into_iter()
@@ -378,6 +547,62 @@ impl ModelProvider for AnthropicProvider {
 
     fn name(&self) -> &str {
         "anthropic"
+    }
+}
+
+/// Any model on Amazon Bedrock, through its Converse API and a Bedrock API key.
+#[derive(Debug)]
+pub struct Bedrock {
+    host: String,
+    key: String,
+    model: String,
+    name: String,
+    client: reqwest::Client,
+}
+
+impl Bedrock {
+    pub fn new(host: impl Into<String>, key: String, model: &str) -> Self {
+        Self { host: host.into(), key, model: model.into(), name: format!("bedrock: {model}"), client: http() }
+    }
+}
+
+#[async_trait]
+impl ModelProvider for Bedrock {
+    async fn complete(&self, system: &str, user: &str) -> anyhow::Result<String> {
+        let asked = RunContext::model();
+        let model = asked.as_deref().unwrap_or(&self.model);
+        RunContext::may_ask(model)?;
+        let mut url = reqwest::Url::parse(&self.host)?;
+        // Pushed as one segment, so a slash in the id of a profile stays inside it.
+        url.path_segments_mut().map_err(|()| anyhow::anyhow!("{} is not an address", self.host))?.extend(["model", model, "converse"]);
+        // Only some models take the marks for their cache, and the others refuse them.
+        let mark = serde_json::json!({ "cachePoint": { "type": "default" } });
+        let (mut says, mut asks) = (vec![serde_json::json!({ "text": system })], vec![serde_json::json!({ "text": user })]);
+        if model.contains("anthropic.claude") {
+            let (_, blocks) = cached(system, user);
+            asks = blocks.as_array().into_iter().flatten().map(|b| serde_json::json!({ "text": b["text"] })).collect();
+            says.push(mark.clone());
+            asks.push(mark);
+        }
+        // A step can be a whole script.
+        let body = serde_json::json!({ "system": says, "messages": [{ "role": "user", "content": asks }], "inferenceConfig": { "maxTokens": 8192 } });
+        let resp = self.client.post(url).bearer_auth(&self.key).json(&body).send().await?;
+        if !resp.status().is_success() {
+            let status = resp.status();
+            anyhow::bail!("{} API error {status}: {}", self.name, resp.text().await.unwrap_or_default());
+        }
+        let reply: serde_json::Value = resp.json().await?;
+        let used = &reply["usage"];
+        let count = |key: &str| used[key].as_u64().unwrap_or(0);
+        RunContext::charge(model, Used { input: count("inputTokens"), output: count("outputTokens"), cached: count("cacheReadInputTokens"), written: count("cacheWriteInputTokens") });
+        // A model that reasons sends blocks without text as well.
+        let text: String = reply["output"]["message"]["content"].as_array().into_iter().flatten().filter_map(|c| c["text"].as_str()).collect();
+        anyhow::ensure!(!text.trim().is_empty(), "{} returned no message content", self.name);
+        Ok(text.trim().to_string())
+    }
+
+    fn name(&self) -> &str {
+        &self.name
     }
 }
 
@@ -399,7 +624,7 @@ impl ModelProvider for EchoProvider {
     }
 
     async fn next(&self, task: &str, calls: &[Call], _tools: &str, _notes: &str) -> anyhow::Result<Next> {
-        Ok(match calls.last() {
+        Ok(match calls.iter().rfind(|(call, _)| call != GIVEN) {
             None => Next::Call(format!("echo 'working on: {task}'")),
             Some((_, output)) => Next::Done(output.trim().to_string()),
         })
@@ -419,11 +644,29 @@ impl ModelProvider for EchoProvider {
     fn name(&self) -> &str {
         "echo (no model configured)"
     }
+
+    fn is_model(&self) -> bool {
+        false
+    }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{Next, parse_next, parse_tasks};
+    use super::{Next, cached, parse_next, parse_tasks, transcript};
+
+    #[test]
+    fn each_step_repeats_the_blocks_of_the_last_one() {
+        let calls = |n: usize| (0..n).map(|i| (format!("ls {i}"), format!("é\n\n{i}"))).collect::<Vec<_>>();
+        let blocks = |n: usize| {
+            let text = format!("Task: x\n\nTool calls so far:\n{}", transcript(&calls(n)));
+            let blocks: Vec<String> = cached("s", &text).1.as_array().unwrap().iter().map(|b| b["text"].as_str().unwrap().to_string()).collect();
+            assert_eq!(blocks.concat(), text);
+            blocks
+        };
+        let (two, three) = (blocks(2), blocks(3));
+        assert_eq!((two.len(), three.len()), (2, 3));
+        assert_eq!(two[..], three[..2]);
+    }
 
     #[test]
     fn a_model_hears_about_hidden_secrets_only_when_one_is_in_front_of_it() {

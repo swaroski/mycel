@@ -71,7 +71,7 @@ def check_roster(problem: Problem, solution: dict[str, Any]) -> list[Check]:
         begin, end = span(date, shift)
         cost += (_amount(staff[name].get("hourly_cost")) or 0) * Fraction(int((end - begin).total_seconds()), 3600)
 
-    rest = limits.get("min_rest_hours", 11.0)
+    rest, worked = limits.get("min_rest_hours", 11.0), {}
     for name, person in staff.items():
         work = sorted(by_person[name], key=lambda w: span(*w))
         dates = [d for d, _ in work]
@@ -82,7 +82,7 @@ def check_roster(problem: Problem, solution: dict[str, Any]) -> list[Check]:
             if gap < rest - 1e-9:
                 broken["rest"].append(f"{name} has {gap:g} hours between {one[0]} and {two[0]}")
         hours = {d: Fraction(int((span(d, s)[1] - span(d, s)[0]).total_seconds()), 3600) for d, s in work}
-        total = sum(hours.values(), Fraction(0))
+        total = worked[name] = sum(hours.values(), Fraction(0))
         least, most, weekly = (_amount(person.get(k)) for k in ("min_hours", "max_hours", "max_weekly_hours"))
         if (least is not None and total < least) or (most is not None and total > most):
             broken["hours"].append(f"{name} works {float(total):g} hours")
@@ -125,6 +125,13 @@ def check_roster(problem: Problem, solution: dict[str, Any]) -> list[Check]:
     claimed = solution["totals"]
     same = claimed["filled"] == filled and claimed["needed"] == total and abs(claimed["labor_cost"] - float(cost)) < 0.01 * max(1, len(solution["assignments"]))
     checks.append(Check(name="totals", kind="independent", passed=same, detail=f"recomputed {filled}/{total} places and a cost of {float(cost):.2f}; the solution says {claimed['filled']}/{claimed['needed']} and {claimed['labor_cost']:.2f}"))
+    said = {p["name"]: p for p in solution["people"]}
+    wrong = [n for n, h in worked.items() if n not in said or abs(said[n]["hours"] - float(h)) > 0.006]
+    for name, person in staff.items():
+        most = _amount(person.get("max_hours"))
+        if name in said and most and abs(said[name]["share_of_max"] - float(worked[name] / most)) > 6e-5:
+            wrong.append(name)
+    checks.append(Check(name="hours_of_everyone", kind="independent", passed=not wrong and len(said) == len(staff), detail=f"wrong hours for {', '.join(wrong[:3])}" if wrong else "the hours of everyone recomputed"))
     return checks
 
 

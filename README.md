@@ -105,9 +105,10 @@ again each time its chain is verified.
 | `mycel-learning` | live | 6 | evaluator-gated promotion pipeline, rollback on regression |
 | `mycel-examples` | live | 1 | reference swarm scenario wiring every crate into one flow |
 | `mycel-trading` | live | 1 | trading swarm scenario, a second consumer of the platform |
-| `mycel-server` | live | 76 | the crates above as one process: swarm runs, per-call grant checks, sandboxed tools, connected services, partner organizations, web workspace |
+| `mycel-connector` | live | 1 | runs beside an old bookkeeping program and carries out approved calls. The server's tests cover the rest of it |
+| `mycel-server` | live | 130 | the crates above as one process: swarm runs, per-call grant checks, sandboxed tools, connected services, partner organizations, web workspace |
 
-`cargo test --workspace` runs 186 tests. Two more need the internet and seven need a Python with the solvers, named in `MYCEL_TEST_PYTHON`. Both kinds run with `cargo test --workspace -- --include-ignored`.
+`cargo test --workspace` runs 236 tests. Two more need the internet and twelve need a Python with the solvers, named in `MYCEL_TEST_PYTHON`. Both kinds run with `cargo test --workspace -- --include-ignored`.
 
 ### §04 roadmap
 
@@ -232,6 +233,7 @@ crates/
   mycel-learning evaluator-gated promotion pipeline, rollback on regression
   mycel-examples reference swarm scenario wiring every crate into one flow
   mycel-trading trading swarm scenario — second platform consumer
+  mycel-connector runs beside an old bookkeeping program on a customer's computer
   mycel-server  the runtime as one process, with an HTTP API, MCP endpoints and the web workspace
 python/         solvers for optimization, reconciliation and scheduling, with a command line
 apps/
@@ -249,17 +251,46 @@ $ MYCEL_MODEL=openrouter:anthropic/claude-haiku-5.5 cargo run -p mycel-server
 $ open http://127.0.0.1:4000
 ```
 
-An objective goes to a coordinator agent, which splits it only when the parts
-are independent. Each worker holds a signed grant narrowed to its own
+With Docker, write a file named `.env` with your model, its API key and a password for the
+server, and start it:
+
+```bash
+umask 077
+echo "MYCEL_MODEL=claude-opus-5-6
+ANTHROPIC_API_KEY=your key
+MYCEL_TOKEN=$(openssl rand -hex 32)" > .env
+docker compose up --build
+```
+
+The server is then at http://localhost:4000 and asks for the `MYCEL_TOKEN` in that file. Its
+data is kept in a volume. The first build takes a few minutes and the image is 1.6 GB. It has
+every solver except `theorem-prover`, which needs Lean.
+
+An objective goes to a coordinator agent, which decides whether to split it. Parts
+that do not need each other are worked on at the same time, and a part that needs
+the results of others waits for them. Each worker holds a signed grant narrowed to its own
 resources and works its task one tool call at a time. Every call is checked
 against the grant chain and the policy before it runs, then written to the
 audit log. The coordinator reviews each result, and a rejected task goes to a
-different worker.
+different worker. When nobody is left to redo it, the coordinator plans that task
+another way, once.
+
+After a restart, an objective that was cut off is marked as failed and can be
+continued from its page, or with `POST /api/objectives/{id}/continue`. Tasks that
+were finished stay finished. The agents are told about the call that was running
+when the server stopped, since nobody knows whether it took effect.
 
 | variable | what it does |
 |---|---|
-| `MYCEL_MODEL` | `openai:`, `openrouter:`, `ollama:` or `compatible:` followed by a model name. Anything else is read as an Anthropic model id. `openai`, `openrouter` and Anthropic need their API key variable, and `compatible` needs `MYCEL_MODEL_URL`. Unset, the server uses a stand-in that makes no model calls. |
+| `MYCEL_MODEL` | `openai:`, `openrouter:`, `deepseek:`, `gemini:`, `azure:`, `bedrock:`, `ollama:` or `compatible:` followed by a model name. Anything else is read as an Anthropic model id. Each hosted provider needs its API key variable, such as `DEEPSEEK_API_KEY`, and `compatible` needs `MYCEL_MODEL_URL`, for example that of a llama.cpp server. For `azure:` the name is that of your deployment, with `AZURE_OPENAI_ENDPOINT` and `AZURE_OPENAI_API_KEY`. For `bedrock:` it is the model id, with `AWS_REGION` and a Bedrock API key in `AWS_BEARER_TOKEN_BEDROCK`. Claude models read repeated instructions from a prompt cache. Unset, the server uses a stand-in that makes no model calls. |
+| `MYCEL_MODEL_SMALL` | A cheaper model, written like `MYCEL_MODEL`, that splits objectives and writes summaries. |
+| `MYCEL_MODEL_CHECK` | A model, written like `MYCEL_MODEL`, that judges the results of the agents. Unset, the model that did the work also judges it. |
+| `MYCEL_MODEL_FALLBACK` | A model that is asked once when the first one fails. |
+| `MYCEL_HIDE_DETAILS` | Set to `1`, email addresses, phone, card and US social security numbers are replaced by marks before text goes to a model provider, and put back in its reply. Names and postal addresses are not recognized. |
 | `MYCEL_MAX_TOKENS` | The most model tokens one objective may use, 500,000 by default. An objective that reaches it fails instead of spending more. |
+| `MYCEL_PRICES` | What models cost, in dollars for a million tokens read and written, written `<model>=<read>/<written>`, for example `my-model=1/5`. Two more numbers price the tokens read from and written to a prompt cache: `my-model=1/5/0.1/1.25`. Separate several models with commas. The cost of each objective is then shown. |
+| `MYCEL_MAX_COST` | The most dollars one objective may cost. It needs `MYCEL_PRICES`, and a model without a price is then not used. |
+| `MYCEL_MAX_SECONDS` | The most seconds one objective may take, with the time it waits for you. One can also be given a limit of its own when it starts. An objective that reaches it fails, and continuing it starts the clock again. |
 | `MYCEL_MODELS` | Other model names the same provider serves, separated by commas. An objective can then ask for one of them. |
 | `MYCEL_ORG` | This organization's domain, `mycel.workspace` by default. It names every agent and is written into every grant. Give each server a domain of its own before two of them work together. A runner and a policy file have to name the same domain as their server. |
 | `MYCEL_DB` | SQLite file, `mycel.db` by default. Agents, mail, the audit chain, spawn limits, learned skills and the stop switch are stored there and survive a restart. Agent directories sit next to it in `<file>-agents/`, and the key that signs grants in `<file>-key`, which only the server's user may read. |
@@ -270,8 +301,15 @@ different worker.
 | `MYCEL_POLICY` | Path to a policy file that replaces the built-in one, for example to let agents click without asking. |
 | `MYCEL_BROWSER` | Path to a Chromium binary for the browser tool. Unset, the server looks on `PATH` and in Playwright's download folder. With no Chromium, agents have no browser. |
 | `MYCEL_INTEGRATION_<NAME>_TOKEN` | The token for the connected service named `<name>`, sent as a bearer token. It is never stored in the database. |
+| `MYCEL_TOKEN_KEY` | 64 hexadecimal digits that encrypt the tokens of services a person signs in to. Make them with `openssl rand -hex 32` and keep a copy elsewhere: without this key the server does not start once such tokens are stored. |
+| `MYCEL_PUBLIC_URL` | The https address people open this server at. Services send people back to `/oauth/callback` there. Unset, the server uses its own address if that is on this machine. |
+| `MYCEL_INTEGRATION_<NAME>_CLIENT_SECRET` | The client secret for signing in to the service named `<name>`, if it gave you one. |
+| `MYCEL_WEBHOOK_URL`, `MYCEL_WEBHOOK_SECRET` | Where to send a message when an objective or a solve ends, or when something waits for a person. It is signed as [Standard Webhooks](https://www.standardwebhooks.com) describes, with a secret that starts with `whsec_`. It names what happened and holds no content. |
+| `MYCEL_STAFF`, `MYCEL_INSURERS`, `MYCEL_PRACTICE` | For policy changes, described below: who may ask for one, the file with the insurers' forms, and `1` to add a made-up insurer to try it on. |
 | `MYCEL_REVIEW_FIXES` | Set to `1`, a fix learned from a recovery is kept only after you approve it in the inbox. Unset, it is kept as soon as the recovered result has been verified. |
 | `MYCEL_PYTHON` | A Python that has the solver package from `python/`, for example `python/.venv/bin/python`. Unset, the server tries `python3` and runs without solvers if the package is not there. |
+| `MYCEL_LEAN` | The folder of a Lean 4 toolchain, for `theorem-prover`. Unset, the server looks for `lean` on the path and in `~/.elan/bin`. |
+| `MYCEL_RUST` | The folder of a Rust toolchain, for solvers that compile a program. Unset, the server asks the `rustc` on the path or in `~/.cargo/bin`. |
 | `MYCEL_MAIL_DOMAIN` | Gives each agent the address `<name>@<domain>` and an inbox. Agents can then mail each other. |
 | `RESEND_API_KEY` | Lets agents mail addresses outside that domain through Resend. `MYCEL_MAIL_API` points at a compatible API instead. |
 | `MYCEL_MAIL_WEBHOOK_SECRET` | The signing secret of a Resend webhook for the `email.received` event, sent to `/hooks/resend` on this server. Mail from outside then reaches agents' inboxes. It also needs `RESEND_API_KEY`, which the server uses to fetch each message. |
@@ -321,8 +359,8 @@ server asks an MCP server which tools it has, whether that server answers
 with JSON or with an event stream, and reads an API's operations
 from its document. Agents call either kind with
 `use <service>.<tool> | {arguments}`. The built-in policy makes every such
-call wait for your approval; a policy file can allow chosen ones, for
-example everything under `service://github/*`. A service address must be
+call wait for your approval. A rule can let chosen ones run, and so can a policy
+file, for example everything under `service://github/*`. A service address must be
 https unless the service runs on the same machine.
 
 A service's first 40 tools are kept. For an API with more, name the ones
@@ -330,6 +368,79 @@ you want when you connect it, by name or by the start of a name followed by
 `*`, such as `issues*`. An OpenAPI document may only send requests to the
 host it was read from. When the API runs somewhere else, give the API's
 address yourself when you connect it.
+
+A service that people sign in to is set up on the same screen, with the
+addresses, client ID and scopes from its developer page. The server uses OAuth 2 with
+PKCE, stores the tokens encrypted, and renews them before they end. When a service
+refuses to renew one, nothing is sent to it until somebody signs in again. Signing out
+deletes the tokens and asks the service to end them.
+
+When a write gets no clear answer, it is reported as unknown and is not tried again,
+because it may have been carried out.
+
+#### Rules
+
+After you approve a call to a connected service, the inbox offers to always allow
+calls like it. You choose for each argument whether it has to be the same, at most
+some number, or anything. A rule can also ask every time or refuse. When
+rules disagree, refusing wins, then asking. Only a signed-in person can make or
+change a rule, and none gives an agent more than its grant covers. If a service
+changes a tool, the rules for that tool rest until you say that they still fit. The
+Rules screen shows how often each one was used and turns them on and off.
+
+#### Other AIs that use your services
+
+Any AI that speaks MCP can call your connected services without starting an
+objective. Make a key for it on the External agents screen and choose which services
+it opens. For Claude Code:
+
+```
+$ claude mcp add --transport http mycel https://your-server/mcp --header "Authorization: Bearer <the key>"
+```
+
+Its calls take the same steps as an agent's. One that a rule allows runs at once.
+Any other returns the status `waiting` and an id, and appears in your inbox. The AI
+asks `mycel_result` for the outcome. An approved call runs once, exactly as you saw it,
+even if the server restarts in between. The server stores only a hash of each key, the
+log names the key behind every call, and a revoked key stops working at its next one.
+
+The hosted Claude apps can use such a key if the server has a public https address.
+ChatGPT accepts no fixed key, so it cannot connect yet.
+
+#### Old programs on a customer's computer
+
+`mycel-connector` is a small program for the computer that an old bookkeeping program
+runs on. Make a pairing code on the Connections screen, then on that computer:
+
+```
+$ mycel-connector pair https://your-server ABCD-EFGH-JKLM
+$ mycel-connector run
+```
+
+It only connects outward, so no port has to be opened. It offers seven actions: find
+customers, vendors, items and invoices, read an invoice, create a customer and create an
+invoice. It takes no commands, queries or file names, and it checks the grant and the
+proof of each call itself. When the computer is off, calls fail and say so, and none is
+kept to run later.
+
+So far it comes with one program, a company that does not exist. No real one is
+supported yet, and it has been compiled for Windows but not run there.
+
+#### Policy changes for an insurance agency
+
+Staff listed in `MYCEL_STAFF` (`Dana Lee <dana@agency.example>, ...`) forward a client's
+email to `requests@<your mail domain>`, or paste it on the Policy changes screen. A model
+says which words of the email mean what. Code then looks every value up in the email,
+finds the policy in the agency's own list, and fills in the insurer's form. Somebody
+reads the sentence that says what will change, and approves it. The server submits the
+form once and drafts the reply.
+
+`MYCEL_INSURERS` names a file with a recipe for each insurer: the page to
+sign in on, the links to follow, the label of each field, the one button that submits,
+and the words in front of the confirmation number. Anything else that would need a
+click stops the job. With `MYCEL_PRACTICE=1` there is a made-up insurer to try it on.
+Check that an insurer's terms and your contract allow this before you write a recipe for
+it. No real insurer has been tried.
 
 #### Partner organizations
 
@@ -395,7 +506,7 @@ when the runner has the solver package. Name its Python there in `MYCEL_PYTHON`.
 ### §09 solvers
 
 Some problems have an answer a program can check. `python/` holds solvers for
-twelve of them, and each run ends in a verdict from separate code that reads
+twenty-one of them, and each run ends in a verdict from separate code that reads
 the input files again. They use no language model.
 
 | solver | measured on | result |
@@ -412,6 +523,15 @@ the input files again. They use no language model.
 | `incident-finder` | 310 failures caused on purpose in two public microservice systems | names the faulty service first in 229 of 250 cases of starved or slowed services, against 131 for the signal with the highest peak. For faults in the code it manages 11 of 60, against 18. |
 | `experiment-analyst` | 5 NIST datasets, 13 published vaccine trials, 2,000 invented experiments | agrees with NIST to 10 digits or more in 4 datasets and refuses to sign off the fifth. It claims a false difference in 4.7% of the experiments, against 28% without its correction. |
 | `spending-review` | 22,640 contracts of the City of Chicago | finds all 200 split purchases and all 200 repeats that were added |
+| `cloud-costs` | 100 invented bills with 400 planted rises | finds 381, with 7 false ones. Comparing each week with the last finds 330, with 300 false ones. |
+| `code-repair` | 30 faults written into 10 small programs | fixes 20, judged by tests it did not see. Claude Haiku 5.5 alone fixes 28. |
+| `traffic-planner` | 4 public road networks with published solutions | passes every check in all 4, and is within 0.0005% of the best published objective in each |
+| `distribution-planner` | 19 public warehouse problems from OR-Library | the best published cost in all 19 |
+| `architecture-review` | the imports of 8 public Python packages | proves the smallest number of imports to change in all 8: 384 places, where removing every import that leads back takes 818 |
+| `agent-review` | 5 generated logs of 200 agent runs each, with faults put in | finds all 171 faulty runs and blames no sound one. Real logs have not been tried. |
+| `theorem-prover` | 142 statements in Lean 4, 60 of them false | proves 81 of the 82 true ones and none of the false ones |
+| `literature-finder` | 250 abstracts from two searches of Europe PMC | reads 261 of 331 intervals and lists the other 70. The 50 that were compared with their sentences were right. |
+| `hypothesis-finder` | 900 invented tables, half of them without any real relationship | makes a false claim in 2.8% of the tables, against 72% for believing every pattern, and finds 91% to 93% of the real ones |
 
 ```
 $ cd python && python3 -m venv .venv && .venv/bin/pip install -e '.[all]'
@@ -420,8 +540,9 @@ $ cd .. && MYCEL_PYTHON=$PWD/python/.venv/bin/python cargo run -p mycel-server
 ```
 
 With `MYCEL_PYTHON` set, the Solve page in the web app runs any of them on your
-files, or on its example. It shows the answer with its checks, and can check it
-again, solve it again or save it with its inputs. The flow builder on the same page joins solvers, so
+files, or on its example. Describe your problem in plain words, and it finds the solver
+that fits. It shows the answer with its checks, and can check it
+again, solve it again, or save it with its inputs or as a report. The flow builder on the same page joins solvers, so
 that one takes the table another made, and an editor lets you write a new one. Agents can solve the files in their own directory, on their
 own machine if they have one. Each solve runs in the same sandbox as their terminal, without a network, and
 goes through the same grant, policy and audit steps.
@@ -429,7 +550,9 @@ goes through the same grant, policy and audit steps.
 Start with [python/README.md](python/README.md). The
 [benchmark results](python/benchmarks/README.md) include the cases the solvers
 lose, [solver platform](docs/solver-platform.md) explains the design, and
-[progress](docs/solver-progress.md) lists what is not built.
+[progress](docs/solver-progress.md) lists what is not built. To help, see
+[CONTRIBUTING.md](CONTRIBUTING.md). [THIRD-PARTY.md](THIRD-PARTY.md) names the work of
+others that mycel uses.
 
 ---
 

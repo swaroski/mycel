@@ -57,6 +57,9 @@ pub async fn security(State(state): State<Arc<AppState>>) -> Response {
             crate::tool::Sandbox::Unavailable(_) => "unavailable",
         },
         "max_tokens": state.max_tokens,
+        "max_cost": state.max_cost,
+        "max_seconds": state.max_seconds,
+        "priced": !state.prices.is_empty(),
         "max_steps": crate::orchestrate::MAX_STEPS,
         "mail": state.mail.as_ref().map(|m| json!({ "domain": m.domain(), "outside": m.sends_outside() })),
         "runners": state.runners.machines(),
@@ -171,7 +174,7 @@ fn name_from(url: &str) -> String {
     name.trim_matches('-').to_string()
 }
 
-fn admin(state: &AppState, event: &'static str, action: &str, detail: String) -> Result<(), Response> {
+pub(super) fn admin(state: &AppState, event: &'static str, action: &str, detail: String) -> Result<(), Response> {
     let record = AuditRecord { organization: Some(org().into()), action: Some(action.into()), detail: Some(detail), ..AuditRecord::new(event) };
     state.audit.append(record).map(|_| ()).map_err(internal)
 }
@@ -216,7 +219,10 @@ pub async fn remove_partner(State(state): State<Arc<AppState>>, Path(domain): Pa
 }
 
 pub async fn integrations(State(state): State<Arc<AppState>>) -> Response {
-    Json(state.integrations.list()).into_response()
+    // The web app needs the arguments by name, and not whole schemas.
+    let mut all = state.integrations.list();
+    all.iter_mut().flat_map(|it| &mut it.tools).for_each(|t| t.schema = None);
+    Json(all).into_response()
 }
 
 /// Connects a service, or asks one already connected for its tools again.
@@ -300,7 +306,10 @@ pub async fn inbound_mail(State(state): State<Arc<AppState>>, Json(body): Json<I
         return (StatusCode::BAD_REQUEST, "from is not an email address").into_response();
     };
     match mailbox.deliver(&format!("{local}@{domain}"), &body.to, &body.subject, &body.text).await {
-        Ok(true) => StatusCode::NO_CONTENT.into_response(),
+        Ok(true) => match crate::changes::open_mail(&state).await {
+            Ok(()) => StatusCode::NO_CONTENT.into_response(),
+            Err(e) => internal(e),
+        },
         Ok(false) => (StatusCode::NOT_FOUND, "no working agent has that address").into_response(),
         Err(e) => internal(e),
     }
@@ -314,7 +323,10 @@ pub async fn resend_mail(State(state): State<Arc<AppState>>, headers: axum::http
     };
     let header = |name: &str| headers.get(name).and_then(|v| v.to_str().ok()).unwrap_or_default();
     match mailbox.receive(header("svix-id"), header("svix-timestamp"), header("svix-signature"), &raw).await {
-        Ok(delivered) => Json(json!({ "delivered": delivered })).into_response(),
+        Ok(delivered) => match crate::changes::open_mail(&state).await {
+            Ok(()) => Json(json!({ "delivered": delivered })).into_response(),
+            Err(e) => internal(e),
+        },
         Err(refused) => refused.into_response(),
     }
 }

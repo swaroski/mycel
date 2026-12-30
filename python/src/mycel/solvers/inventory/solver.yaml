@@ -1,5 +1,5 @@
 name: inventory-optimizer
-version: 1.0.0
+version: 1.1.0
 mycel: ">=0.1.0"
 summary: Sets a reorder point and an order-up-to level for every product to meet a service level at low holding and ordering cost. It picks the method that did best on past quarters and tests it on 13 weeks it did not see.
 entry: solver:InventoryOptimizer
@@ -22,14 +22,19 @@ datasets:
 constraints:
   service_level: Share of all units asked for that is met from stock, `>=`. 0.95 when not given.
   item_service_level: The same share for every single product, `>=`. Ten points below service_level when not given.
+  monthly_budget: The most that holding stock and placing orders may cost in an average month, `<=`.
   inventory_budget: The most the stock may be worth with every product at its order-up-to level, `<=`.
 outputs:
   policies:
     description: What to order now, and when to order again.
     columns: [sku, location, reorder_point, order_up_to, order_now, weekly_forecast, safety_stock, expected_service]
 compute: [highs]
-optional_compute: [cpsat]
+optional_compute: [cpsat, scip, z3]
 skills: [tables.read, forecasting.outlook, statistics.bootstrap_interval]
+strategies:
+  textbook safety stock: One formula with the spread of past demand.
+  one safety factor: The same formula, with its factor set on past quarters.
+  optimized per product: Simulates each product at many levels, then picks one for each with mixed-integer optimization.
 verification:
   - Order sizes, pack sizes and the budget recomputed from the input files
   - A backtest on the last 13 weeks, with levels set only from the weeks before them, run by a second simulator

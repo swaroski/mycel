@@ -1,4 +1,5 @@
 import copy
+import importlib
 
 import pytest
 
@@ -38,6 +39,9 @@ def test_the_checker_catches_a_changed_answer(example):
     assert "signals" in failed(lambda s: s["suspects"][0]["signals"][0].update(after=0.0))
     assert "log lines" in failed(lambda s: s["suspects"][0]["crash"].update(before=40))
     assert "ranking" in failed(lambda s: s["suspects"].pop())
+    assert "slow steps" in failed(lambda s: s["slow_steps"][0].update(own_ms_after=1.0))
+    assert "slow steps" in failed(lambda s: s["slow_steps"].pop(0))
+    assert "slow steps" in failed(lambda s: s.update(slow_steps=[]))
 
 
 def table(rows):
@@ -106,3 +110,46 @@ def test_calls_that_always_failed_say_nothing(tmp_path):
     assert r.status == "solved" and r.solution["suspects"][0]["service"] == "web" and r.solution["suspects"][0]["failing"] is None
     assert "not a status" in shop(tmp_path, [(0, "web", "GET", "a", "", "broken-ish")]).questions[0]
     assert "same names" in shop(tmp_path, [(0, "Web-1", "GET", "a", "", 200)]).questions[0]
+
+
+def test_stack_traces_lead_to_the_line_of_code(tmp_path):
+    model = importlib.import_module(f"{type(solver).__module__.rsplit('.', 1)[0]}.model")
+    for message, place in {
+        'Traceback (most recent call last):\n  File "/app/web.py", line 3, in main\n  File "/app/db.py", line 41, in take\n  File "/usr/lib/python3.12/queue.py", line 9, in get\nEmpty': ("/app/db.py", 41, "take"),
+        "java.lang.NullPointerException\n\tat java.util.Map.get(Map.java:7)\n\tat shop.Cart.add(Cart.java:88)\n\tat shop.Web.run(Web.java:12)": ("Cart.java", 88, "shop.Cart.add"),
+        "TypeError: x is undefined\n    at Object.y (/app/node_modules/z/i.js:3:1)\n    at total (/app/src/cart.ts:17:9)\n    at /app/src/web.ts:5:2": ("/app/src/cart.ts", 17, "total"),
+        "panic: nil map\n\ngoroutine 1 [running]:\nmain.add(...)\n\t/usr/local/go/src/runtime/map.go:1 +0x1\n\t/src/cart/add.go:22 +0x1d": ("/src/cart/add.go", 22, ""),
+        "order 12 took 40 ms": None,
+    }.items():
+        found = model.place(message)
+        assert (found and found[1:]) == place, message
+    (tmp_path / "m.csv").write_text(table(wave("web", "latency_ms", 20, 90) + wave("db", "latency_ms", 20, 0)))
+    trace = '"Traceback (most recent call last):\n  File ""/app/db.py"", line 41, in take\nPoolExhausted"'
+    (tmp_path / "l.csv").write_text("time,service,message\n" + "".join(f"{60 * i},db,{trace}\n" for i in range(60, 90)))
+    problem = Problem(datasets={"metrics": str(tmp_path / "m.csv"), "logs": str(tmp_path / "l.csv")}, parameters={"started": "3600"})
+    r = solver.solve(problem)
+    code = next(s for s in r.solution["suspects"] if s["service"] == "db")["code"]
+    assert r.status == "solved" and [(c["file"], c["line"], c["before"], c["after"]) for c in code] == [("/app/db.py", 41, 0, 30)]
+    code[0]["line"] = 7
+    assert "log lines" in {c.name for c in solver.check(problem, solver.params(problem), r.solution) if not c.passed}
+
+
+def test_the_step_that_takes_the_time_is_named(tmp_path, example):
+    slow = example[1].solution["slow_steps"][0]
+    assert (slow["service"], slow["operation"]) == ("stock", "POST /reserve") and slow["own_ms_after"] > 5 * slow["own_ms_before"]
+    (tmp_path / "m.csv").write_text(table(wave("web", "latency_ms", 20, 3) + wave("db", "latency_ms", 20, 0)))
+
+    def steps(rows):
+        (tmp_path / "t.csv").write_text("time,service,operation,span,parent,duration\n" + rows)
+        r = solver.solve(Problem(datasets={"metrics": str(tmp_path / "m.csv"), "traces": str(tmp_path / "t.csv")}, parameters={"started": "3600"}))
+        assert next(c for c in r.verification if c.name == "slow steps").passed
+        return {s["operation"]: (round(s["own_ms_after"], 3), s["own_ms_before"]) for s in r.solution["slow_steps"]}, r
+
+    # Two calls side by side cover 60 ms of the 100, and the last one outlives its caller.
+    found, r = steps("3600.5,web,page,a,,100\n3600.51,db,read,b,a,50\n3600.53,db,read,c,a,40\n3600.595,db,log,d,a,300\n100,web,page,e,,10\n")
+    assert found == {"page": (35.0, 10.0), "read": (45.0, None), "log": (300.0, None)}
+    assert any("became slower: 10 ms" in f.text for f in r.findings)
+    # Whole seconds: the calls count one after the other, and the answer says so.
+    found, r = steps("3600,web,page,a,,100\n3600,db,read,b,a,30\n3600,db,read,c,a,40\n")
+    assert found["page"] == (30.0, None) and any("whole seconds" in f.text for f in r.findings)
+    assert solver.solve(Problem(datasets={"metrics": str(tmp_path / "m.csv")}, parameters={"started": "3600"})).solution["slow_steps"] == []

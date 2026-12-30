@@ -9,6 +9,7 @@ import { useRemote } from '../lib/hooks';
 import { agentsOf, ago, incidentsOf, useOrg, useRuns, useWork, type AgentRow, type AgentState, type RunView } from './data';
 import { EXTERNAL, GRANTS, IMPROVEMENTS, INTEGRATIONS, KNOWLEDGE, OPS, REQUESTS, WORK, type Trust } from './demo';
 import { axis, input, panel, perDay, tip } from './More';
+import { OutsideAis } from './Keys';
 import { Page, Remote, Seg } from './Pages';
 import { describe } from './swarm';
 
@@ -621,6 +622,7 @@ export function External() {
             )}
           </Remote>
         </div>
+        <OutsideAis />
         <Partners />
       </Page>
     );

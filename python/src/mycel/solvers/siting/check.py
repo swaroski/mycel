@@ -7,6 +7,7 @@ import math
 from typing import Any
 
 from mycel.core import Check, Problem
+from mycel.skills.constraints import broken as over
 
 NONE = math.inf
 
@@ -61,12 +62,8 @@ def check(problem: Problem, solution: dict[str, Any]) -> list[Check]:
     nearest = [min(row[j] for j in at) for row in way]
     longest = max((d for d, n in zip(nearest, people) if n), default=0.0)
     reach = limits.get("farthest", NONE)
-    broken = []
-    if len(chosen) > limits.get("sites", NONE):
-        broken.append(f"{len(chosen)} sites are open, over the limit of {limits['sites']:g}")
-    if spent > limits.get("budget", NONE) + 1e-6:
-        broken.append(f"it costs {spent:,.2f}, over the budget of {limits['budget']:,.2f}")
-    if any(d > reach + 1e-6 for d in nearest) or longest == NONE:
+    broken = over(problem, {"sites": len(chosen), "budget": spent, "farthest": max(nearest, default=0.0)})
+    if longest == NONE:
         broken.append(f"someone has {longest:.4g} to go")
     checks.append(_check("limits", broken, f"{len(chosen)} sites, {spent:,.2f} spent and at most {longest:.4g} to go", "constraint"))
 

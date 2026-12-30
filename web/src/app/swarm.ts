@@ -173,6 +173,10 @@ export function buildSwarm(events: WsEvent[]): Swarm {
         if (n) n.tasks.push(`Split the objective into ${tasks.length} ${tasks.length === 1 ? 'task' : 'tasks'}`);
         break;
       }
+      case 'objective.replanned': {
+        nodes.get(str(p.by))?.tasks.push(`Planned another way: ${list(p.tasks).map((t) => str(t)).join('; ')}`);
+        break;
+      }
       case 'agent.task_rejected': {
         const n = nodes.get(str(p.verifier));
         if (n) n.findings.push(`Rejected a result: ${str(p.task)}`);
@@ -246,15 +250,22 @@ export function buildSwarm(events: WsEvent[]): Swarm {
           }
         }
         break;
-      case 'objective.failed': {
+      case 'objective.failed':
+      case 'objective.continued': {
         const o = nodes.get('objective');
-        if (o) o.status = 'failed';
+        if (o) o.status = ev.kind === 'objective.failed' ? 'failed' : 'active';
         break;
       }
     }
   }
   return { nodes: [...nodes.values()], edges: [...edges.values()], messages, lastSeq };
 }
+
+/** How a run ended, or null while it is going. One that failed can be continued. */
+export const ended = (events: WsEvent[]) => {
+  const last = events.findLast((e) => ['objective.completed', 'objective.failed', 'objective.continued'].includes(e.kind))?.kind;
+  return last === 'objective.completed' ? 'completed' : last === 'objective.failed' ? 'failed' : null;
+};
 
 /** What a person is asked to allow, with the exact command or page. Null when the request names neither. */
 export function approvalAsk(p: { action?: unknown; command?: unknown; resource?: unknown }): { what: string; detail: string } | null {
@@ -300,9 +311,11 @@ export function describe(ev: WsEvent, labels: Map<string, string>): { text: stri
     case 'policy.decision': return { text: `Permission check${p.agent ? ` for ${name(p.agent)}` : ''}: ${str(p.outcome).toLowerCase().replace(/_/g, ' ')}${/\s/.test(str(p.reason)) ? '. ' + str(p.reason) : ` (${str(p.reason)})`}`, tone: 'plain' };
     case 'agent.spawned': return { text: `${str(p.label, p.role ? `A ${str(p.role)} agent` : 'An agent')} joined${p.org ? ` from ${str(p.org)}` : ''}.`, tone: 'plain' };
     case 'objective.decomposed': return { text: `${name(p.by)} split the objective into ${list(p.tasks).length || 1} ${list(p.tasks).length > 1 ? 'tasks' : 'task'}.`, tone: 'plain' };
+    case 'objective.replanned': return { text: `${name(p.by)} planned another way to do a task that failed: ${list(p.tasks).map((t) => str(t)).join('; ')}`, tone: 'heal' };
     case 'swarm.limited': return { text: `${num(p.workers)} of ${num(p.tasks)} workers started, because of a limit: ${str(p.reason)}. They share the tasks.`, tone: 'heal' };
     case 'agent.task_claimed': return { text: p.task ? `${name(p.worker)} took a task: ${str(p.task)}` : `${name(p.worker)} claimed a task.`, tone: 'plain' };
-    case 'agent.task_rejected': return { text: `${name(p.verifier)} rejected ${name(p.worker)}'s result. The task is open for a different agent.`, tone: 'fail' };
+    case 'agent.stuck': return { text: `${name(p.agent)} made the same call three times with the same outcome, and was told to try something else: ${str(p.command)}`, tone: 'fail' };
+    case 'agent.task_rejected': return { text: `${name(p.verifier)} rejected ${name(p.worker)}'s result.`, tone: 'fail' };
     case 'agent.task_verified': return { text: p.worker ? `${name(p.verifier)} verified ${name(p.worker)}'s result${p.result ? `: ${str(p.result)}` : '.'}` : `${name(p.verifier)} verified the result.`, tone: 'good' };
     case 'agent.message': return { text: `${name(p.from)} to ${name(p.to)}: ${str(p.text)}`, tone: 'plain' };
     case 'agent.status': return { text: `${name(p.id)} is ${str(p.status) === 'done' ? 'finished' : str(p.status)}.`, tone: 'plain' };
@@ -328,8 +341,10 @@ export function describe(ev: WsEvent, labels: Map<string, string>): { text: stri
     case 'operator.paused': return { text: 'You paused this objective. Its agents wait before their next step.', tone: 'ask' };
     case 'operator.resumed': return { text: 'You resumed this objective.', tone: 'plain' };
     case 'learning.skill_declined': return { text: `The fix ${str(p.name)} was not kept.`, tone: 'plain' };
-    case 'model.usage': return { text: `Model use for this objective: ${num(p.tokens).toLocaleString('en')} of ${num(p.limit).toLocaleString('en')} tokens allowed.`, tone: 'plain' };
+    case 'model.usage': return { text: `Model use for this objective: ${num(p.tokens).toLocaleString('en')} ${p.limit ? `of ${num(p.limit).toLocaleString('en')} tokens allowed` : 'tokens'}${p.dollars === undefined ? '' : `, $${num(p.dollars).toFixed(4)}`}.`, tone: 'plain' };
     case 'knowledge.used': return { text: `Agents were given ${list(p.titles).length} saved ${list(p.titles).length === 1 ? 'note' : 'notes'}: ${list(p.titles).map((t) => str(t)).join(', ')}.`, tone: 'plain' };
+    case 'agent.package_used': return { text: `The agents follow the brief of ${str(p.name)} ${str(p.version)}, which you chose.`, tone: 'plain' };
+    case 'objective.continued': return { text: 'You continued this objective. Finished tasks stay finished, and the others go on from the calls already made.', tone: 'plain' };
     case 'objective.completed': return { text: 'Objective completed.', tone: 'good' };
     case 'objective.failed': return { text: `Objective failed: ${str(p.error)}`, tone: 'fail' };
     default: return { text: ev.kind, tone: 'plain' };

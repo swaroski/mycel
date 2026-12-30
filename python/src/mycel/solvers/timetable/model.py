@@ -14,6 +14,7 @@ from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from mycel.compute import LinearModel
 from mycel.core import NeedsInput, Problem, TooLarge
 from mycel.skills import tables
 
@@ -394,6 +395,29 @@ def _place(s: School, seconds: float, seed: int, start: list[list[tuple[int, int
     # The rooms come after the periods here, so this is only the best when they add nothing.
     done = code == cp_model.OPTIMAL and penalty(s, at)["penalty"] <= solver.objective_value + 1e-6
     return Placed("solved", at, done, solver.best_objective_bound)
+
+
+def in_rooms(s: School) -> LinearModel | None:
+    """The hard rules alone, with a yes or no for every subject, period and room:
+    another way to write the problem than `_place`, for another engine."""
+    seats = [[k for k, r in enumerate(s.rooms) if r.kind == c.kind and (s.weights.seat_short or r.seats >= c.students)] for c in s.courses]
+    if sum(map(len, seats)) * s.week > 30_000:
+        return None
+    m, x = LinearModel(), []
+    for i, c in enumerate(s.courses):
+        x.append({(p, k): m.var() for k in seats[i] for p in range(s.week) if p not in s.closed.get(i, ()) and p not in s.shut.get(k, ())})
+        m.add({v: 1 for v in x[i].values()}, low=c.lessons, high=c.lessons)
+        for p in range(s.week):
+            m.add({v: 1 for (q, _), v in x[i].items() if q == p}, high=1)
+        for d in range(len(s.days) if s.per_day is not None else 0):
+            m.add({v: 1 for (p, _), v in x[i].items() if p // s.periods == d}, high=s.per_day)
+    for its in [*s.groups(False).values(), *s.groups(True).values()]:
+        for p in range(s.week):
+            m.add({v: 1 for i in its for (q, _), v in x[i].items() if q == p}, high=1)
+    for p in range(s.week):
+        for k in range(len(s.rooms)):
+            m.add({x[i][p, k]: 1 for i in range(len(s.courses)) if (p, k) in x[i]}, high=1)
+    return m
 
 
 def _seat(s: School, m, x: list[dict], cost: list, fixed: dict[int, dict[int, int]]) -> dict[tuple[int, int, int], object]:

@@ -96,8 +96,15 @@ def check(problem: Problem, solution: dict[str, Any]) -> list[Check]:
     broken += [f"{m} takes too long to earn back its cost" for m in chosen if not allowed(m, tariff)]
     checks.append(_check("limits", broken, f"{spent:,.2f} up front, within every limit", "constraint"))
 
+    interest = Decimal(str(problem.parameters.get("interest_percent", 0))) / 100
+
+    def per_year(m: str) -> Decimal:
+        price, years = _amount(measures[m]["cost"]), _amount(measures[m]["years"])
+        # The payments that are worth the price today: 1 / (1 + i) + 1 / (1 + i)^2 and so on for its life.
+        return price / ((1 - (1 + interest) ** -years) / interest if interest else years)
+
     def worth(on: str, picks: list[str]) -> Decimal:
-        return year(on, picks)[0] + sum((_amount(measures[m]["cost"]) / _amount(measures[m]["years"]) for m in picks), Decimal(0))
+        return year(on, picks)[0] + sum((per_year(m) for m in picks), Decimal(0))
 
     ours, better = worth(tariff, chosen), []
     if chosen or not measures:
@@ -128,4 +135,30 @@ def check(problem: Problem, solution: dict[str, Any]) -> list[Check]:
             broken.append(f"the stretch from {e['from']} used {total:.2f} kWh, not {e['kwh']}")
     above = sum(sum(k for at, k in hourly.items() if dt.datetime.fromisoformat(e["from"]) <= at <= dt.datetime.fromisoformat(e["to"])) > sum(typical[at.weekday(), at.hour] for at in hourly if dt.datetime.fromisoformat(e["from"]) <= at <= dt.datetime.fromisoformat(e["to"])) for e in solution.get("unusual", [])[:20])
     checks.append(_check("unusual", broken, f"the use of every unusual stretch was added up again; {above} of the {min(20, len(solution.get('unusual', [])))} largest are also above the middle of the same hours in other weeks"))
+    if f := solution.get("forecast"):
+        checks.append(_check("forecast", _forecast(f, readings, [_amount(r["price"]) for r in tariffs[now]], max(_amount(r.get("standing_per_day")) for r in tariffs[now])), f"its {len(f['tested'])} test days were added up from the readings again, and it was {f['error'] or 0:.1%} off on them"))
     return checks
+
+
+def _forecast(f: dict[str, Any], readings: list[tuple[dt.datetime, Decimal]], prices: list[Decimal], fee: Decimal) -> list[str]:
+    broken, day = [], dt.timedelta(1)
+    last = readings[-1][0].replace(minute=0)
+    at = [dt.datetime.fromisoformat(r["from"]) for r in f["days"]]
+    if at[0] != last + dt.timedelta(hours=1) or any(b - a != day for a, b in zip(at, at[1:])):
+        broken.append("the days do not follow the last reading one after another")
+    for r in f["days"]:
+        kwh, cost = Decimal(str(r["kwh"])), Decimal(str(r["cost"])) - fee
+        if not r["low"] <= r["kwh"] <= r["high"] or not kwh * min(prices) - 1 <= cost <= kwh * max(prices) + 1:
+            broken.append(f"the day from {r['from']} does not fit its range or the tariff")
+    if abs(sum(r["kwh"] for r in f["days"]) - f["kwh"]) > 0.02 * len(at) or abs(sum(r["cost"] for r in f["days"]) - f["cost"]) > 0.02 * len(at):
+        broken.append("the days do not add up to the total")
+    off = used = 0.0
+    for r in f["tested"]:
+        first = dt.datetime.fromisoformat(r["from"])
+        real = float(sum(k for t, k in readings if first <= t < first + day))
+        if abs(real - r["used"]) > 0.02:
+            broken.append(f"the day from {r['from']} used {real:.2f} kWh, not {r['used']}")
+        off, used = off + abs(real - r["forecast"]), used + real
+    if used and abs(off / used - f["error"]) > 1e-3:
+        broken.append(f"it was {off / used:.2%} off, not {f['error']:.2%}")
+    return broken

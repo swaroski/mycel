@@ -1,6 +1,7 @@
 // Self-check for the event reducer. Run: npm run check
 // Fixture mirrors what mycel-server emits for an objective with an injected failure.
 import assert from 'node:assert/strict';
+import { parseCsv } from './csv.ts';
 import { csv, metricText, title } from './solve.ts';
 import { approvalAsk, approvalTitle, buildSwarm, checks, describe } from './swarm.ts';
 
@@ -77,4 +78,6 @@ assert.equal(approvalAsk({ action: 'Share the draft', resource: '#team' }), null
 assert.equal(title('order_up_to'), 'Order up to');
 assert.deepEqual([metricText('service_level', 0.9683), metricText('coverage', 1), metricText('labor_cost', 25984), metricText('findings', 1), metricText('x', null)], ['96.8%', '100%', '25,984', '1', '–']);
 assert.equal(csv([{ a: '=1+1', b: 'x, "y"' }, { a: -5, c: '-3.20' }]), "a,b,c\n'=1+1,\"x, \"\"y\"\"\",\n-5,,-3.20\n");
+assert.deepEqual(parseCsv('\uFEFFClient, Number\r\n"Bell, ""Farm""\nCo-op",PA-1\r\n\r\nRosa'), [{ client: 'Bell, "Farm"\nCo-op', number: 'PA-1' }, { client: 'Rosa', number: '' }]);
+assert.deepEqual(parseCsv(''), []);
 console.log('swarm reducer: ok');

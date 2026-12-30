@@ -1,5 +1,5 @@
-"""Installing solvers from GitHub. A package is a folder with a `solver.yaml`
-in any public repository. Repositories with the topic `mycel-solver` can be
+"""Installing solvers, agents and tools from GitHub. A package is a folder with a
+`solver.yaml`, or a `package.yaml` for an agent or a tool, in any public repository. Repositories with the topic `mycel-solver` can be
 found by `mycel search --online`. Nothing else is needed to publish one."""
 
 from __future__ import annotations
@@ -20,10 +20,11 @@ from typing import Any
 
 from pydantic import Field
 
-from . import __version__
-from .core import BUILTIN, Manifest, Strict, digest, file_digest, installed_root, read_manifest, _version, tree_digest
+from . import __version__, package
+from .core import BUILTIN, Manifest, Requirement, Strict, digest, file_digest, installed_root, lacking, raw_manifest, read_manifest, _version, tree_digest
 
 TOPIC = "mycel-solver"
+AnyPackage = Manifest | package.Package
 REVIEWED = Path(__file__).with_name("reviewed.json")
 MAX_BYTES = 50 << 20
 _SOURCE = re.compile(r"^(?:github:|https://github\.com/)([\w.-]+)/([\w.-]+?)(?:\.git)?((?:/[\w.-]+)*)(?:@([\w./-]+))?$")
@@ -52,6 +53,18 @@ class Review(Strict):
     notes: str = Field(min_length=1, description="What was looked at, and what a user should know")
 
 
+def _holds(folder: Path) -> bool:
+    return (folder / "solver.yaml").is_file() != (folder / package.FILE).is_file()
+
+
+def _raw(folder: Path) -> dict[str, Any]:
+    return package.read(folder).model_dump() if (folder / package.FILE).is_file() else raw_manifest(folder)
+
+
+def _read(folder: Path) -> AnyPackage:
+    return package.read(folder) if (folder / package.FILE).is_file() else read_manifest(folder)
+
+
 def reviews() -> list[Review]:
     return [Review(**r) for r in json.loads(REVIEWED.read_text("utf-8"))]
 
@@ -65,7 +78,7 @@ def standing(name: str, sha256: str) -> tuple[Review | None, bool]:
 
 
 _REACH = {"socket", "ssl", "urllib", "http", "requests", "httpx", "aiohttp", "ftplib", "smtplib", "subprocess", "ctypes", "multiprocessing", "pickle", "marshal", "importlib", "shutil", "webbrowser"}
-_RUNS = {"eval", "exec", "compile", "__import__", "system", "popen", "remove", "unlink", "rmtree", "environ", "getenv"}
+_RUNS = {"eval", "exec", "compile", "__import__", "system", "popen", "remove", "unlink", "rmtree", "environ", "getenv", "execute", "build"}
 
 
 def to_read(folder: Path) -> list[str]:
@@ -98,7 +111,7 @@ def review(source: str, into: Path, get=_get) -> tuple[dict[str, Any], list[str]
     if into.exists():
         raise ValueError(f"{into} exists already")
     folder, origin = fetch(source, into, get)
-    m = read_manifest(folder)
+    m = _read(folder)
     return {"name": m.name, "version": m.version, "source": origin["source"], "commit": origin["commit"], "sha256": tree_digest(folder), "reviewer": "", "reviewed_on": "", "notes": ""}, to_read(folder)
 
 
@@ -110,7 +123,7 @@ _KEY = re.compile(r"(?:ssh|ecdsa|sk-ssh|sk-ecdsa)[\w@.-]* [A-Za-z0-9+/=]+")
 
 def _signed_text(folder: Path) -> tuple[bytes, list[str]]:
     """What a signature covers: the name, the version and every file that an install would fetch."""
-    m = read_manifest(folder)
+    m = _read(folder)
     files = {p.relative_to(folder).as_posix(): p for p in sorted(folder.rglob("*")) if p.is_file() and "__pycache__" not in p.parts and p.suffix not in _COMPILED}
     files.pop(SIGNATURE, None)
     return json.dumps({"name": m.name, "version": m.version, "sha256": digest({n: file_digest(p) for n, p in files.items()})}).encode(), list(files)
@@ -196,15 +209,45 @@ def fetch(source: str, into: Path, get=_get) -> tuple[Path, dict[str, str]]:
             content = tar.extractfile(member)
             assert content is not None
             target.write_bytes(content.read())
-    if not (into / "solver.yaml").is_file():
-        raise ValueError(f"there is no solver.yaml in {path.strip('/') or 'the top folder'} of {owner}/{repo}")
+    if not _holds(into):
+        raise ValueError(f"there is no solver.yaml or package.yaml, or both, in {path.strip('/') or 'the top folder'} of {owner}/{repo}")
     return into, {"source": f"github:{owner}/{repo}{path}", "ref": ref or "", "commit": commit}
 
 
-def install(source: str, agree, get=_get) -> tuple[Manifest, dict[str, str]] | None:
+def _users(name: str) -> dict[str, Requirement]:
+    """The installed solvers that ask for `name`."""
+    found = {}
+    for folder in (f for f in installed_root().glob("*") if _holds(f)):
+        try:
+            asked = _raw(folder).get("requires") or {}
+        except ValueError:
+            continue  # it cannot be used as it is
+        if folder.name != name and isinstance(asked, dict) and name in asked:
+            found[folder.name] = Requirement(**asked[name]) if isinstance(asked[name], dict) else Requirement(version=asked[name])
+    return found
+
+
+def install(source: str, agree, get=_get, wanted: tuple[str, ...] = ()) -> tuple[AnyPackage, dict[str, str]] | None:
     """Fetches a solver, shows it to `agree(manifest, origin, files)`, and keeps
     it if that returns true. An installed version of the same name is replaced.
-    A bare name stands for the version of it that was reviewed last."""
+    A bare name stands for the version of it that was reviewed last.
+
+    The solvers it requires come first, each with a question of its own, and are
+    taken away again if this one is not kept. `wanted` is what led here."""
+    added: list[str] = []
+    try:
+        done = _install(source, agree, get, wanted, added)
+    except BaseException:
+        for name in reversed(added):
+            uninstall(name)
+        raise
+    if done is None:
+        for name in reversed(added):
+            uninstall(name)
+    return done
+
+
+def _install(source: str, agree, get, wanted: tuple[str, ...], added: list[str]) -> tuple[AnyPackage, dict[str, str]] | None:
     if known := [r for r in reviews() if r.name == source]:
         latest = max(known, key=lambda r: r.reviewed_on)
         source = f"{latest.source}@{latest.commit}"
@@ -212,11 +255,32 @@ def install(source: str, agree, get=_get) -> tuple[Manifest, dict[str, str]] | N
     root.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=root, prefix=".new-") as scratch:
         folder, origin = fetch(source, Path(scratch) / "solver", get)
-        manifest = read_manifest(folder)
+        raw = _raw(folder)
+        name = str(raw.get("name"))
+        if name in wanted:
+            raise ValueError(f"{' needs '.join([*wanted[wanted.index(name):], name])}, which goes round in a circle")
+        origin["needed_by"] = wanted[-1] if wanted else ""
+        for other, need, here in lacking(raw):
+            # Another version may be there because something else relies on it, or because the person chose it.
+            if here:
+                raise ValueError(f"{name} needs {other} {need.version}, and you have {here}. Install a version that suits first")
+            if not need.source:
+                raise ValueError(f"{name} needs {other} {need.version}, and does not say where to get it")
+            got = install(need.source, agree, get, (*wanted, name))
+            if got is None:
+                return None
+            added.append(got[0].name)
+            if got[0].name != other or not need.suits(got[0].version):
+                raise ValueError(f"{name} needs {other} {need.version}, and {need.source} holds {got[0].name} {got[0].version}")
+        manifest = _read(folder)
         if any(read_manifest(f.parent).name == manifest.name for f in BUILTIN.glob("*/solver.yaml")):
             raise ValueError(f"{manifest.name} is the name of a solver that comes with mycel")
+        if (target := root / manifest.name).exists() and (target / package.FILE).is_file() != (folder / package.FILE).is_file():
+            raise ValueError(f"you have something else called {manifest.name}. Uninstall that first")
         if _version(manifest.mycel) > _version(__version__):
             raise ValueError(f"{manifest.name} needs mycel {manifest.mycel}, and this is {__version__}")
+        if unhappy := [f"{user} needs {need.version}" for user, need in _users(manifest.name).items() if not need.suits(manifest.version)]:
+            raise ValueError(f"{manifest.name} {manifest.version} would break what you have: {', '.join(unhappy)}")
         origin["sha256"] = tree_digest(folder)
         origin["signer"] = signer(folder, get)
         record = root / f"{manifest.name}.json"
@@ -225,7 +289,7 @@ def install(source: str, agree, get=_get) -> tuple[Manifest, dict[str, str]] | N
             raise ValueError(f"{before} signed the version of {manifest.name} you have, and this one is {'signed by ' + origin['signer'] if origin['signer'] else 'not signed'}. If that is right, uninstall yours first")
         if not agree(manifest, origin, sorted(str(p.relative_to(folder)) for p in folder.rglob("*") if p.is_file())):
             return None
-        target, old = root / manifest.name, Path(scratch) / "old"
+        old = Path(scratch) / "old"
         if target.exists():
             target.rename(old)
         folder.rename(target)
@@ -235,7 +299,9 @@ def install(source: str, agree, get=_get) -> tuple[Manifest, dict[str, str]] | N
 
 def uninstall(name: str) -> None:
     root = installed_root()
-    if not re.fullmatch(r"[a-z][a-z0-9-]+", name) or not (root / name / "solver.yaml").is_file():
+    if not re.fullmatch(r"[a-z][a-z0-9-]+", name) or not _holds(root / name):
         raise LookupError(f"{name!r} was not installed with mycel install")
+    if users := _users(name):
+        raise ValueError(f"{', '.join(users)} needs {name}. Uninstall that first")
     shutil.rmtree(root / name)
     (root / f"{name}.json").unlink(missing_ok=True)

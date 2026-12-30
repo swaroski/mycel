@@ -5,11 +5,14 @@ from __future__ import annotations
 import datetime as dt
 import heapq
 import random
+from collections import defaultdict
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any
 
+from mycel.compute import LinearModel
 from mycel.core import NeedsInput, Problem, TooLarge
-from mycel.skills import tables
+from mycel.skills import constraints, tables
 
 MAX_TASKS = 500
 
@@ -129,13 +132,10 @@ def read(problem: Problem, start: dt.date | None, weekends: bool, overhead: floa
     loop = _loop(out)
     if loop:
         raise NeedsInput(f"These tasks wait for each other, so none can start: {' after '.join(loop)}.")
-    limits = {c.name: c for c in problem.limits()}
-    for name, c in limits.items():
-        if c.op != "<=" or c.value < 0:
-            raise NeedsInput(f"Give {name} as `{name} <= number`.")
+    limits = constraints.at_most(problem)
     return Project(
         out, capacity, {r["resource"]: r["cost_per_day"] or 0 for r in resources}, round(overhead * 100),
-        int(limits["deadline_days"].value) if "deadline_days" in limits else None, round(limits["budget"].value * 100) if "budget" in limits else None,
+        int(limits["deadline_days"]) if "deadline_days" in limits else None, round(limits["budget"] * 100) if "budget" in limits else None,
     )
 
 
@@ -286,31 +286,85 @@ def schedule(project: Project, cheapest: bool, seconds: float, seed: int, limits
     return Plan(status, [solver.value(s) for s in starts], ways, bound, racing)
 
 
-def simulate(project: Project, starts: list[int], ways: list[int], runs: int, seed: int) -> list[float]:
-    """Finish days when lengths vary. Tasks begin in the planned order, as soon
-    as what they wait for is done and their crew is free."""
-    r, tasks, out = random.Random(seed), project.tasks, []
-    planned = sorted(range(len(tasks)), key=lambda i: (starts[i], i))
-    for _ in range(runs):
-        length = [r.triangular(*t.spread, t.ways[w].days) if t.spread and len(t.ways) == 1 else t.ways[w].days for t, w in zip(tasks, ways)]
-        free, now, ends, running = dict(project.capacity), 0.0, {}, []
-        done: set[int] = set()
-        waiting = planned[:]
-        while waiting:
-            for i in waiting[:]:
-                t = tasks[i]
-                if t.not_before <= now and done.issuperset(t.after) and all(free[k] >= n for k, n in t.needs.items()):
-                    for k, n in t.needs.items():
-                        free[k] -= n
-                    ends[i] = now + length[i]
-                    heapq.heappush(running, (ends[i], i))
-                    waiting.remove(i)
-            later = [tasks[i].not_before for i in waiting if tasks[i].not_before > now]
-            now = min([running[0][0]] * bool(running) + later) if running or later else now
-            while running and running[0][0] <= now:
-                _, i = heapq.heappop(running)
-                done.add(i)
-                for k, n in tasks[i].needs.items():
-                    free[k] += n
-        out.append(max(ends.values()))
-    return sorted(out)
+def by_day(p: Project) -> LinearModel | None:
+    """The limits alone, with a yes or no for every task, offer and first day:
+    another way to write the problem than `schedule`, for another engine."""
+    last = sum(max(w.days for w in t.ways) for t in p.tasks) + max(t.not_before for t in p.tasks)
+    last = last if p.deadline is None else min(last, p.deadline)
+    if sum(len(t.ways) for t in p.tasks) * last > 30_000:
+        return None
+    m = LinearModel()
+    end = m.var(high=last)
+    spent, used, x = {end: p.overhead}, defaultdict(dict), []
+    for t in p.tasks:
+        mine = {}
+        for w, way in enumerate(t.ways):
+            for day in range(t.not_before, last - way.days + 1):
+                v = m.var()
+                mine[v] = (day, day + way.days)
+                spent[v] = way.cents + way.days * sum(n * p.day_cents[r] for r, n in t.needs.items())
+                for r, n in t.needs.items():
+                    for d in range(day, day + way.days):
+                        used[r, d][v] = n
+        m.add({v: 1 for v in mine}, low=1, high=1)
+        m.add({end: 1, **{v: -stop for v, (_, stop) in mine.items()}}, low=0)
+        x.append(mine)
+    for t, mine in zip(p.tasks, x):
+        for a in t.after:
+            m.add({**{v: day for v, (day, _) in mine.items()}, **{v: -stop for v, (_, stop) in x[a].items()}}, low=0)
+    for (r, _), terms in used.items():
+        m.add(terms, high=p.capacity[r])
+    if p.budget is not None:
+        m.add(spent, high=p.budget)
+    return m
+
+
+def carry_out(project: Project, starts: list[int], ways: list[int], length: list[float]) -> tuple[float, float]:
+    """The finish day and the cost in cents when tasks take these lengths. They
+    begin in the planned order, as soon as what they wait for is done and their
+    crew is free. A crew is paid for as long as it works."""
+    tasks = project.tasks
+    free, now, ends, running = dict(project.capacity), 0.0, {}, []
+    done: set[int] = set()
+    waiting = sorted(range(len(tasks)), key=lambda i: (starts[i], i))
+    while waiting:
+        for i in waiting[:]:
+            t = tasks[i]
+            if t.not_before <= now and done.issuperset(t.after) and all(free[k] >= n for k, n in t.needs.items()):
+                for k, n in t.needs.items():
+                    free[k] -= n
+                ends[i] = now + length[i]
+                heapq.heappush(running, (ends[i], i))
+                waiting.remove(i)
+        later = [tasks[i].not_before for i in waiting if tasks[i].not_before > now]
+        now = min([running[0][0]] * bool(running) + later) if running or later else now
+        while running and running[0][0] <= now:
+            _, i = heapq.heappop(running)
+            done.add(i)
+            for k, n in tasks[i].needs.items():
+                free[k] += n
+    end = max(ends.values())
+    work = sum(t.ways[w].cents + d * sum(n * project.day_cents[k] for k, n in t.needs.items()) for t, w, d in zip(tasks, ways, length))
+    return end, work + project.overhead * end
+
+
+def varies(t: Task) -> bool:
+    return bool(t.spread) and len(t.ways) == 1
+
+
+def simulate(project: Project, starts: list[int], ways: list[int], runs: int, seed: int) -> list[tuple[float, float]]:
+    """Finish days and costs when lengths vary between the shortest and the longest."""
+    r = random.Random(seed)
+    return [carry_out(project, starts, ways, [r.triangular(*t.spread, t.ways[w].days) if varies(t) else t.ways[w].days for t, w in zip(project.tasks, ways)]) for _ in range(runs)]
+
+
+def overruns(project: Project, starts: list[int], ways: list[int]) -> list[dict[str, Any]]:
+    """What each task alone would add if it took its longest."""
+    planned = [t.ways[w].days for t, w in zip(project.tasks, ways)]
+    end, cents = carry_out(project, starts, ways, planned)
+    out = []
+    for i, t in enumerate(project.tasks):
+        if varies(t) and t.spread[1] > planned[i]:
+            late, dear = carry_out(project, starts, ways, [*planned[:i], t.spread[1], *planned[i + 1:]])
+            out.append({"task": t.name, "extra_days": t.spread[1] - planned[i], "later_finish_days": round(late - end, 4), "extra_cost": round((dear - cents) / 100, 2)})
+    return sorted(out, key=lambda x: (-x["extra_cost"], -x["later_finish_days"], x["task"]))

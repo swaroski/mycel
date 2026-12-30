@@ -1,0 +1,77 @@
+{
+  "solver": "hypothesis-finder",
+  "version": "1.0.0",
+  "mycel": "0.1.0",
+  "about": "invented tables with 8 columns and 200 rows each. In half of the tables no column has to do with another, and in the others three known pairs have. A false claim is any relationship called real that is not.",
+  "python": "3.10.12",
+  "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+  "quick": false,
+  "model_tokens": 0,
+  "summary": {
+    "tables": 900,
+    "false_claims_share": 0.0278,
+    "false_claims_share_believing_every_pattern": 0.7156
+  },
+  "cases": [
+    {
+      "case": "nothing real 1",
+      "tables": 150,
+      "tables_with_a_false_claim": 3,
+      "same_believing_every_pattern": 114,
+      "real_found": null,
+      "real_found_believing_every_pattern": null,
+      "checks_passed_of_10": 10,
+      "seconds": 29.7
+    },
+    {
+      "case": "nothing real 2",
+      "tables": 150,
+      "tables_with_a_false_claim": 6,
+      "same_believing_every_pattern": 118,
+      "real_found": null,
+      "real_found_believing_every_pattern": null,
+      "checks_passed_of_10": 10,
+      "seconds": 30.0
+    },
+    {
+      "case": "nothing real 3",
+      "tables": 150,
+      "tables_with_a_false_claim": 6,
+      "same_believing_every_pattern": 110,
+      "real_found": null,
+      "real_found_believing_every_pattern": null,
+      "checks_passed_of_10": 10,
+      "seconds": 30.2
+    },
+    {
+      "case": "three real 1",
+      "tables": 150,
+      "tables_with_a_false_claim": 5,
+      "same_believing_every_pattern": 97,
+      "real_found": 0.913,
+      "real_found_believing_every_pattern": 0.996,
+      "checks_passed_of_10": 10,
+      "seconds": 29.7
+    },
+    {
+      "case": "three real 2",
+      "tables": 150,
+      "tables_with_a_false_claim": 2,
+      "same_believing_every_pattern": 99,
+      "real_found": 0.916,
+      "real_found_believing_every_pattern": 0.998,
+      "checks_passed_of_10": 10,
+      "seconds": 29.7
+    },
+    {
+      "case": "three real 3",
+      "tables": 150,
+      "tables_with_a_false_claim": 3,
+      "same_believing_every_pattern": 106,
+      "real_found": 0.933,
+      "real_found_believing_every_pattern": 0.996,
+      "checks_passed_of_10": 10,
+      "seconds": 29.6
+    }
+  ]
+}

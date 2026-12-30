@@ -149,3 +149,65 @@ def test_every_entry_in_the_list_is_complete():
 
 def test_finds_published_solvers():
     assert online(["number"], github({})) == [{"source": "github:ann/tiny", "about": "Picks a number", "stars": 3}]
+
+
+def many(**repositories: dict[str, str]):
+    """Several repositories of one owner."""
+    return lambda url: next(github(files)(url) for name, files in repositories.items() if f"/ann/{name}/" in url)
+
+
+def needs(name: str, **asked: str) -> dict[str, str]:
+    lines = "".join(f"  {n}: {{ version: \"{v}\", source: github:ann/{n} }}\n" for n, v in asked.items())
+    return {"solver.yaml": TINY_YAML.replace("name: tiny", f"name: {name}") + ("requires:\n" + lines if lines else ""), "solver.py": TINY}
+
+
+def names(home) -> set[str]:
+    return {f.parent.name for f in home.glob("*/solver.yaml")}
+
+
+def test_what_a_solver_needs_comes_with_it(home):
+    asked = []
+    get = many(top=needs("top", middle=">=0.1.0, <1.0.0"), middle=needs("middle", low=">=0.1.0"), low=needs("low"))
+    assert install("github:ann/top", lambda m, origin, _: asked.append((m.name, origin["needed_by"])) or True, get)
+    assert asked == [("low", "middle"), ("middle", "top"), ("top", "")] and names(home) == {"top", "middle", "low"}
+    with pytest.raises(ValueError, match="middle needs low"):
+        uninstall("low")
+    with pytest.raises(ValueError, match="would break"):
+        install("github:ann/low", yes, many(low={**needs("low"), "solver.yaml": needs("low")["solver.yaml"].replace("version: 0.1.0", "version: 0.0.9")}))
+    for name in ("top", "middle", "low"):
+        uninstall(name)
+    assert names(home) == set()
+
+
+@pytest.mark.parametrize("repositories, says", [
+    ({"top": needs("top", low=">=2.0.0"), "low": needs("low")}, "holds low 0.1.0"),
+    ({"top": needs("top", low=">=0.1.0"), "low": needs("low", top=">=0.1.0")}, "in a circle"),
+    ({"top": needs("top", low=">=0.1.0"), "low": needs("other")}, "holds other"),
+])
+def test_nothing_stays_when_a_need_cannot_be_met(home, repositories, says):
+    with pytest.raises(ValueError, match=says):
+        install("github:ann/top", yes, many(**repositories))
+    assert names(home) == set()
+
+
+def test_nothing_stays_when_the_solver_itself_is_refused(home):
+    get = many(top=needs("top", low=">=0.1.0"), low=needs("low"))
+    assert install("github:ann/top", lambda m, *_: m.name == "low", get) is None and names(home) == set()
+
+
+def test_a_benchmark_comes_with_the_solver_it_measured(capsys):
+    measured = json.dumps({"solver": "tiny", "version": "0.0.9", "about": "three numbers", "summary": {"right": 3, "rows": [1]}, "cases": []})
+    install("github:ann/tiny/tiny", yes, github({**TREE, "tiny/benchmark.json": measured}))
+    assert main(["inspect", "tiny"]) == 0
+    said = capsys.readouterr().out
+    assert "Benchmark of version 0.0.9, as its author measured it" in said and "right: 3" in said and "rows" not in said
+    # One that cannot be read is left out, and the solver still works.
+    install("github:ann/tiny/tiny", yes, github({**TREE, "tiny/benchmark.json": "{"}))
+    assert main(["inspect", "tiny"]) == 0 and "Benchmark" not in capsys.readouterr().out
+
+
+def test_a_bare_name_is_answered_for_what_is_here(capsys):
+    assert main(["install", "inventory-optimizer"]) == 0 and "installed already" in capsys.readouterr().out
+    assert main(["install", "energy-audit"]) != 0 and "energy-saver, which you have, does that" in capsys.readouterr().err
+    assert main(["install", "no-such-thing"]) != 0 and "--online" in capsys.readouterr().err
+    assert main(["search", "energy-audit"]) == 0 and "energy-saver" in capsys.readouterr().out

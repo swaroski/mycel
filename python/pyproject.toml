@@ -14,12 +14,28 @@ dependencies = ["pydantic>=2.6", "PyYAML>=6"]
 [project.optional-dependencies]
 optimize = ["numpy>=1.24", "scipy>=1.11"]
 cpsat = ["ortools>=9.10"]
+# Two more engines, to put a question to a second one.
+scip = ["pyscipopt>=5"]
+z3 = ["z3-solver>=4.12"]
 # PyVRP changes its interface between minor versions.
 routing = ["numpy>=1.24", "pyvrp>=0.11,<0.12"]
+code = ["pytest>=8"]
 pdf = ["pypdf>=4", "Pillow>=10"]
+# For solvers you write. Name the engine under `compute` in solver.yaml.
+pyomo = ["pyomo>=6.7", "highspy>=1.7"]
+sympy = ["sympy>=1.12"]
+simpy = ["simpy>=4.1"]
+sumo = ["libsumo>=1.20"]
+sklearn = ["scikit-learn>=1.4"]
+torch = ["torch>=2.2"]
+statsforecast = ["statsforecast>=1.7"]
+duckdb = ["duckdb>=1"]
+polars = ["polars>=1"]
+networkx = ["networkx>=3.2"]
+geo = ["geopandas>=1", "osmnx>=2", "rasterio>=1.3"]
 # Only to read the public failure data of one benchmark.
 bench = ["pyarrow>=15"]
-all = ["mycel[optimize,cpsat,routing,pdf]"]
+all = ["mycel[optimize,cpsat,scip,z3,routing,code,pdf]"]
 dev = ["mycel[all]", "pytest>=8"]
 
 [project.scripts]
@@ -29,7 +45,7 @@ mycel = "mycel.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-mycel = ["reviewed.json", "solvers/*/*.yaml", "solvers/*/example/*", "solvers/*/example/documents/*"]
+mycel = ["reviewed.json", "solver.template.json", "solvers/*/*.yaml", "solvers/*/benchmark.json", "solvers/*/*.lean", "solvers/*/example/*", "solvers/*/example/documents/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

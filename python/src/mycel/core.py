@@ -19,12 +19,13 @@ from abc import ABC, abstractmethod
 from collections.abc import Callable, Iterable
 from importlib import metadata
 from pathlib import Path
-from typing import Any, ClassVar, Literal
+from typing import Annotated, Any, ClassVar, Literal
 
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
 from . import __version__
+from .compute import ENGINES, PROGRAMS, require
 
 BUILTIN = Path(__file__).parent / "solvers"
 _CONSTRAINT = re.compile(r"^\s*([a-z][a-z0-9_]*)\s*(>=|<=|==)\s*(-?\d+(?:\.\d+)?)\s*(%?)\s*$")
@@ -206,6 +207,9 @@ class Result(Strict):
         problem = {**self.record.get("problem", {}), "datasets": inputs, "solver": self.solver}
         (folder / "problem.json").write_text(json.dumps(problem, indent=2) + "\n", "utf-8")
         (folder / "result.json").write_text(self.model_dump_json(indent=2) + "\n", "utf-8")
+        from .skills.reports import page
+
+        (folder / "report.html").write_text(page(self), "utf-8")
         return folder
 
 
@@ -224,6 +228,18 @@ class OutputSpec(Strict):
     columns: list[str] = Field(default_factory=list, description="Left out when they are those of the file it came from")
 
 
+class Requirement(Strict):
+    """Another solver that this one uses, and where to get it if it is not there."""
+
+    version: str = Field(description="The versions that suit, as `>=1.2.0` or `>=1.2.0, <2.0.0`", pattern=r"^(>=|<=|==|<|>)\d+\.\d+\.\d+(, ?(>=|<=|==|<|>)\d+\.\d+\.\d+)*$")
+    source: str = Field("", description="As `mycel install` takes it, `github:owner/repository/folder@version`")
+
+    def suits(self, version: str) -> bool:
+        mine = _version(version)
+        test = {">=": mine.__ge__, "<=": mine.__le__, "==": mine.__eq__, "<": mine.__lt__, ">": mine.__gt__}
+        return all(test[re.match(r"[<>=]+", part)[0]](_version(part)) for part in self.version.replace(" ", "").split(","))  # type: ignore[index]
+
+
 class Manifest(Strict):
     """`solver.yaml`, the package specification."""
 
@@ -234,21 +250,31 @@ class Manifest(Strict):
     entry: str = Field("", pattern=r"^([a-z_][a-z0-9_]*:[A-Za-z_][A-Za-z0-9_]*)?$")
     steps: list[dict[str, Any]] = Field(default_factory=list, description="In a flow, the solvers it runs in turn, in place of an entry")
     license: str = "Apache-2.0"
+    requires: dict[str, Requirement] = Field(default_factory=dict, description="Other solvers it uses, by name")
     problem_types: list[str]
     keywords: list[str] = Field(default_factory=list)
     objective: str
     datasets: dict[str, DatasetSpec]
-    constraints: dict[str, str] = Field(default_factory=dict)
+    constraints: dict[str, str] = Field(default_factory=dict, description="Limits that no answer may break")
+    preferences: dict[str, str] = Field(default_factory=dict, description="What it tries for and gives up where it has to")
     outputs: dict[str, OutputSpec] = Field(default_factory=dict)
     compute: list[str] = Field(default_factory=list)
     optional_compute: list[str] = Field(default_factory=list)
     skills: list[str] = Field(default_factory=list)
+    strategies: dict[str, str] = Field(default_factory=dict, description="The ways it tries, by the names its answers give them. The first is the simple one that the others are compared with")
     verification: list[str]
     metrics: list[str]
-    resources: dict[str, int] = Field(default_factory=dict)
+    resources: dict[str, Annotated[int, Field(gt=0)]] = Field(default_factory=dict, description="The most it gets on a server: `memory_mb`, `seconds` and `processors`")
     permissions: dict[str, bool] = Field(default_factory=lambda: {"network": False, "write_files": False})
     agent_brief: str = Field(description="What an AI agent should know before it calls this solver")
     limitations: list[str]
+
+    @field_validator("compute", "optional_compute")
+    @classmethod
+    def _known(cls, engines: list[str]) -> list[str]:
+        if unknown := [e for e in engines if e not in ENGINES and e not in PROGRAMS]:
+            raise ValueError(f"mycel does not know {', '.join(unknown)}. It knows {', '.join([*ENGINES, *PROGRAMS])}")
+        return engines
 
 
 def _explain(e: ValidationError) -> list[str]:
@@ -294,6 +320,15 @@ def solver_roots() -> list[Path]:
     return [r for r in dict.fromkeys([installed_root(), *extra]) if r.is_dir()]
 
 
+def lacking(raw: dict[str, Any]) -> list[tuple[str, Requirement, str | None]]:
+    """What a manifest asks for that is not here, with the version that is, if another one is."""
+    if not isinstance(asked := raw.get("requires") or {}, dict):
+        raise ValueError("requires maps the names of solvers to a version and a source")
+    here = {r["name"]: str(r.get("version")) for r in map(raw_manifest, reversed(solver_folders())) if "name" in r} if asked else {}
+    needs = {str(name): Requirement(**r) if isinstance(r, dict) else Requirement(version=r) for name, r in asked.items()}
+    return [(name, r, here.get(name)) for name, r in needs.items() if name not in here or not r.suits(here[name])]
+
+
 def solver_folders() -> list[Path]:
     """Built-in solvers first, so nothing installed later can take their names."""
     roots = [BUILTIN, *solver_roots()]
@@ -315,17 +350,60 @@ def _read() -> list[tuple[Path, Manifest, str | None]]:
     return out
 
 
+def _package(name: str) -> tuple[Path, Manifest, str]:
+    """Finds a solver, makes sure that it may be used, and gives the name its
+    folder is imported under. Runs none of its code."""
+    folder = Path(name) if (Path(name) / "solver.yaml").is_file() else None
+    if folder is None:
+        # By the raw name: to read a flow is to load its steps, which leads back here.
+        folder = next((f for f in solver_folders() if raw_manifest(f).get("name") == name), None)
+    if folder is None:
+        raise LookupError(f"no solver is called {name!r}; there are: {', '.join(m.name for m in catalogue())}")
+    manifest = read_manifest(folder)
+    if _version(manifest.mycel) > _version(__version__):
+        raise LookupError(f"{manifest.name} needs mycel {manifest.mycel}, and this is {__version__}")
+    origin = folder.parent / f"{folder.name}.json"
+    if folder.parent == installed_root() and json.loads(origin.read_text("utf-8"))["sha256"] != tree_digest(folder):
+        raise LookupError(f"{manifest.name} was changed since it was installed. Install it again")
+    # Each solver folder is imported as a package, so its files can import each other.
+    package = "mycel_solver_" + manifest.name.replace("-", "_") + "_" + digest(str(folder.resolve()))[:8]
+    if package not in sys.modules:
+        spec = importlib.util.spec_from_loader(package, loader=None, is_package=True)
+        assert spec is not None
+        root = importlib.util.module_from_spec(spec)
+        root.__path__ = [str(folder)]
+        sys.modules[package] = root
+    return folder, manifest, package
+
+
+def skill_packages() -> list[str]:
+    """The solvers that were added and bring skills of their own, in `skills.py`."""
+    return [str(raw_manifest(f)["name"]) for f in solver_folders() if f.parent != BUILTIN and (f / "skills.py").is_file() and "name" in raw_manifest(f)]
+
+
 def catalogue() -> list[Manifest]:
     return [manifest for _, manifest, wrong in _read() if not wrong]
+
+
+def measured(folder: Path) -> dict[str, Any] | None:
+    """What the author's benchmark came to: `benchmark.json` beside the solver, as
+    `mycel benchmark --out` writes it."""
+    try:
+        raw = json.loads((folder / "benchmark.json").read_text("utf-8"))
+        return {"version": str(raw["version"]), "about": str(raw["about"])[:600], "summary": {str(k): v for k, v in list(raw["summary"].items())[:12] if isinstance(v, (int, float, str)) or v is None}}
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return None
 
 
 def described(folder: Path, manifest: Manifest, wrong: str | None = None) -> dict[str, Any]:
     """A solver as a program needs it: the manifest, the parameters as JSON schema, the
     example problem, and what is missing if it cannot run here. Runs the solver's code."""
-    row = {**manifest.model_dump(), "parameters": {}, "missing": wrong, "example": None}
+    row = {**manifest.model_dump(), "parameters": {}, "missing": wrong, "example": None, "benchmark": measured(folder), "compared_with": next(iter(manifest.strategies), None)}
     if wrong:
         return row
     try:
+        for engine in manifest.compute:
+            require(engine)
         row["parameters"] = Solver.load(str(folder)).Params.model_json_schema().get("properties", {})
         example = folder / "example" / "problem.yaml"
         if example.is_file():
@@ -367,18 +445,7 @@ class Solver(ABC):
     def load(name: str) -> Solver:
         """A solver by name, or by the path of a folder holding its `solver.yaml`.
         Loading a solver from a path runs its code, so only load ones you trust."""
-        folder = Path(name) if (Path(name) / "solver.yaml").is_file() else None
-        if folder is None:
-            # By the raw name: to read a flow is to load its steps, which leads back here.
-            folder = next((f for f in solver_folders() if raw_manifest(f).get("name") == name), None)
-        if folder is None:
-            raise LookupError(f"no solver is called {name!r}; there are: {', '.join(m.name for m in catalogue())}")
-        manifest = read_manifest(folder)
-        if _version(manifest.mycel) > _version(__version__):
-            raise LookupError(f"{manifest.name} needs mycel {manifest.mycel}, and this is {__version__}")
-        origin = folder.parent / f"{folder.name}.json"
-        if folder.parent == installed_root() and json.loads(origin.read_text("utf-8"))["sha256"] != tree_digest(folder):
-            raise LookupError(f"{manifest.name} was changed since it was installed. Install it again")
+        folder, manifest, package = _package(name)
         if manifest.steps:
             from .flow import Flow
 
@@ -386,14 +453,6 @@ class Solver(ABC):
             whole.manifest = manifest
             return whole
         module, cls = manifest.entry.split(":")
-        # Each solver folder is imported as a package, so its files can import each other.
-        package = "mycel_solver_" + manifest.name.replace("-", "_") + "_" + digest(str(folder.resolve()))[:8]
-        if package not in sys.modules:
-            spec = importlib.util.spec_from_loader(package, loader=None, is_package=True)
-            assert spec is not None
-            root = importlib.util.module_from_spec(spec)
-            root.__path__ = [str(folder)]
-            sys.modules[package] = root
         solver: Solver = getattr(importlib.import_module(f"{package}.{module}"), cls)()
         solver.manifest, solver.folder = manifest, folder
         return solver
@@ -584,17 +643,20 @@ def replay(folder: str | Path) -> list[Check]:
     return [_inputs_unchanged(problem, old), Check(name="replay", kind="independent", passed=same, detail=detail)]
 
 
-def classify(problem: Problem) -> list[tuple[str, float]]:
+def classify(problem: Problem, leaning: dict[str, float] | None = None) -> list[tuple[str, float]]:
     """Solvers that suit the problem, best first, scored by plain matching of
-    words and dataset roles. No model is involved."""
-    words = set(re.findall(r"[a-z]{3,}", problem.objective.lower()))
+    words and dataset roles. No model is involved. `leaning` adds a little for
+    solvers that did well before (see `mycel.lessons`)."""
+    # Without a plural s, so that clinics find a solver for a clinic.
+    plain = lambda text: {re.sub(r"(?<=[^s]{3})s$", "", w) for w in re.findall(r"[a-z0-9]{3,}", text.lower())}  # noqa: E731
+    words = plain(problem.objective)
     names = {c.name for c in problem.limits()}
     scored = []
     for m in catalogue():
-        about = {w for k in m.keywords for w in k.lower().split()}
+        about = plain(" ".join(m.keywords))
         required = {r for r, s in m.datasets.items() if s.required}
         fit = 2.0 * len(problem.datasets.keys() & required) / max(1, len(required))
         fit += len(words & about) / max(3, len(words)) + 0.5 * len(names & m.constraints.keys())
         if fit > 0:
-            scored.append((m.name, round(fit, 3)))
+            scored.append((m.name, round(fit + (leaning or {}).get(m.name, 0.0), 3)))
     return sorted(scored, key=lambda s: (-s[1], s[0]))

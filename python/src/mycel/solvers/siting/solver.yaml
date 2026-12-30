@@ -23,6 +23,8 @@ constraints:
   sites: How many sites may be open in all, `<=`.
   budget: The most that opening may cost, `<=`.
   farthest: The longest way anyone may have, `<=`.
+preferences:
+  nobody_far_away: A second plan shortens the longest way, to show what that costs everybody else.
 outputs:
   places:
     description: Every place with its nearest open site.
@@ -31,14 +33,19 @@ outputs:
     description: The open sites with the people they serve.
     columns: [site, new, cost, people]
 compute: [highs]
-skills: [tables.read]
+optional_compute: [scip, z3]
+skills: [tables.read, geography.distance, constraints.at_most, constraints.broken]
+strategies:
+  next to the largest places: Opens near the largest places first.
+  shortest ways: The least travel for all people together, with a bound that shows how close to the best it is.
+  nobody far away: Shortens the longest way first.
 verification:
   - The nearest open site of every place found again, and all ways added up
   - Cost, number of sites and the longest way recomputed against the limits
   - Every swap of one chosen site for another tried, to see that none does better
   - The lower bound worked out again from its multipliers, which proves how far the plan can be from the best
 metrics: [average_distance, farthest, sites_opened, cost, gap, proven_optimal]
-resources: { memory_mb: 2048, seconds: 60 }
+resources: { memory_mb: 2048, seconds: 120 }
 permissions: { network: false, write_files: false }
 agent_brief: Take population figures from the census office and say from which year. Ask what counts as too far. Where the budget is undecided, show the scenarios instead of picking one. Give positions as they are in the files. Never compute distances yourself, since `distances` is for real road distances.
 limitations:

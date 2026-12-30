@@ -14,7 +14,7 @@ from typing import Any
 import yaml
 from pydantic import Field, ValidationError, field_validator
 
-from .core import Candidate, Check, Constraint, DatasetSpec, Finding, Infeasible, Manifest, NeedsInput, Problem, Solver, Strict, TooLarge, _explain, raw_manifest, read_manifest, solver_folders
+from .core import Candidate, Check, Constraint, DatasetSpec, Finding, Infeasible, Manifest, NeedsInput, Problem, Requirement, Solver, Strict, TooLarge, _explain, classify, raw_manifest, read_manifest, solver_folders
 from .written import free
 
 NAME = r"^[a-z][a-z0-9]{0,20}$"
@@ -35,6 +35,7 @@ class Definition(Strict):
     mycel: str = Field(">=0.1.0", pattern=r"^>=\d+\.\d+\.\d+$")
     license: str = "Apache-2.0"
     summary: str = Field(min_length=1, max_length=400)
+    requires: dict[str, Requirement] = Field(default_factory=dict, description="The versions its solvers have to have, and where to get those that do not come with mycel")
     steps: list[Step] = Field(min_length=1, max_length=8)
 
     @field_validator("steps")
@@ -111,7 +112,7 @@ def manifest(d: Definition) -> Manifest:
     each = lambda key: list(dict.fromkeys(x for m in made.values() for x in getattr(m, key)))  # noqa: E731
     return Manifest(
         name=d.name, version=d.version, mycel=d.mycel, summary=d.summary, license=d.license, problem_types=["flow"], keywords=each("keywords"), objective=d.summary, datasets=datasets,
-        constraints=limits, compute=each("compute"), optional_compute=each("optional_compute"), skills=each("skills"), outputs=made[d.steps[-1].name].outputs,
+        constraints=limits, resources={"memory_mb": max(m.resources.get("memory_mb", 8192) for m in made.values())}, compute=each("compute"), optional_compute=each("optional_compute"), skills=each("skills"), outputs=made[d.steps[-1].name].outputs,
         verification=[f"{s.name}: {v}" for s in d.steps for v in made[s.name].verification], metrics=["steps", *made[d.steps[-1].name].metrics],
         agent_brief=" ".join(f"Step {s.name}: {made[s.name].agent_brief}" for s in d.steps), limitations=[f"{s.name}: {v}" for s in d.steps for v in made[s.name].limitations],
         steps=[s.model_dump() for s in d.steps],
@@ -130,6 +131,46 @@ def save(raw: dict[str, Any], into: Path) -> Path:
     part.write_text(json.dumps(d.model_dump(), indent=2) + "\n", "utf-8")
     part.replace(folder / "solver.yaml")
     return folder
+
+
+def joined(problem: Problem) -> dict[str, Any] | None:
+    """A flow for a problem whose question suits a solver that lacks a file, when
+    another solver can make that file from the ones given. None when one solver will
+    do, or nothing fits. Tables fit by their columns, so no model has to guess."""
+    known = {}
+    for folder in solver_folders():
+        raw = raw_manifest(folder)
+        if "steps" not in raw and raw.get("name") not in known:
+            try:
+                known[raw.get("name")] = read_manifest(folder)
+            except ValueError:
+                continue
+    given = problem.datasets.keys()
+    needs = lambda m: {r for r, spec in m.datasets.items() if spec.required}  # noqa: E731
+    # The files are left out, or the solver that takes them would always win.
+    for name, _ in classify(problem.model_copy(update={"datasets": {}}))[:1]:
+        last = known.get(name)
+        if last is None or not (missing := needs(last) - given):
+            return None
+        # One shared column is too little to say that two tables mean the same.
+        if len(missing) > 1 or len(wanted := set(last.datasets[role := next(iter(missing))].columns)) < 2:
+            continue
+        for first in known.values():
+            tables = [t for t, spec in first.outputs.items() if wanted <= set(spec.columns)]
+            if first.name == name or not tables or not needs(first) or not needs(first) <= given:
+                continue
+            limits = {n: [str(c) for c in problem.limits() if c.name in m.constraints] for n, m in (("last", last), ("first", first))}
+            if len(set(limits["last"] + limits["first"])) < len(problem.constraints):
+                continue  # a limit that neither knows must not get lost
+            use = lambda m: {r: r for r in m.datasets if r in given}  # noqa: E731
+            return {
+                "name": f"{first.name}-{name}"[:60].rstrip("-"), "summary": f"{first.name} makes {role} for {name}.",
+                "steps": [
+                    {"name": "first", "solver": first.name, "datasets": use(first), "constraints": limits["first"]},
+                    {"name": "last", "solver": name, "datasets": {**use(last), role: f"first.{tables[0]}"}, "constraints": limits["last"], "parameters": problem.parameters},
+                ],
+            }
+    return None
 
 
 class Flow(Solver):

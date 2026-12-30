@@ -43,6 +43,9 @@ class Tiny(Solver):
         return f"{best.solution['number']}", []
 ```
 
+`mycel new my-solver` writes a slightly larger one that works, with a table to read, a
+separate checker and an example, for you to change.
+
 Run it by path, or put its parent folder in `MYCEL_SOLVERS` so that
 `mycel list` finds it by name:
 
@@ -85,6 +88,114 @@ Set `folder: true` on a dataset that takes a folder of files. Put an example in
 Name the tables in the solution that another solver could use under `outputs`,
 with a description and their columns. A flow can then take them.
 
+## Solvers and engines it needs
+
+Name the engines you import under `compute`. The Solve page then says what is missing
+when one is not installed. `mycel.compute.ENGINES` lists the ones Mycel knows.
+
+`compute.execute` runs any other program, with a time limit and without your
+environment. `compute.build` compiles one file of Rust. Name `rust` under `compute`
+for that:
+
+```python
+program = compute.build(source, folder)
+code, printed = compute.execute([program], folder, seconds, "1 2 3")
+```
+
+`code` is None when the program had to be stopped.
+
+If your solver calls another one, say which versions suit and where to get it:
+
+```yaml
+requires:
+  route-cleaner: { version: ">=1.2.0, <2.0.0", source: "github:owner/repo/route-cleaner@v1.2.0" }
+```
+
+`mycel install` then fetches that solver too, after it has asked, and `mycel uninstall`
+keeps it for as long as yours is there.
+
+## Preferences and strategies
+
+`constraints` are limits that no answer may break. Name what your solver tries for and may
+give up under `preferences`, and say what decides between them. `strategies` lists the ways
+it tries, by the names your candidates have, with the baseline first. `mycel inspect` and
+the Solve page show both.
+
+## Limits and a benchmark
+
+`resources` in the manifest is the most your solver gets on a server: `memory_mb`,
+`seconds` and `processors`. A run that needs more memory or time is stopped. Leave out
+`processors` if it can use them all.
+
+With a `bench.py`, `mycel benchmark <name> --out benchmark.json` measures it. Publish that
+file in the solver's folder, and `mycel inspect` and the Solve page show what it came to.
+
+## Skills
+
+`mycel skills` lists the functions that solvers share, such as `tables.read`,
+`forecasting.hourly` and `graphs.shortest`. Import them from `mycel.skills`, or load one
+by name, and list the ones you use under `skills`:
+
+```python
+from mycel.skills import load
+
+rank = load("retrieval.rank")
+```
+
+To offer skills of your own, put them in `skills.py` in the solver's folder and name
+them after it:
+
+```python
+from mycel.skills import skill
+
+@skill("route-cleaner.distance", "1.0.0")
+def distance(a, b):
+    """What it does, in one sentence."""
+```
+
+A solver that requires yours can then use `load("route-cleaner.distance")`.
+
+## Publishing an agent or a tool
+
+Both are a folder with a `package.yaml` and no code. `mycel install`, `sign` and
+`review` treat them like solvers.
+
+An agent is a brief that people can give an objective to:
+
+```yaml
+kind: agent
+name: stock-keeper
+version: 1.0.0
+mycel: ">=0.1.0"
+summary: Looks after stock levels.
+brief: |
+  Read the stock list first, and say which products have no sales history.
+tools: [tool.shell_exec, solver.run]
+requires:
+  route-cleaner: {version: ">=1.0.0", source: "github:you/route-cleaner"}
+```
+
+`tools` is the most it gets. The person can leave out more of them, and every call still
+goes through the grant, the policy and approval. Left out, it gets the tools the
+server has. `requires` installs the solvers it needs.
+
+A tool is the address of a service, either an MCP server or an API with an OpenAPI
+document:
+
+```yaml
+kind: tool
+name: tide-tables
+version: 1.0.0
+mycel: ">=0.1.0"
+summary: The tides of a harbour.
+service: mcp
+url: https://tides.example.com/mcp
+tools: [tides_today]
+```
+
+Installing it calls nothing. It appears under Connections, where a person connects it.
+`tools` names the ones to keep. The server reads new packages when it starts.
+
 ## Before you share one
 
 - Add a `bench.py` with `ABOUT`, `cases(quick)`, `run(case)` and
@@ -98,7 +209,8 @@ with a description and their columns. A flow can then take them.
 
 `Write a solver` on the Solve page opens the same solver as a form: its tables and
 limits as fields, `solver.py` and `check.py` as code, and an example to run it on.
-It starts from one that works. Saving loads the solver once in the server's
+It starts from one that works, or from a draft that the server's language model
+writes from your description. Saving loads the solver once in the server's
 sandbox, and shows the line of a mistake. What you save is an ordinary solver
 folder, in the folder next to the server's database whose name ends in
 `-solves-flows`.

@@ -1,12 +1,14 @@
 import json
 import shutil
+import subprocess
+import sys
 
 import pytest
 
 from mycel import NeedsInput, Problem, Solver, classify
 from mycel.cli import main
 from mycel.compute import LinearModel
-from mycel.core import BUILTIN, Constraint, catalogue, listing, replay, reverify
+from mycel.core import BUILTIN, Constraint, catalogue, listing, read_manifest, replay, reverify
 from mycel.skills import skills, tables
 
 AUDIT = BUILTIN / "audit" / "example" / "problem.yaml"
@@ -86,13 +88,14 @@ def test_a_saved_run_can_be_replayed_and_an_edit_is_noticed(tmp_path):
 
 
 def test_every_builtin_solver_is_described_and_found_by_its_problem():
-    assert {m.name for m in catalogue()} == {"data-quality", "document-audit", "energy-saver", "experiment-analyst", "incident-finder", "inventory-optimizer", "project-planner", "site-planner", "spending-review", "timetable-planner", "vehicle-router", "workforce-scheduler"}
-    for folder in ("audit", "energy", "experiment", "incident", "inventory", "project", "quality", "routing", "siting", "spending", "timetable", "workforce"):
+    assert {m.name for m in catalogue()} == {"theorem-prover", "hypothesis-finder", "agent-review", "architecture-review", "distribution-planner", "cloud-costs", "code-repair", "data-quality", "document-audit", "energy-saver", "experiment-analyst", "incident-finder", "inventory-optimizer", "literature-finder", "project-planner", "site-planner", "spending-review", "timetable-planner", "traffic-planner", "vehicle-router", "workforce-scheduler"}
+    for folder in ("audit", "billing", "energy", "experiment", "incident", "inventory", "literature", "project", "quality", "repair", "routing", "siting", "spending", "timetable", "workforce", "agents", "architecture", "distribution", "traffic", "theorem", "hypothesis"):
         problem = Problem.from_file(BUILTIN / folder / "example" / "problem.yaml")
         name = next(m.name for m in catalogue() if Solver.load(m.name).folder.name == folder)
         assert classify(problem)[0][0] == name
     assert classify(Problem(objective="write a poem")) == []
-    assert "tables.read" in skills()
+    assert classify(Problem(objective="Which clinics should we open so that people travel least?"))[0][0] == "site-planner"
+    assert {s for m in catalogue() for s in m.skills} <= skills().keys()
 
 
 def test_tables_report_bad_cells_with_their_line(tmp_path):
@@ -142,3 +145,19 @@ def test_command_line(tmp_path, capsys, monkeypatch):
     capsys.readouterr()
     assert main(["solve", "document-audit"]) == 2 and "Add a invoices" not in capsys.readouterr().out.replace("Add a invoices dataset", "")
     assert main(["solve", "nothing"]) == 1
+
+
+def test_every_solver_says_which_ways_it_tries():
+    for folder in BUILTIN.glob("*/solver.yaml"):
+        m, code = read_manifest(folder.parent), (folder.parent / "solver.py").read_text("utf-8")
+        assert len(m.strategies) >= 2, m.name
+        # Under the names that an answer uses, or they would lead nowhere.
+        assert not [s for s in m.strategies if s not in code and s.replace(" ", "_") not in code], m.name
+
+
+def test_what_an_engine_prints_stays_out_of_the_answer(tiny, tmp_path):
+    noisy = TINY.replace("    def prepare(self, problem, params):\n", "    def prepare(self, problem, params):\n        import ctypes; ctypes.CDLL(None).puts(b'noise from C')\n")
+    assert noisy != TINY
+    (tmp_path / "tiny" / "solver.py").write_text(noisy)
+    done = subprocess.run([sys.executable, "-m", "mycel", "solve", str(tmp_path / "tiny"), "--constraint", "at_least >= 7", "--json", "--out", "none"], capture_output=True, text=True)
+    assert json.loads(done.stdout)["solution"]["number"] == 7 and "noise" not in done.stderr

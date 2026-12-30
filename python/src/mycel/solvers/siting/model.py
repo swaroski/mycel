@@ -153,7 +153,7 @@ def plan(t: Town, seconds: float) -> Plan | None:
     return Plan(best, cost, min(top, cost), kept)
 
 
-def cover(t: Town, seconds: float) -> tuple[str, list[int]]:
+def cover(t: Town, seconds: float, engine: str = "highs") -> tuple[str, list[int]]:
     """Any allowed set of sites that leaves nobody without a way."""
     from mycel.compute import LinearModel
 
@@ -165,7 +165,7 @@ def cover(t: Town, seconds: float) -> tuple[str, list[int]]:
     m.add({j: 1.0 for j in range(len(t.cost))}, high=t.most)
     if np.isfinite(t.budget):
         m.add({j: float(c) for j, c in enumerate(t.cost) if c and not t.fixed[j]}, high=t.budget + 1e-9)
-    found = m.solve("highs", seconds, gap=1.0)
+    found = m.solve(engine, seconds, gap=1.0)
     return found.status, [j for j, v in enumerate(found.values) if v > 0.5] if found.values else []
 
 

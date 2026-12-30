@@ -80,7 +80,9 @@ class TimetablePlanner(Solver):
             other = model.School(**{**s.__dict__, **change})
             if model.place(other, seconds / 3, seed, model.by_hand(other)).status == "solved":
                 reasons.append(f"It works {words}.")
-        raise Infeasible(reasons, [Check(name="infeasible", kind="cross_solver", passed=None, detail="CP-SAT proved it; no second engine was asked")], {})
+        other = compute.second("cpsat")
+        passed, detail = compute.confirm(model.in_rooms(s), other, seconds, seed) if other else (None, "CP-SAT proved it; no second engine is installed")
+        raise Infeasible(reasons, [Check(name="infeasible", kind="cross_solver", passed=passed, detail=detail)], {})
 
     def check(self, problem: Problem, params: Params, solution: dict[str, Any]) -> list[Check]:
         if "ectt" in problem.datasets:

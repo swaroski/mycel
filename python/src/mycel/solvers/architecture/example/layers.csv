@@ -1,0 +1,10 @@
+prefix,layer
+shop.settings,0
+shop.store,1
+shop.mail,2
+shop.catalog,2
+shop.users,2
+shop.pay,2
+shop.orders,3
+shop.reports,3
+shop.web,4

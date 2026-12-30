@@ -79,13 +79,17 @@ class ProjectPlanner(Solver):
                 total["finish_date"] = model.workday(params.start, max(end, 1) - 1, params.weekends).isoformat()
         solution = {"tasks": rows, "totals": total}
         metrics: dict[str, Any] = {**total, "critical_path_days": data.chain}
-        if any(t.spread and len(t.ways) == 1 for t in p.tasks):
+        if any(model.varies(t) for t in p.tasks):
             runs = model.simulate(p, plan.starts, plan.ways, params.simulations, data.seed)
-            at = lambda share: round(runs[min(len(runs) - 1, int(share * len(runs)))], 1)  # noqa: E731
-            metrics |= {"finish_days_p50": at(0.5), "finish_days_p80": at(0.8), "finish_days_p95": at(0.95)}
-            solution["simulated"] = [{"chance": c, "finish_days": at(c)} for c in (0.1, 0.25, 0.5, 0.75, 0.8, 0.9, 0.95)]
+            ends, costs = sorted(e for e, _ in runs), sorted(c / 100 for _, c in runs)
+            at = lambda of, share, digits: round(of[min(len(of) - 1, int(share * len(of)))], digits)  # noqa: E731
+            metrics |= {"finish_days_p50": at(ends, 0.5, 1), "finish_days_p80": at(ends, 0.8, 1), "finish_days_p95": at(ends, 0.95, 1), "cost_p50": at(costs, 0.5, 2), "cost_p80": at(costs, 0.8, 2)}
+            solution["simulated"] = [{"chance": c, "finish_days": at(ends, c, 1), "cost": at(costs, c, 2)} for c in (0.1, 0.25, 0.5, 0.75, 0.8, 0.9, 0.95)]
+            solution["overruns"] = model.overruns(p, plan.starts, plan.ways)
             if p.deadline is not None:
-                metrics["chance_of_deadline"] = round(sum(r <= p.deadline for r in runs) / len(runs), 3)
+                metrics["chance_of_deadline"] = round(sum(e <= p.deadline for e in ends) / len(ends), 3)
+            if p.budget is not None:
+                metrics["chance_of_budget"] = round(sum(c <= p.budget / 100 for c in costs) / len(costs), 3)
         score = (cents, end) if params.priority == "cheapest" else (end, cents)
         return Candidate(name=name, solution=solution, metrics=metrics, score=score[0] * 1e10 + score[1])
 
@@ -128,7 +132,9 @@ class ProjectPlanner(Solver):
                 reasons.append(f"Without the {'budget' if cheapest else 'deadline'}, the project can {words.format(got)}{kept}" + ("." if plan.status == "optimal" else ", as far as the search got."))
         if not reasons:
             reasons.append("The deadline and the budget cannot both be kept, and dropping either one alone does not help.")
-        raise Infeasible(reasons, [Check(name="infeasible", kind="cross_solver", passed=None, detail="CP-SAT proved it; no second engine was asked")], solution)
+        other = compute.second("cpsat")
+        passed, detail = compute.confirm(model.by_day(p), other, seconds, data.seed) if other else (None, "CP-SAT proved it; no second engine is installed")
+        raise Infeasible(reasons, [Check(name="infeasible", kind="cross_solver", passed=passed, detail=detail)], solution)
 
     def check(self, problem: Problem, params: Params, solution: dict[str, Any]) -> list[Check]:
         if "rcp" in problem.datasets:
@@ -149,6 +155,12 @@ class ProjectPlanner(Solver):
         if "finish_days_p80" in m:
             chance = f" The deadline is met in {m['chance_of_deadline']:.1%} of them." if "chance_of_deadline" in m else ""
             findings.append(Finding(status="estimate", text=f"In {data.params.simulations:,} simulations with the given shortest and longest lengths, half finish by day {m['finish_days_p50']:g} and 80% by day {m['finish_days_p80']:g}.{chance}"))
+            if m["cost_p80"] != m["cost_p50"] or m["cost_p50"] != m["cost"]:
+                kept = f" The budget is kept in {m['chance_of_budget']:.1%} of them." if "chance_of_budget" in m else ""
+                findings.append(Finding(status="estimate", text=f"Half of the simulations cost no more than {m['cost_p50']:,.2f}, and 80% no more than {m['cost_p80']:,.2f}.{kept}"))
+            if (worst := best.solution["overruns"]) and worst[0]["extra_cost"] > 0:
+                w = worst[0]
+                findings.append(Finding(status="estimate", text=f"{w['task']} can overrun the most: at its longest it adds {w['extra_cost']:,.2f} and moves the finish by {w['later_finish_days']:g} days."))
             findings.append(Finding(status="assumption", text="The simulated delays are independent of each other, and every length between the shortest and the longest is possible."))
         else:
             findings.append(Finding(status="assumption", text="Every task takes exactly as long as given. With min_days and max_days, the risk of finishing late can be simulated."))

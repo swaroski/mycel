@@ -1,0 +1,38 @@
+name: code-repair
+version: 1.0.0
+mycel: ">=0.1.0"
+summary: Finds the lines of a Python project that make its tests fail, looks for a small edit that fixes them, or tests a change that an agent or a person wrote, and hands over a diff to read.
+entry: solver:CodeRepair
+problem_types: [code_repair, bug_fix, patch_validation]
+keywords: [code, bug, fix, patch, repair, python, test, tests, pytest, failing, failure, error, diff, debug, regression]
+objective: Make the failing tests pass without breaking any other
+datasets:
+  code:
+    description: A zip file with the Python project and its tests. At least one test has to fail because of the fault.
+  change:
+    required: false
+    description: 'A change to test in place of a search, as JSON: a list of {"file", "old", "new"}, where `old` is text that is in the file once.'
+constraints: {}
+outputs:
+  edits:
+    description: The lines to replace.
+    columns: [file, line, old, new]
+compute: [pytest]
+skills: [execution.run_tests]
+strategies:
+  the code as it is: No change.
+  the change that was sent: Runs the tests on your change.
+  a small edit: Tries small edits near the lines that failing tests run, the most suspect first.
+verification:
+  - The change made again in a fresh copy of the code, and every test run there with plain pytest, twice
+  - The failing tests run again on the old code, to be sure that they fail without the change
+  - No test is changed, and as many tests run as before
+metrics: [failing_before, tests, lines_changed, other_fixes, edits_tried]
+resources: { memory_mb: 4096, seconds: 120 }
+permissions: { network: false, write_files: false }
+agent_brief: First write a test that fails because of the fault, and put it in the zip file. Without `change`, small edits to single lines are searched. Read what it finds, because an edit can pass the tests and still hide the fault. When none works, or none is right, write the change yourself as a JSON file, solve again with it as `change`, and give the `diff` of that answer. A person reads the diff and decides whether to use it. Never apply it to running software yourself.
+limitations:
+  - It runs the project's code. On the server that happens in the sandbox without a network. On the command line it runs with your own rights, so only send code you would run yourself.
+  - The search changes one place at a time. Faults that need new code or two edits are for the `change` file.
+  - A change that passes the tests can still be wrong, all the more when there are few tests.
+  - It reads Python with pytest or unittest, and only packages that are installed beside mycel can be imported.

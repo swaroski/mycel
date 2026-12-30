@@ -11,6 +11,7 @@ import urllib.request
 from pathlib import Path
 
 from mycel.core import Problem, Solver
+from mycel.skills.statistics import holm
 
 ABOUT = "five datasets with certified results from NIST (digits that agree, of about 15), a published pooling of 13 tuberculosis vaccine trials, and invented experiments in which the truth is known."
 SOURCE = "https://www.itl.nist.gov/div898/strd/anova/"
@@ -103,7 +104,8 @@ def drawn(kind: str, seed: int) -> dict:
                 inside += low <= truth <= high
                 total += 1
                 all_of.append((c, truth, low > 0 or high < 0))
-        model.holm([c for c, _, _ in all_of])
+        for (c, _, _), corrected in zip(all_of, holm([c.p for c, _, _ in all_of])):
+            c.corrected = corrected
         wrong += any(c.corrected <= 0.05 and not truth for c, truth, _ in all_of)
         wrong_alone += any(clear and not truth for _, truth, clear in all_of)
         found += any(c.corrected <= 0.05 and truth for c, truth, _ in all_of)

@@ -123,6 +123,51 @@ def lines(log: list[tuple[float, str, str]], start: float) -> list[Line]:
     return [Line(service, text, before[service, text], n) for (service, text), n in after.items()]
 
 
+FRAMES = (
+    re.compile(r'File "(?P<file>[^"\n]+)", line (?P<line>\d+)(?:, in (?P<name>\S+))?'),  # Python
+    re.compile(r"\bat (?P<name>[\w.$<>]+)\((?P<file>[\w$-]+\.(?:java|kt|scala)):(?P<line>\d+)\)"),
+    re.compile(r"\bat (?:(?P<name>[^\s(]+) \()?(?:file://)?(?P<file>[^\s():]+\.[cm]?[jt]sx?):(?P<line>\d+):\d+\)?"),  # JavaScript
+    re.compile(r"(?m)^\s+(?P<file>/\S+\.(?:go|rs|php|rb)):(?P<line>\d+)"),
+)
+BORROWED = re.compile(r"site-packages|dist-packages|node_modules|node:internal|/lib/python\d|/usr/lib|/usr/local/go/|/pkg/mod/|/\.cargo/|<frozen|<string>")
+
+
+@dataclass
+class Place:
+    """A line of the service's own code that its stack traces name."""
+
+    text: str  # as the trace has it
+    file: str
+    line: int
+    name: str
+    before: int
+    after: int
+
+
+def place(message: str) -> tuple[str, str, int, str] | None:
+    """The innermost line of a stack trace that is not in a library."""
+    for n, kind in enumerate(FRAMES):
+        own = [m for m in kind.finditer(message) if not BORROWED.search(m["file"]) and not re.match(r"(java|javax|jdk|sun|org\.springframework|kotlin|scala)\.", m.groupdict().get("name") or "")]
+        if own:
+            # Python names the innermost call last, and the others name it first.
+            m = own[-1 if n == 0 else 0]
+            return m[0].strip(), m["file"], int(m["line"]), m.groupdict().get("name") or ""
+    return None
+
+
+def places(log: list[tuple[float, str, str]], start: float) -> dict[str, list[Place]]:
+    """For each service, the places in its code whose traces became more frequent."""
+    counts: dict[tuple[str, tuple], list[int]] = defaultdict(lambda: [0, 0])
+    for when, service, message in log:
+        if found := place(message):
+            counts[service, found][when >= start] += 1
+    out = defaultdict(list)
+    for (service, found), (before, after) in counts.items():
+        if after >= 2 and math.log1p(after) - math.log1p(before) > 1:
+            out[service].append(Place(*found, before, after))
+    return {s: sorted(p, key=lambda p: (-p.after, p.file, p.line))[:3] for s, p in out.items()}
+
+
 def _plain(name: str) -> str:
     return re.sub(r"[^a-z0-9]", "", name.lower())
 
@@ -219,3 +264,40 @@ def begin(signals: list[Signal]) -> float | None:
                 votes[filled[i]] += max(0.0, abs(total) / math.sqrt(i * (n - i) / n) / deviation - 3) ** 2
     best = max(range(BINS), key=votes.__getitem__)
     return first + best * width if votes[best] > 0 else None
+
+
+@dataclass
+class Step:
+    """One kind of span, by the time it takes itself, without the calls it waits for."""
+
+    service: str
+    operation: str
+    calls_before: int
+    calls_after: int
+    own_ms_before: float | None
+    own_ms_after: float
+    share: float
+
+
+def slowest(spans: list[tuple[float, str, str, str, str, float]], start: float, shown: int) -> list[Step]:
+    """`spans` are time in seconds, service, operation, span, parent and length in
+    milliseconds. Where every time is a whole second nobody can tell which calls ran
+    side by side, so they count as made one after the other."""
+    whole = all(t == int(t) for t, *_ in spans)
+    children: dict[str, list[tuple[float, float]]] = {}
+    for t, _, _, _, parent, ms in spans:
+        if parent:
+            children.setdefault(parent, []).append((t * 1000, t * 1000 + ms))
+    own: dict[tuple[str, str], tuple[list[float], list[float]]] = {}
+    for t, service, operation, span, _, ms in spans:
+        inner, waited, reached = sorted(children.get(span, ())), 0.0, t * 1000
+        if whole:
+            waited = min(ms, sum(b - a for a, b in inner))
+        for a, b in [] if whole else inner:
+            a, b = max(a, reached), min(b, t * 1000 + ms)
+            if b > a:
+                waited, reached = waited + b - a, b
+        own.setdefault((service, operation), ([], []))[t >= start].append(ms - waited)
+    total = sum(sum(after) for _, after in own.values()) or 1.0
+    steps = [Step(s, o, len(b), len(a), sum(b) / len(b) if b else None, sum(a) / len(a), sum(a) / total) for (s, o), (b, a) in own.items() if a]
+    return sorted(steps, key=lambda x: (-x.share, x.service, x.operation))[:shown]

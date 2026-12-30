@@ -14,6 +14,9 @@ use axum::http::StatusCode;
 use crate::db::Db;
 use crate::tool::{MAIL_READ, MAIL_SEND, Tool, ToolError, clip};
 
+/// The address policy changes are forwarded to, before the @.
+pub const DESK: &str = "requests";
+
 const MAX_SUBJECT_CHARS: usize = 200;
 const MAX_BODY_CHARS: usize = 20_000;
 /// How many messages, and how much of each, one look at the inbox shows.
@@ -55,7 +58,7 @@ pub fn webhook_signature(key: &[u8], id: &str, timestamp: &str, body: &[u8]) -> 
     base64::engine::general_purpose::STANDARD.encode(hmac_sha256(key, &signed))
 }
 
-fn webhook_key(secret: &str) -> Option<Vec<u8>> {
+pub(crate) fn webhook_key(secret: &str) -> Option<Vec<u8>> {
     use base64::Engine;
     base64::engine::general_purpose::STANDARD.decode(secret.strip_prefix("whsec_").unwrap_or(secret)).ok().filter(|key| !key.is_empty())
 }
@@ -93,6 +96,23 @@ pub fn split_address(address: &str) -> Option<(&str, &str)> {
         .then_some((local, domain))
 }
 
+/// What a message's `Authentication-Results` header says about its sender.
+/// `None` when the provider passes no such header on.
+fn proven(headers: &serde_json::Value) -> Option<bool> {
+    let named = |name: &str| name.eq_ignore_ascii_case("authentication-results");
+    let text = match headers {
+        serde_json::Value::Object(all) => all.iter().find(|(name, _)| named(name)).map(|(_, value)| value.to_string()),
+        serde_json::Value::Array(all) => all.iter().find(|h| h["name"].as_str().is_some_and(named)).map(|h| h["value"].to_string()),
+        _ => None,
+    }?
+    .to_ascii_lowercase();
+    match (text.contains("dmarc=pass"), text.contains("dmarc=fail")) {
+        (true, false) => Some(true),
+        (_, true) => Some(false),
+        _ => None,
+    }
+}
+
 #[derive(Debug, Clone)]
 pub struct Mailbox {
     db: Db,
@@ -100,6 +120,8 @@ pub struct Mailbox {
     client: reqwest::Client,
     /// Webhooks filed in the last few minutes, by id, so a copy is dropped.
     seen: std::sync::Arc<std::sync::Mutex<std::collections::HashMap<String, i64>>>,
+    /// Whether [`DESK`] takes mail.
+    desk: bool,
 }
 
 impl Mailbox {
@@ -111,7 +133,12 @@ impl Mailbox {
             anyhow::bail!("MYCEL_MAIL_WEBHOOK_SECRET is not a signing secret. It is whsec_ followed by base64");
         }
         let client = reqwest::Client::builder().timeout(Duration::from_secs(15)).build()?;
-        Ok(Self { db, config, client, seen: Default::default() })
+        Ok(Self { db, config, client, seen: Default::default(), desk: false })
+    }
+
+    pub fn with_desk(mut self, desk: bool) -> Self {
+        self.desk = desk;
+        self
     }
 
     pub fn domain(&self) -> &str {
@@ -131,15 +158,36 @@ impl Mailbox {
         domain.eq_ignore_ascii_case(&self.config.domain)
     }
 
+    /// Hands one email to the mail provider.
+    pub async fn send_outside(&self, from: &str, to: &str, subject: &str, body: &str) -> Result<(), ToolError> {
+        let Some((base, key)) = &self.config.api else {
+            return Err(ToolError::Refused("this server only delivers mail between its own agents: no outside mail provider is configured".into()));
+        };
+        let message = json!({
+            "from": from,
+            "to": [to],
+            "subject": subject.chars().take(MAX_SUBJECT_CHARS).collect::<String>(),
+            "text": body.chars().take(MAX_BODY_CHARS).collect::<String>(),
+        });
+        self.client.post(format!("{}/emails", base.trim_end_matches('/'))).bearer_auth(key).json(&message).send().await?.error_for_status()?;
+        Ok(())
+    }
+
     /// Puts a message in the inbox of the agent `to` names. `Ok(false)` when
     /// `to` is not the address of a working agent on this server.
     pub async fn deliver(&self, from: &str, to: &str, subject: &str, body: &str) -> anyhow::Result<bool> {
+        self.file(from, to, subject, body, None).await
+    }
+
+    /// [`Self::deliver`], with what the mail provider says about the sender's address.
+    async fn file(&self, from: &str, to: &str, subject: &str, body: &str, proven: Option<bool>) -> anyhow::Result<bool> {
         let Some((name, domain)) = split_address(to) else { return Ok(false) };
         if !self.is_local(domain) {
             return Ok(false);
         }
+        let desk = self.desk && name.eq_ignore_ascii_case(DESK);
         let row = (
-            name.to_string(),
+            if desk { DESK.to_string() } else { name.to_string() },
             from.to_string(),
             subject.replace(['\r', '\n'], " ").chars().take(MAX_SUBJECT_CHARS).collect::<String>(),
             body.chars().take(MAX_BODY_CHARS).collect::<String>(),
@@ -149,9 +197,9 @@ impl Mailbox {
             .db
             .run(move |conn| {
                 conn.execute(
-                    "INSERT INTO mail (agent, sender, subject, body, received_at) SELECT ?1, ?2, ?3, ?4, ?5 \
-                     WHERE EXISTS (SELECT 1 FROM agents WHERE name = ?1 AND status != 'Terminated')",
-                    rusqlite::params![row.0, row.1, row.2, row.3, row.4],
+                    "INSERT INTO mail (agent, sender, subject, body, received_at, proven) SELECT ?1, ?2, ?3, ?4, ?5, ?6 \
+                     WHERE ?7 OR EXISTS (SELECT 1 FROM agents WHERE name = ?1 AND status != 'Terminated')",
+                    rusqlite::params![row.0, row.1, row.2, row.3, row.4, proven, desk],
                 )
             })
             .await?;
@@ -222,7 +270,7 @@ impl Mailbox {
             if tried.contains(&address) {
                 continue;
             }
-            if self.deliver(&from, &address, subject, &body).await.map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))? {
+            if self.file(&from, &address, subject, &body, proven(&message["headers"])).await.map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))? {
                 reached += 1;
             }
             tried.push(address);
@@ -306,23 +354,7 @@ impl Tool for Send {
                 Err(e) => refuse(format!("the mailbox is unavailable: {e}")),
             };
         }
-        let Some((base, key)) = &self.0.config.api else {
-            return refuse("this server only delivers mail between its own agents: no outside mail provider is configured".into());
-        };
-        let message = json!({
-            "from": from,
-            "to": [to],
-            "subject": subject.chars().take(MAX_SUBJECT_CHARS).collect::<String>(),
-            "text": body.chars().take(MAX_BODY_CHARS).collect::<String>(),
-        });
-        self.0
-            .client
-            .post(format!("{}/emails", base.trim_end_matches('/')))
-            .bearer_auth(key)
-            .json(&message)
-            .send()
-            .await?
-            .error_for_status()?;
+        self.0.send_outside(&from, to, subject, &body).await?;
         Ok(format!("Sent to {to}."))
     }
 }

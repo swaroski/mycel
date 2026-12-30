@@ -2,11 +2,12 @@ import { ArrowRight, CalendarDays, Columns3, List, Network, Paperclip, Pause, Pl
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Button, DemoNote, Empty, ErrorState, Loading, Status } from '../components/ui';
-import { cancelObjective, createAutomation, createNote, createObjective, decideApproval, pauseObjective, deleteAutomation, deleteNote, getSecurity, getSystem, listAutomations, listNotes, listPendingApprovals, listWorkspaces, toggleAutomation } from '../lib/api';
+import { cancelObjective, createAutomation, createNote, createObjective, decideApproval, pauseObjective, deleteAutomation, deleteNote, getSecurity, getSystem, listAutomations, listNotes, listPackages, listPendingApprovals, listWorkspaces, toggleAutomation, type PendingApproval } from '../lib/api';
 import { useLocalState, useRemote } from '../lib/hooks';
 import { agentsOf, ago, every, releaseDemo, span, useOrg, useRuns, useWork, type Row } from './data';
 import { TOOL_NAMES, approvalAsk, approvalTitle } from './swarm';
 import { ARTIFACTS, PROJECTS, REQUESTS, SUGGESTED, WORK, type DemoRequest, type WorkState } from './demo';
+import { OfferRule } from './Rules';
 
 export function Page({ children, wide = false }: { children: React.ReactNode; wide?: boolean }) {
   return <div className={'mx-auto p-4 sm:p-6 ' + (wide ? 'max-w-[1400px]' : 'max-w-5xl')}>{children}</div>;
@@ -62,6 +63,7 @@ function Composer() {
   const [interval, setInterval_] = useState(86400);
   const [files, setFiles] = useState<File[]>([]);
   const [limit, setLimit] = useState('');
+  const [minutes, setMinutes] = useState('');
   const [resources, setResources] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -73,6 +75,9 @@ function Composer() {
   const conns = useRemote(() => (org === 'demo' ? Promise.resolve(['GitHub', 'Sentry', 'Slack', 'Postgres', 'Search Console']) : getSecurity().then((sec) => sec.tools)), 0, org);
   // Only names the server really has count as turned off, whatever was ticked in the demonstration.
   const off = org === 'local' && conns.state === 'ready' ? resources.filter((c) => conns.data.includes(c)) : [];
+  const agents = useRemote(() => (org === 'demo' ? Promise.resolve([]) : listPackages().then((all) => all.filter((p) => p.kind === 'agent' && !p.missing))), 0, org);
+  const [agent, setAgent] = useState('');
+  const chosen = agents.state === 'ready' ? agents.data.find((a) => a.name === agent) : undefined;
   const models = useRemote(() => (org === 'demo' ? Promise.resolve([]) : getSystem().then((sys) => sys.models)), 0, org);
 
   useEffect(() => {
@@ -96,7 +101,7 @@ function Composer() {
       } else {
         if (files.length > 5 || files.some((f) => f.size > 1 << 20)) throw new Error('Attach at most 5 files of up to 1 MB each.');
         const attachments = await Promise.all(files.map(async (f) => ({ name: f.name, content: base64(new Uint8Array(await f.arrayBuffer())) })));
-        const { id } = await createObjective({ objective, inject_failure: showFailure, require_approval: mode !== 'Autonomous', project: project.trim() || undefined, max_tokens: +limit > 0 ? Math.round(+limit * 1000) : undefined, attachments, model: model === 'Server default' ? undefined : model, tools: off.length && conns.state === 'ready' ? conns.data.filter((c) => !off.includes(c)) : undefined });
+        const { id } = await createObjective({ objective, inject_failure: showFailure, require_approval: mode !== 'Autonomous', project: project.trim() || undefined, max_tokens: +limit > 0 ? Math.round(+limit * 1000) : undefined, max_seconds: +minutes > 0 ? Math.ceil(+minutes * 60) : undefined, attachments, model: model === 'Server default' ? undefined : model, tools: off.length && conns.state === 'ready' ? conns.data.filter((c) => !off.includes(c)) : undefined, agent: chosen?.name });
         navigate('/app/objective/' + id);
       }
     } catch (err) {
@@ -145,6 +150,14 @@ function Composer() {
             </span>
           </label>
         )}
+        {org === 'local' && mode !== 'Recurring' && (
+          <label className="flex items-center gap-1.5 text-[12.5px] text-ink-2" title="The most minutes this objective may take, waiting for your decisions included. It fails when they are up, and you can continue it. Empty uses the server's limit.">
+            Time limit
+            <span className="flex items-center rounded-[6px] border-[1.5px] border-ink bg-surface pr-2">
+              <input type="number" min={1} step={1} value={minutes} onChange={(e) => setMinutes(e.target.value)} placeholder="None" className="num h-8 w-16 bg-transparent px-2 outline-none placeholder:text-muted" />min
+            </span>
+          </label>
+        )}
         {mode === 'Recurring' && (
           <label className="flex items-center gap-1.5 text-[12.5px] text-ink-2">
             Runs
@@ -168,6 +181,15 @@ function Composer() {
             <select value={model} onChange={(e) => setModel(e.target.value)} className={input + ' h-8 w-44'}>
               <option>Server default</option>
               {models.state === 'ready' && models.data.map((m) => <option key={m}>{m}</option>)}
+            </select>
+          </label>
+        )}
+        {mode !== 'Recurring' && agents.state === 'ready' && agents.data.length > 0 && (
+          <label className="flex items-center gap-1.5 text-[12.5px] text-ink-2">
+            Agent
+            <select value={agent} onChange={(e) => setAgent(e.target.value)} className={input + ' h-8 w-40'}>
+              <option value="">Mycel's own</option>
+              {agents.data.map((a) => <option key={a.name}>{a.name}</option>)}
             </select>
           </label>
         )}
@@ -207,6 +229,12 @@ function Composer() {
           </label>
         )}
       </div>
+      {chosen && mode !== 'Recurring' && (
+        <div className="border-t border-line px-4 py-2 text-[12px] text-ink-2">
+          <p>{chosen.summary}{chosen.tools?.length ? ` It gets at most: ${chosen.tools.map((t) => TOOL_NAMES[t] ?? t).join(', ')}.` : ''}</p>
+          <details><summary className="cursor-pointer">Read its brief</summary><p className="mt-1 whitespace-pre-wrap">{chosen.brief}</p></details>
+        </div>
+      )}
       {org === 'local' && files.length > 0 && <p className="border-t border-line px-4 py-1.5 text-[11.5px] text-muted">{mode === 'Recurring' ? 'A recurring objective runs without attached files.' : 'Each agent finds these files in its directory, under attachments/.'}</p>}
       {error && <div className="border-t border-line p-3"><ErrorState error={error} /></div>}
     </form>
@@ -613,11 +641,12 @@ export function Inbox() {
   const [sel, setSel] = useState<string | null>(null);
   const [note, setNote] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [offer, setOffer] = useState<PendingApproval | null>(null);
 
   const items: DemoRequest[] = useMemo(() => {
     if (org === 'demo') return REQUESTS;
     if (live.state !== 'ready') return [];
-    return live.data.map((a) => ({ id: a.id, kind: 'Tool call', title: approvalTitle(a.action), from: 'Policy engine', objective: a.objective, what: approvalAsk(a) ? `An agent wants to ${approvalAsk(a)!.what}:\n${approvalAsk(a)!.detail}` : `Allow the action ${a.action} on ${a.resource}.`, why: `A person has to approve this call before it runs. The policy asks for that on this kind of action, or the objective was started with approvals on (reason code ${a.reason}).`, evidence: [], consequences: 'The objective continues from where it stopped. If you reject, the objective ends as failed.', alternatives: [], age: ago(a.created_at).replace(' ago', ''), workspace: a.workspace_id }) as DemoRequest & { workspace: string });
+    return live.data.map((a) => ({ id: a.id, kind: 'Tool call', title: approvalTitle(a.action), from: a.key ?? 'Policy engine', objective: a.key ? 'A call from an outside AI' : a.objective, what: approvalAsk(a) ? `${a.key ?? 'An agent'} wants to ${approvalAsk(a)!.what}:\n${approvalAsk(a)!.detail}` : `Allow the action ${a.action} on ${a.resource}.`, why: a.key ? 'A person has to approve this call before it runs, because no rule allows it.' : `A person has to approve this call before it runs. The policy asks for that on this kind of action, or the objective was started with approvals on (reason code ${a.reason}).`, evidence: [], consequences: a.key ? 'The call runs once, exactly as shown, and the AI can read the result.' : 'The objective continues from where it stopped. If you reject, the objective ends as failed.', alternatives: [], age: ago(a.created_at).replace(' ago', ''), workspace: a.workspace_id }) as DemoRequest & { workspace: string | null });
   }, [org, live]);
   const open = items.filter((i) => !resolved[i.id]);
   const cur = items.find((i) => i.id === sel) ?? open[0];
@@ -627,7 +656,9 @@ export function Inbox() {
     if (org === 'local') {
       if (verdict === 'changes requested') return;
       try {
+        const asked = live.state === 'ready' ? live.data.find((a) => a.id === r.id) : undefined;
         await decideApproval(r.id, verdict === 'approved');
+        if (verdict === 'approved' && asked?.call) setOffer(asked);
         if (live.state === 'ready') live.refresh();
       } catch (e) {
         return setError(e instanceof Error ? e.message : String(e));
@@ -638,6 +669,7 @@ export function Inbox() {
     setNote('');
   }
 
+  if (offer?.call) return <OfferRule approval={{ ...offer, call: offer.call }} onDone={() => setOffer(null)} />;
   if (org === 'local' && live.state !== 'ready') return <Page><Remote r={live} label="Loading requests">{() => null}</Remote></Page>;
   if (!items.length) return <Page><Empty title="No decisions are waiting.">When an agent needs permission, wants to share data or proposes a change, the request arrives here with the reasons and the evidence.</Empty></Page>;
   return (
@@ -664,7 +696,7 @@ export function Inbox() {
             {cur.evidence.length > 0 && <Field title="Evidence"><ul className="space-y-1">{cur.evidence.map((e) => <li key={e} className="flex gap-2"><span className="mt-[7px] size-1.5 shrink-0 rounded-full bg-brand" />{e}</li>)}</ul></Field>}
             {cur.consequences && <Field title="If you approve"><p>{cur.consequences}</p></Field>}
             {cur.alternatives.length > 0 && <Field title="Other options"><ul className="space-y-1">{cur.alternatives.map((e) => <li key={e}>{e}</li>)}</ul></Field>}
-            {'workspace' in cur && <Field title="Context"><Link className="text-brand underline" to={'/app/objective/' + (cur as { workspace: string }).workspace}>Open the objective</Link></Field>}
+            {'workspace' in cur && (cur as { workspace: string | null }).workspace && <Field title="Context"><Link className="text-brand underline" to={'/app/objective/' + (cur as { workspace: string }).workspace}>Open the objective</Link></Field>}
           </div>
           {error && <div className="mt-3 max-w-3xl"><ErrorState error={error} /></div>}
           {resolved[cur.id] ? (

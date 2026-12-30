@@ -23,12 +23,15 @@ outputs:
     columns: [kind, who, amount, detail]
 compute: []
 skills: [tables.read]
+strategies:
+  projects over budget only: The usual look at a list of projects.
+  every rule: Looks at overruns, delays, split purchases, repeated payments, single bids and buyers that rely on one supplier.
 verification:
   - Every finding rebuilt from the rows it names, in exact decimals
   - The number of findings of each kind counted again by another method, so that none is left out
   - The totals of buyers, suppliers and projects added up again
 metrics: [questions, amount_in_question, contracts, total_amount]
-resources: { memory_mb: 1024, seconds: 60 }
+resources: { memory_mb: 1024, seconds: 120, processors: 1 }
 permissions: { network: false, write_files: false }
 agent_brief: Give `tender_limit` only from the law or rule that applies, and say which. Report findings as questions with their rows. None of them shows that anyone did something wrong, so never write that, and never add names or motives that are not in the file.
 limitations:

@@ -27,6 +27,11 @@ pub async fn solvers(State(state): State<Arc<AppState>>) -> Response {
     Json(json!({ "installed": found.is_some(), "solvers": found.map(|s| s.list()).unwrap_or_default() })).into_response()
 }
 
+/// The agents and tools that were installed. They hold no code.
+pub async fn packages(State(state): State<Arc<AppState>>) -> Response {
+    Json(state.solvers.as_ref().map(|s| s.packages()).unwrap_or_default()).into_response()
+}
+
 pub async fn create(State(state): State<Arc<AppState>>, Json(body): Json<CreateSolve>) -> Response {
     let mut files = Vec::new();
     for file in body.files {
@@ -81,11 +86,71 @@ pub async fn replay(State(state): State<Arc<AppState>>, Path(id): Path<String>) 
     reply(solvers::again(&state, &id, "replay").await)
 }
 
+pub async fn sensitivity(State(state): State<Arc<AppState>>, Path(id): Path<String>) -> Response {
+    reply(solvers::sensitivity(&state, &id).await)
+}
+
+pub async fn lessons(State(state): State<Arc<AppState>>) -> Response {
+    reply(solvers::lessons(&state).await)
+}
+
+#[derive(Deserialize)]
+pub struct Described {
+    pub text: String,
+}
+
+/// Names the solvers and limits for a problem described in plain words.
+pub async fn draft(State(state): State<Arc<AppState>>, Json(body): Json<Described>) -> Response {
+    let text = body.text.trim();
+    if text.is_empty() || text.chars().count() > 2000 {
+        return (StatusCode::BAD_REQUEST, "a description is 1 to 2,000 characters").into_response();
+    }
+    match solvers::draft(&state, text).await {
+        Ok(draft) => Json(draft).into_response(),
+        Err(why) => (StatusCode::CONFLICT, why).into_response(),
+    }
+}
+
+#[derive(Deserialize)]
+pub struct Sketch {
+    pub text: String,
+    /// A complete solver whose form the draft follows.
+    pub example: serde_json::Value,
+}
+
+/// Has the model write a first draft of a solver for a person to read.
+pub async fn sketch(State(state): State<Arc<AppState>>, Json(body): Json<Sketch>) -> Response {
+    let text = body.text.trim();
+    if text.is_empty() || text.chars().count() > 4000 || body.example.to_string().len() > 64 * 1024 {
+        return (StatusCode::BAD_REQUEST, "a description is 1 to 4,000 characters, and the example at most 64 KB").into_response();
+    }
+    reply(solvers::sketch(&state, text, &body.example).await)
+}
+
+/// Starts a solve that reads what the agents here have done.
+pub async fn review_agents(State(state): State<Arc<AppState>>) -> Response {
+    match solvers::review_agents(&state).await {
+        Ok(id) => (StatusCode::ACCEPTED, Json(json!({ "id": id, "status": "running" }))).into_response(),
+        Err(why) => (StatusCode::CONFLICT, why).into_response(),
+    }
+}
+
 pub async fn bundle(State(state): State<Arc<AppState>>, Path(id): Path<String>) -> Response {
     match solvers::bundle(&state, &id).await {
         Ok(bytes) => {
             let name = format!("attachment; filename=\"solve-{id}.tar.gz\"");
             ([(header::CONTENT_TYPE, "application/gzip".to_string()), (header::CONTENT_DISPOSITION, name)], bytes).into_response()
+        }
+        Err(why) => (StatusCode::CONFLICT, why).into_response(),
+    }
+}
+
+/// Always as a file to save, so that nothing in it runs on this server's address.
+pub async fn report(State(state): State<Arc<AppState>>, Path(id): Path<String>) -> Response {
+    match solvers::report(&state, &id).await {
+        Ok(bytes) => {
+            let name = format!("attachment; filename=\"solve-{id}.html\"");
+            ([(header::CONTENT_TYPE, "text/html; charset=utf-8".to_string()), (header::CONTENT_DISPOSITION, name)], bytes).into_response()
         }
         Err(why) => (StatusCode::CONFLICT, why).into_response(),
     }

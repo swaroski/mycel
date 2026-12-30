@@ -1,6 +1,6 @@
 {
   "solver": "inventory-optimizer",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "mycel": "0.1.0",
   "about": "real weekly sales of 60 products from the public Online Retail II data, replayed as if at the start of each of the last four quarters. Costs and lead times are invented.",
   "python": "3.10.12",
@@ -24,7 +24,7 @@
       "textbook_cost": 11102.93,
       "method": "optimized per product",
       "reproduced": true,
-      "seconds": 8.4
+      "seconds": 3.3
     },
     {
       "case": "2011-06-10",
@@ -35,7 +35,7 @@
       "textbook_cost": 10602.12,
       "method": "optimized per product",
       "reproduced": true,
-      "seconds": 8.0
+      "seconds": 3.6
     },
     {
       "case": "2011-09-09",
@@ -46,7 +46,7 @@
       "textbook_cost": 7677.19,
       "method": "optimized per product",
       "reproduced": true,
-      "seconds": 7.8
+      "seconds": 3.6
     },
     {
       "case": "2011-12-09",
@@ -57,7 +57,7 @@
       "textbook_cost": 7969.51,
       "method": "optimized per product",
       "reproduced": true,
-      "seconds": 5.6
+      "seconds": 2.7
     }
   ]
 }

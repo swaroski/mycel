@@ -48,7 +48,9 @@ async fn main() -> anyhow::Result<()> {
     let web_dir = std::env::var("MYCEL_WEB_DIR").unwrap_or_else(|_| "web/dist".into());
 
     tracing::info!("this organization is {} to its partners", mycel_server::state::org());
+    let returning = routes::returning(state.clone());
     let app = auth::protect(routes::router(state.clone()), token)
+        .merge(routes::connector(state.clone()))
         .merge(routes::federation(state))
         // The web app routes in the browser, so unknown paths get index.html.
         .fallback_service(
@@ -56,7 +58,9 @@ async fn main() -> anyhow::Result<()> {
         )
         // No CORS layer: the web app is served from this origin, and without one a
         // page on another site cannot call this API from the user's browser.
-        .layer(TraceLayer::new_for_http());
+        .layer(TraceLayer::new_for_http())
+        // Added after the log, because this address carries a one-time code.
+        .merge(returning);
 
     let listener = tokio::net::TcpListener::bind(&addr).await?;
     tracing::info!("mycel-server listening on {addr}");

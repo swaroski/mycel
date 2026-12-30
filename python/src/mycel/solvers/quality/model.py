@@ -8,6 +8,8 @@ from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 from statistics import median
 
+from mycel.skills.anomalies import outliers
+
 MISSING = {"n/a", "na", "null", "none", "nan", "-", "--", "?", "unknown", "missing", "#n/a", "nil"}
 WORDS = {"na", "nan", "none", "nil", "missing", "unknown"}  # a film can be called Unknown and a person Nan, so one is not enough
 NUMBER = re.compile(r"^([-+]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?|[-+]?\.\d+)\s*([^\d\s,.][^\d]*)?$")
@@ -378,14 +380,9 @@ class Cleaner:
                     if shape(v) != usual:
                         self.flag(i, c, f"most values look like {self._sample(all_values, usual)!r}")
             return
-        numbers = sorted(v for _, v in values)
-        low, mid, high = (numbers[int(len(numbers) * q)] for q in (0.25, 0.5, 0.75))
-        spread = high - low
-        if spread <= 0 or len(set(numbers)) < 5:
-            return
-        for i, v in values:
-            if abs(v - mid) > 10 * spread:
-                self.flag(i, c, f"half of the values lie between {low:g} and {high:g}")
+        far, low, high = outliers([v for _, v in values])
+        for at in far:
+            self.flag(values[at][0], c, f"half of the values lie between {low:g} and {high:g}")
 
 
 def duplicates(rows: list[dict[str, str]], columns: list[str], key: list[str]) -> list[dict]:

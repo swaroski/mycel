@@ -31,7 +31,7 @@ class Data:
     def __init__(self, stock: Stock, params: Params, problem: Problem):
         self.stock, self.rate, self.seed = stock, params.holding_rate, problem.seed
         limits = {c.name: c for c in problem.limits()}
-        ask = [f"{n} takes {op}, not {limits[n].op}." for n, op in (("service_level", ">="), ("item_service_level", ">="), ("inventory_budget", "<=")) if n in limits and limits[n].op != op]
+        ask = [f"{n} takes {op}, not {limits[n].op}." for n, op in (("service_level", ">="), ("item_service_level", ">="), ("inventory_budget", "<="), ("monthly_budget", "<=")) if n in limits and limits[n].op != op]
         ask += [f"{n} is a share, so it is above 0 and below 1 (or 100%)." for n in ("service_level", "item_service_level") if n in limits and not 0 < limits[n].value < 1]
         if ask:
             raise NeedsInput(ask)
@@ -40,6 +40,8 @@ class Data:
         self.floor = limits["item_service_level"].value if "item_service_level" in limits else max(0.0, self.target - 0.1)
         self.given_floor = "item_service_level" in limits
         self.budget = limits["inventory_budget"].value if "inventory_budget" in limits else None
+        # What a quarter may cost, since plans are priced by the quarter.
+        self.quarterly = limits["monthly_budget"].value * 12 * HORIZON / 52 if "monthly_budget" in limits else None
         self.weeks = stock.demand.shape[1]
         self._options: dict[int, list[Choice]] = {}
 
@@ -49,11 +51,13 @@ class Data:
         return self._options[upto]
 
 
-def plan(data: Data, method: str, knob: float, upto: int, budget: float | None, seconds: float) -> tuple[list[int], list[int]] | None:
-    """Levels decided at week `upto`. None when they break the budget or the floor."""
+def plan(data: Data, method: str, knob: float, upto: int, budget: float | None, seconds: float, quarterly: float | None = None) -> tuple[list[int], list[int]] | None:
+    """Levels decided at week `upto`. None when they break a budget or the floor."""
     options = data.options(upto)
     if method == OPTIMIZED:
         picked = model.optimize(options, data.target + (1 - data.target) * knob, data.floor, budget, seconds)
+        if picked and quarterly is not None and sum(float(o.cost[j]) for o, j in zip(options, picked.index)) > quarterly:
+            return None
         return picked and model.levels(options, picked.index)
     # Past quarters set the factor; it is raised until the forecast agrees that it is enough.
     asked = sum(o.asked for o in options)
@@ -63,6 +67,8 @@ def plan(data: Data, method: str, knob: float, upto: int, budget: float | None, 
         if met >= data.target * asked:
             break
     if budget is not None and sum(l * i.unit_cost for l, i in zip(level, data.stock.items)) > budget:
+        return None
+    if quarterly is not None and sum(float(model.simulate(o.item, np.array([p]), np.array([l]), o.future, data.rate)["cost"][0]) for o, p, l in zip(options, point, level)) > quarterly:
         return None
     if data.given_floor:
         for o, p, l in zip(options, point, level):
@@ -145,9 +151,9 @@ class InventoryOptimizer(Solver):
         for upto in (data.weeks - HORIZON, data.weeks):
             compared[upto] = rehearse(data, upto, each)
             for row in compared[upto]:
-                levels = plan(data, row["method"], row["setting"], upto, data.budget, each)
+                levels = plan(data, row["method"], row["setting"], upto, data.budget, each, data.quarterly)
                 if levels is None and row["method"] == OPTIMIZED:
-                    levels = plan(data, OPTIMIZED, 0.0, upto, data.budget, each)
+                    levels = plan(data, OPTIMIZED, 0.0, upto, data.budget, each, data.quarterly)
                 if levels:
                     plans[upto] = (row["method"], levels)
                     break
@@ -182,13 +188,20 @@ class InventoryOptimizer(Solver):
         return sorted(rows, key=lambda r: r["service_level"])
 
     def _explain(self, data: Data, options: list[Choice], seconds: float) -> None:
+        cost = lambda plan: sum(float(o.cost[j]) for o, j in zip(options, plan.index)) * 52 / HORIZON / 12  # noqa: E731
+        if data.quarterly is not None and (dear := model.optimize(options, data.target, data.floor, data.budget, seconds)):
+            asked, checks = data.quarterly * 52 / HORIZON / 12, []
+            if other := compute.second("highs"):
+                again = model.optimize(options, data.target, data.floor, data.budget, seconds, engine=other)
+                checks.append(Check(name="infeasible", kind="cross_solver", passed=bool(again) and cost(again) > asked, detail=f"{other} separately finds that the cheapest plan costs {cost(again):,.0f} a month" if again else f"{other} found no plan"))
+            raise Infeasible([f"A monthly budget of {asked:,.0f} cannot reach a service level of {data.target:.1%}. About {cost(dear):,.0f} would."], checks, {"monthly_budget_needed": round(cost(dear), 2)})
         least = model.optimize(options, data.target, data.floor, None, seconds, least_stock=True) if data.budget is not None else None
         cheapest = least and sum(float(o.level[j]) * o.item.unit_cost for o, j in zip(options, least.index))
         reasons = [f"A budget of {data.budget:,.0f} cannot reach a service level of {data.target:.1%}. About {cheapest:,.0f} would."] if cheapest else [f"No stock level considered reaches a service level of {data.target:.1%} for these products."]
         checks = []
-        if compute.available("cpsat"):
-            second = model.optimize(options, data.target, data.floor, data.budget, seconds, engine="cpsat")
-            checks.append(Check(name="infeasible", kind="cross_solver", passed=second is None, detail="cpsat separately finds " + ("no plan either" if second is None else "a plan")))
+        if other := compute.second("highs"):
+            second = model.optimize(options, data.target, data.floor, data.budget, seconds, engine=other)
+            checks.append(Check(name="infeasible", kind="cross_solver", passed=second is None, detail=f"{other} separately finds " + ("no plan either" if second is None else "a plan")))
         raise Infeasible(reasons, checks, {"budget_needed": round(cheapest, 2)} if cheapest else {})
 
     def check(self, problem: Problem, params: Params, solution: dict[str, Any]) -> list[Check]:

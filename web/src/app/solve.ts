@@ -18,7 +18,7 @@ export const VERDICTS: Record<string, { short: string; long: string }> = {
 
 export const verdictTone = (status: string): Tone => (({ running: 'active', solved: 'done', unverified: 'waiting', infeasible: 'waiting', needs_input: 'waiting', cancelled: 'idle' }) as Record<string, Tone>)[status] ?? 'failed';
 
-const SHARE = /(^|_)(level|coverage|value_matched|matched_value|share|gap|service|normally|served|pattern_error|chance_of_deadline|share_near)$/;
+const SHARE = /(^|_)(level|coverage|value_matched|matched_value|share|gap|service|normally|served|pattern_error|chance_of_deadline|chance_of_budget|share_near)$/;
 
 /** A metric as a person reads it. Shares are kept as fractions in results. */
 export function metricText(name: string, value: unknown): string {

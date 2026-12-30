@@ -1,0 +1,7 @@
+solver: literature-finder
+objective: Find what invented studies say about compost and the yield of tomatoes
+datasets:
+  papers: papers.csv
+parameters:
+  outcome: [yield]
+  groups: [greenhouse, open field, clay soil]

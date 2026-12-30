@@ -5,8 +5,8 @@ import pytest
 
 from mycel import Problem, Solver
 from mycel.cli import main
-from mycel.core import listing, replay, reverify
-from mycel.flow import define, manifest, save
+from mycel.core import BUILTIN, listing, replay, reverify
+from mycel.flow import define, joined, manifest, save
 
 INVOICES = "invoice_id,vendor,total,date\nA-1,Acme Ltd,100.00,2025-03-01\nA-2,Acme Ltd,250.00,2025-03-02\n"
 PAYMENTS = "payment_id,payee,amount,date,reference\nP-1,Acme  Ltd ,100.00,2025-03-05,A-1\nP-2,Acme Ltd,250.00,2025-03-06,A-2\nP-3,Acme Ltd,250.00,2025-03-07,A-2\n"
@@ -117,3 +117,41 @@ def test_a_flow_that_lost_a_solver_does_not_hide_the_others(saved, tmp_path):
     assert "gone-solver" in row["missing"] and Solver.load("site-planner") and main(["list"]) == 0
     with pytest.raises((LookupError, ValueError)):
         Solver.load("tidy-audit")
+
+
+def test_a_missing_file_is_made_by_another_solver(tmp_path, monkeypatch, capsys):
+    """`solve auto` with papers for a solver that pools studies: only literature-finder can make those."""
+    monkeypatch.chdir(tmp_path)
+    folder = tmp_path / "added" / "pooler"
+    folder.mkdir(parents=True)
+    (folder / "solver.yaml").write_text(json.dumps({
+        "name": "pooler", "version": "1.0.0", "mycel": ">=0.1.0", "summary": "Averages studies.", "entry": "solver:Pooler", "problem_types": ["pooling"], "keywords": ["pool", "average", "studies"],
+        "objective": "Average", "datasets": {"studies": {"description": "Studies", "columns": ["study", "difference", "standard_error"]}}, "constraints": {"studies": "How many at least, `>=`."},
+        "verification": ["the mean again"], "metrics": ["mean"], "agent_brief": "-", "limitations": [],
+    }))
+    (folder / "solver.py").write_text("""import csv
+from mycel import Candidate, Check, Solver
+class Pooler(Solver):
+    def prepare(self, problem, params):
+        with open(problem.datasets["studies"]) as f:
+            return [float(r["difference"]) for r in csv.DictReader(f)]
+    def baseline(self, data):
+        return Candidate(name="the first", solution={"mean": data[0]})
+    def propose(self, data, attempt, failed, seconds):
+        return [] if attempt else [Candidate(name="mean", solution={"mean": sum(data) / len(data), "n": len(data)})]
+    def check(self, problem, params, solution):
+        data = self.prepare(problem, params)
+        return [Check(name="mean", kind="independent", passed=abs(sum(data) / len(data) - solution["mean"]) < 1e-9, detail="added again")]
+    def describe(self, data, best, baseline):
+        return f"{best.solution['n']} studies", []
+""")
+    monkeypatch.setenv("MYCEL_SOLVERS", str(tmp_path / "added"))
+    papers = next((BUILTIN / "literature" / "example").glob("papers.*"))
+    ask = ["solve", "auto", "--objective", "pool the average of studies", "--dataset", f"papers={papers}", "--constraint", "studies >= 2", "--out", "none"]
+    assert main(ask) == 0
+    said = capsys.readouterr()
+    assert "Joined literature-finder and pooler" in said.err and "3 studies" in said.out
+    # A limit neither of them knows is never dropped to make the join work.
+    assert joined(Problem(datasets={"papers": str(papers)}, constraints=["colour >= 1"], objective="average studies")) is None
+    # Nor is anything joined for a solver that has its files.
+    assert joined(Problem(datasets={"studies": "x.csv", "papers": str(papers)}, objective="average studies")) is None

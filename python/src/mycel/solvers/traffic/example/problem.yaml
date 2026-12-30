@@ -1,0 +1,9 @@
+solver: traffic-planner
+objective: Find what holds up the morning traffic in a city on a river, and choose the bridge works that save drivers the most time
+datasets:
+  roads: roads.csv
+  trips: trips.csv
+constraints:
+  - budget <= 16500000
+parameters:
+  simulate: true

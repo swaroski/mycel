@@ -26,12 +26,21 @@ datasets:
     required: false
     description: A public course timetabling instance in the ECTT format, used instead of the files above.
 constraints: {}
+preferences:
+  class_gap: No free periods between the lessons of a class. The parameter of the same name sets how bad one is, as for the next three.
+  teacher_gap: No free periods between the lessons of a teacher.
+  day_short: The lessons of a subject spread over the week.
+  room_change: One room for a subject.
 outputs:
   lessons:
     description: Every lesson of the week.
     columns: [day, period, class, subject, teacher, room]
 compute: [cpsat]
+optional_compute: [highs, scip, z3]
 skills: [tables.read]
+strategies:
+  busiest first, in the first period that fits: The way it is done by hand.
+  optimized: Several constraint searches at once, from the plan made by hand.
 verification:
   - Every lesson counted, and every class, teacher and room looked up in every period, from the input files by code that shares nothing with the optimizer
   - Room kinds, seats and absences checked lesson by lesson

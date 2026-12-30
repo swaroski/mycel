@@ -1,0 +1,61 @@
+{
+  "solver": "traffic-planner",
+  "version": "1.0.1",
+  "mycel": "0.1.0",
+  "about": "public road networks from Transportation Networks for Research (Stabler, Bar-Gera and Sall), against the published flows, which are balanced far more finely than any count of traffic. The files are for academic research. Lower is better.",
+  "python": "3.10.12",
+  "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+  "quick": false,
+  "model_tokens": 0,
+  "summary": {
+    "balances_that_pass_every_check": "4 of 4",
+    "worst_above_best_objective": 4.55e-06,
+    "worst_flows_off_by": 0.003523
+  },
+  "cases": [
+    {
+      "case": "SiouxFalls",
+      "roads": 76,
+      "pairs_of_places": 528,
+      "status": "solved",
+      "gap": 8.99e-06,
+      "above_best_objective": 4.55e-06,
+      "flows_off_by": 9.2e-05,
+      "everyone_on_the_free_way_off_by": 8.217,
+      "seconds": 3.2
+    },
+    {
+      "case": "Anaheim",
+      "roads": 914,
+      "pairs_of_places": 1406,
+      "status": "solved",
+      "gap": 1.43e-06,
+      "above_best_objective": 4.1e-07,
+      "flows_off_by": 0.001394,
+      "everyone_on_the_free_way_off_by": 0.048,
+      "seconds": 1.1
+    },
+    {
+      "case": "Barcelona",
+      "roads": 2522,
+      "pairs_of_places": 7922,
+      "status": "solved",
+      "gap": 7.47e-06,
+      "above_best_objective": 2.77e-06,
+      "flows_off_by": 0.001552,
+      "everyone_on_the_free_way_off_by": 2.922,
+      "seconds": 9.0
+    },
+    {
+      "case": "Winnipeg",
+      "roads": 2836,
+      "pairs_of_places": 4344,
+      "status": "solved",
+      "gap": 9.58e-06,
+      "above_best_objective": 2.74e-06,
+      "flows_off_by": 0.003523,
+      "everyone_on_the_free_way_off_by": 0.507,
+      "seconds": 18.6
+    }
+  ]
+}
