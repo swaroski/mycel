@@ -7,7 +7,7 @@
 [![status](https://img.shields.io/badge/status-early--stage-f5a623)]()
 [![license](https://img.shields.io/badge/license-Apache--2.0-5eead4)](LICENSE)
 
-[Problems it solves](#problems-it-solves) · [Install](#install) · [Use your own files](#use-your-own-files) · [AI agents](#ai-agents) · [Known limits](#known-limits)
+[Website](https://mycel-theta-five.vercel.app/) · [Problems it solves](#problems-it-solves) · [Install](#install) · [Use your own files](#use-your-own-files) · [AI agents](#ai-agents) · [Known limits](#known-limits)
 
 </div>
 
