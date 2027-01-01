@@ -1,0 +1,10 @@
+solver: tax-records
+objective: Find what is missing in the records of an invented design studio before its accountant makes the return
+datasets:
+  transactions: transactions.csv
+  receipts: receipts.csv
+  rules: rules.csv
+  sales: sales.csv
+  returns: returns.csv
+parameters:
+  receipt_from: 10

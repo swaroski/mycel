@@ -22,6 +22,30 @@ outputs:
   questions:
     description: What deserves a question.
     columns: [kind, who, amount, detail]
+relations:
+  - { table: contracts, from: { contract: contract }, is: AWARDED_TO, to: { supplier: supplier } }
+  - { table: contracts, from: { department: buyer }, is: OWNS, to: { contract: contract } }
+  - { table: contracts, from: { contract: contract }, is: PART_OF, to: { project: project } }
+  - { table: projects, from: { department: owner }, is: OWNS, to: { project: project } }
+detects:
+  questions:
+    department: Procurement
+    past: true
+    kind: "{kind}"
+    subject: "{who}"
+    text: "{who}: {detail}"
+    certain: ["kind in over_cost, late"]
+    amount: amount
+    severity:
+      high: ["kind in split, repeated"]
+      low: [kind == one_bid]
+    entities: { supplier or project: who }
+    fix:
+      split: Ask the buyer why the work was bought in parts, and buy the rest under one contract.
+      repeated: Compare both contracts, and cancel one if it is a copy.
+      one_bid: Ask for more offers before the contract is renewed.
+      over_cost: Ask the project owner for the cause and a new estimate.
+      late: Ask the project owner for a new end date.
 compute: []
 skills: [tables.read]
 strategies:

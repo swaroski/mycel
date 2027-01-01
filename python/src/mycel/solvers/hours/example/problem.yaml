@@ -1,0 +1,6 @@
+solver: hours-review
+objective: Go through eight weeks of working hours in an invented workshop
+datasets:
+  hours: hours.csv
+  staff: staff.csv
+  absences: absences.csv

@@ -196,6 +196,12 @@ Last updated 2026-12-30.
   the end. The crops one needed three attempts, after faults in Mycel were mended. For the language
   models, trying all 65,536 choices gave the same answer. The example of two others was so easy
   that the simple way did as well.
+- `carbon-optimizer`, `urban-heat-analyzer`, `poverty-intervention`, `education-planner` and
+  `housing-planner` were measured on published puzzles with the same mathematics. How well a measure cools a
+  real city, or a programme works in a real place, comes from the figures in your files.
+- `food-rescue` can end up to 2.4% below the best round when a van makes many stops.
+- `poverty-intervention` takes up to 2,000 combinations of programme and place, because its
+  checker draws figures for every one of them.
 - A model's checker can still misread the question in the same way as the solver.
 - `mycel prove` finds that most included checkers let some spoiled numbers pass, mostly in
   figures shown beside the answer, such as map positions and forecasts.

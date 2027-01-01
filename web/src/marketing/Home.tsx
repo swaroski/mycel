@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { Button } from '../components/ui';
 import { useReducedMotion, useScrollProgress } from '../lib/hooks';
 import { Boundaries, Connect, Learn, Packs, Recover, Solves, WorkWithoutLimits } from './HomeSections';
+import { SolversBand } from './Solvers';
 import Scene, { SCENARIOS, STAGES, logFor } from './Scene';
 
 const RUN_SECONDS = 17;
@@ -297,6 +298,7 @@ export default function Home() {
   return (
     <>
       <Hero />
+      <SolversBand />
       <Solves />
       <ManyMinds />
       <WorkWithoutLimits />

@@ -1,0 +1,52 @@
+{
+  "solver": "customer-watch",
+  "version": "1.0.0",
+  "mycel": "0.1.0",
+  "about": "Invented shops with 200 customers over two years. Each customer buys at a rhythm of their own, and a fifth leave for good on a known day. No real customers were used.",
+  "python": "3.10.12",
+  "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+  "quick": false,
+  "model_tokens": 0,
+  "summary": {
+    "shops_that_pass_every_check": "60 of 60",
+    "customers_who_left_found": "2068 of 2277",
+    "wrongly_called_quiet": 114,
+    "ninety_day_rule_found": "1973 of 2277",
+    "ninety_day_rule_wrongly": 210
+  },
+  "cases": [
+    {
+      "case": "steady",
+      "shops": 20,
+      "solved": 20,
+      "left": 773,
+      "called": 731,
+      "right": 718,
+      "rule_called": 665,
+      "rule_right": 660,
+      "seconds": 19.6
+    },
+    {
+      "case": "usual",
+      "shops": 20,
+      "solved": 20,
+      "left": 756,
+      "called": 730,
+      "right": 698,
+      "rule_called": 711,
+      "rule_right": 664,
+      "seconds": 19.6
+    },
+    {
+      "case": "irregular",
+      "shops": 20,
+      "solved": 20,
+      "left": 748,
+      "called": 721,
+      "right": 652,
+      "rule_called": 807,
+      "rule_right": 649,
+      "seconds": 19.6
+    }
+  ]
+}

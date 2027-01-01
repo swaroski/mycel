@@ -3,6 +3,7 @@ from __future__ import annotations
 import csv
 import datetime as dt
 import math
+import re
 from collections.abc import Callable
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
@@ -14,6 +15,8 @@ from . import skill
 
 MAX_BYTES = 200 << 20
 MAX_COMPLAINTS = 5
+# Commas that part thousands, or lakhs as in 12,34,567.
+GROUPED = re.compile(r"\d{1,3}(,\d{2,3})*,\d{3}(\.\d*)?")
 
 
 def text(raw: str) -> str:
@@ -21,10 +24,14 @@ def text(raw: str) -> str:
 
 
 def decimal(raw: str) -> Decimal:
-    """Exact money: `1,234.50`, `$12`, `(12.00)` for minus twelve."""
-    clean = raw.replace(",", "").strip("$£€ ")
+    """Exact money: `1,234.50`, `$12`, `(12.00)` for minus twelve. A decimal comma is refused, as 12,50 is not 1250."""
+    clean = raw.strip("$£€ ")
     if clean.startswith("(") and clean.endswith(")"):
         clean = "-" + clean[1:-1].strip("$£€ ")
+    if "," in clean:
+        if not GROUPED.fullmatch(clean.lstrip("+-$£€ ").rstrip("% ")):
+            raise ValueError(f"{raw!r} has a comma where no thousands end. Write decimals with a point")
+        clean = clean.replace(",", "")
     try:
         value = Decimal(clean)
     except InvalidOperation:

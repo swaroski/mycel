@@ -1,0 +1,73 @@
+{
+  "solver": "disaster-logistics",
+  "version": "1.0.0",
+  "mycel": "0.1.0",
+  "about": "real road networks from Transportation Networks for Research (Stabler, Bar-Gera and Sall). The depots, stocks and priorities are invented, the needs are a tenth of the trips that end in each zone, and a road carries a part of its real capacity in each period, so that the roads are short. The least waiting is worked out a second way, as a flow of least cost through a network of places and periods (network simplex, from NetworkX). There is one item, and truck hours are not limited.",
+  "python": "3.10.12",
+  "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+  "quick": false,
+  "model_tokens": 0,
+  "summary": {
+    "solved": "5 of 5",
+    "best_found": "5 of 5",
+    "largest_gap": 0.0,
+    "slowest_seconds": 20.8
+  },
+  "cases": [
+    {
+      "case": "SiouxFalls, 2 depots, 3 periods",
+      "status": "solved",
+      "roads": 38,
+      "places": 22,
+      "waiting": 163918.0,
+      "least_by_network_flow": 163918,
+      "gap": 0.0,
+      "most_urgent_first": 164442.0,
+      "seconds": 0.9
+    },
+    {
+      "case": "SiouxFalls, 3 depots, 6 periods",
+      "status": "solved",
+      "roads": 38,
+      "places": 21,
+      "waiting": 335406.0,
+      "least_by_network_flow": 335406,
+      "gap": 0.0,
+      "most_urgent_first": 337202.0,
+      "seconds": 0.9
+    },
+    {
+      "case": "SiouxFalls, 4 depots, 12 periods",
+      "status": "solved",
+      "roads": 38,
+      "places": 20,
+      "waiting": 718766.0,
+      "least_by_network_flow": 718766,
+      "gap": 0.0,
+      "most_urgent_first": 723114.0,
+      "seconds": 0.5
+    },
+    {
+      "case": "Anaheim, 3 depots, 4 periods",
+      "status": "solved",
+      "roads": 634,
+      "places": 35,
+      "waiting": 55176.0,
+      "least_by_network_flow": 55176,
+      "gap": 0.0,
+      "most_urgent_first": 55176.0,
+      "seconds": 12.6
+    },
+    {
+      "case": "Anaheim, 5 depots, 6 periods",
+      "status": "solved",
+      "roads": 634,
+      "places": 33,
+      "waiting": 87052.0,
+      "least_by_network_flow": 87052,
+      "gap": 0.0,
+      "most_urgent_first": 87067.0,
+      "seconds": 20.8
+    }
+  ]
+}

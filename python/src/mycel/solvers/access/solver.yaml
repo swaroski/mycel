@@ -19,6 +19,17 @@ outputs:
   criteria:
     description: Every criterion with what can be said about it.
     columns: [criterion, name, level, answer, fails, look]
+detects:
+  findings:
+    department: Technology
+    kind: "{rule}"
+    subject: "{file}"
+    text: "{file}, line {line}: {what}"
+    certain: [status == fails]
+    severity:
+      high: [status == fails, level == A]
+      low: [status == look]
+    entities: { page: file }
 strategies:
   search for words: Looks for pictures without alt and pages without title or lang, line by line.
   every rule on every element: Reads each page as a browser would, works out names and colors, and applies 25 rules.

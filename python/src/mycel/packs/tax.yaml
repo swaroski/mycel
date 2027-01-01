@@ -1,0 +1,18 @@
+name: tax
+version: 1.0.0
+title: Tax records
+about: Receipts, sales tax and filed returns. It prepares a list for your accountant and gives no tax advice.
+checks:
+  - { solver: tax-records, asks: "Does every expense have a receipt, and do the returns agree with the books?" }
+playbooks:
+  receipt_missing:
+    - Look in the mailbox and the account at the supplier for the invoice.
+    - See whether the payment was private.
+    - See whether one larger receipt covers several payments.
+  return_differs:
+    - List the sales entered or changed after the return was filed.
+    - See whether credit notes fall in another period.
+    - Give both figures to the accountant before anything is filed again.
+  any:
+    - Compare the record with the document it came from.
+then: {}

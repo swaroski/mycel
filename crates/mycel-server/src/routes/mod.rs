@@ -9,6 +9,7 @@ mod rules;
 mod sign_ins;
 mod solves;
 pub mod ops;
+pub mod problems;
 mod system;
 
 use std::sync::Arc;
@@ -79,6 +80,16 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/api/policies", get(changes::policies).put(changes::set_policies))
         .route("/api/corrections", get(changes::corrections))
         .route("/api/corrections/{id}", put(changes::correct).delete(changes::forget))
+        .route("/api/problems", get(problems::list).post(problems::create))
+        .route("/api/problems/{id}", get(problems::get_one).post(problems::act))
+        .route("/api/problems/{id}/investigate", post(problems::investigate))
+        .route("/api/problems/{id}/carry-out", post(problems::carry_out))
+        .route("/api/problems/{id}/undo", post(problems::undo))
+        .route("/api/autonomy", get(problems::autonomy).put(problems::set_autonomy))
+        .route("/api/impact", get(problems::impact))
+        .route("/api/map", get(problems::map))
+        .route("/api/map/{id}", get(problems::map_one))
+        .route("/api/solves/{id}/problems", post(problems::track))
         .route("/api/system", get(ops::system))
         .route("/api/security", get(ops::security))
         .route("/api/system/limits", put(ops::set_limits))

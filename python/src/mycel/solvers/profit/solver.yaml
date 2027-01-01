@@ -1,0 +1,98 @@
+name: profit-finder
+version: 1.0.0
+mycel: ">=0.1.0"
+summary: Works out what every product and every customer leaves after discounts, returns and the cost of the goods, and finds the ones sold at a loss, discounts that eat the margin, and products that come back too often.
+area: Money
+entry: solver:ProfitFinder
+problem_types: [product_profitability, discount_review, returns_analysis, customer_profitability]
+keywords: [profit, margin, profitability, product, products, discount, discounts, returns, refund, loss, cost, price, retail, shop, unprofitable]
+objective: Find what is sold at a loss, and why
+datasets:
+  sales:
+    description: One row per line sold. `price` is for one unit before any discount and without sales tax, and `discount` is what was taken off the whole line.
+    columns: [date, product, quantity, price]
+    optional_columns: [discount, customer]
+  costs:
+    description: What one unit of each product costs you. `handling` is what it costs to pack and send one, and `return_cost` what one returned unit costs on top.
+    columns: [product, unit_cost]
+    optional_columns: [handling, return_cost]
+  returns:
+    required: false
+    description: Units that came back. `refund` is what was paid back for the row, and `resold` how many of them went back on the shelf.
+    columns: [date, product, quantity, refund]
+    optional_columns: [resold, customer]
+constraints: {}
+outputs:
+  products:
+    description: Every product with what it brought and what it left. `kept` is the profit as a share of the revenue.
+    columns: [product, sold, returned, revenue, cost, profit, kept]
+  losses:
+    description: Products that lost money. `because` is the part without which they would not have.
+    columns: [product, revenue, loss, loss_a_year, because]
+  below_cost:
+    description: Products of which some lines were sold for less than they cost, while the product as a whole makes a profit.
+    columns: [product, lines, lost, lost_a_year]
+  returned:
+    description: Products that come back far more often than the rest, by more than chance explains.
+    columns: [product, sold, returned, rate, usual_rate, cost_of_returns, cost_a_year]
+  customers:
+    description: Customers who cost more than they brought.
+    columns: [customer, revenue, loss, loss_a_year]
+relations:
+  - { table: sales, from: { customer: customer }, is: BUYS, to: { product: product } }
+detects:
+  losses:
+    department: Sales
+    kind: product_loses_money
+    subject: "{product}"
+    text: "{product} brought {revenue} and lost {loss}, because of {because}"
+    certain: true
+    amount: loss_a_year
+    severity: { high: [rank <= 3] }
+    entities: { product: product }
+    fix: { any: "Change {because} for {product}, or stop selling it." }
+  below_cost:
+    department: Sales
+    kind: sold_below_cost
+    subject: "{product}"
+    text: "{product} was sold below cost on {lines} lines, which lost {lost}"
+    certain: true
+    amount: lost_a_year
+    entities: { product: product }
+    fix: { any: "Set a lowest price for {product}, and ask who may go below it." }
+  returned:
+    department: Sales
+    kind: comes_back_often
+    subject: "{product}"
+    text: "{rate} of every {product} sold comes back, and {usual_rate} is usual"
+    amount: cost_a_year
+    entities: { product: product }
+    fix: { any: "Read the reasons given for {product}, and compare its description with what is sent." }
+  customers:
+    department: Sales
+    kind: customer_costs_money
+    subject: "{customer}"
+    text: "{customer} brought {revenue} and lost {loss}"
+    certain: true
+    amount: loss_a_year
+    entities: { customer: customer }
+    fix: { any: "Look at the discounts and returns of {customer} before you agree on new prices." }
+compute: []
+skills: [tables.read]
+strategies:
+  list price less unit cost: The margin as it stands in a price list.
+  what was left of every line: Takes discounts, returns, refunds and handling into account.
+verification:
+  - Revenue, cost and profit of every product and customer added up again as fractions
+  - The sum of all products is the sum of all rows
+  - Every cause of a loss tried by taking it away
+  - Return rates held against chance by another formula
+metrics: [profit, revenue, kept, losing_products, lost, below_cost, comes_back_often, losing_customers]
+resources: { memory_mb: 1024, seconds: 120, processors: 1 }
+permissions: { network: false, write_files: false }
+agent_brief: Ask for prices without sales tax and for the cost of one unit. It knows only the costs it is given, so say "before rent and wages". A product that loses money can still bring customers, so leave the decision to a person.
+limitations:
+  - Rent, wages and advertising are not in it unless you put a share of them in `handling`.
+  - One cost per product holds for the whole period. Send a shorter period when a cost changed.
+  - It does not know that a cheap product brings people who then buy others.
+  - The example is invented.

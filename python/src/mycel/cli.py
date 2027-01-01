@@ -309,8 +309,17 @@ def _show_package(p: dict) -> None:
 
 
 def _install(args) -> int:
-    from .registry import install, reviews, standing
+    from .registry import install, install_pack, reviews, standing
 
+    if args.source.endswith((".yaml", ".yml")) and not args.source.startswith("github:"):
+        def shown(pack, old) -> bool:
+            print(f"{pack.title} ({pack.name} {pack.version}): {pack.about}" + (f"\nIt replaces {old.version}." if old else ""))
+            print("\n".join(f"  {c.asks}  ({c.solver})" for c in pack.checks))
+            return args.yes or input("Install it? [y/N] ").strip().lower() == "y"
+
+        pack = install_pack(Path(args.source), shown)
+        print(f"Installed {pack.name} {pack.version}. A server that runs shows it after a restart." if pack else "Nothing was installed.")
+        return 0 if pack else 1
     word = args.source.lower()
     if not re.search(r"[:/]", word) and word not in {r.name for r in reviews()}:
         here = catalogue()
@@ -536,8 +545,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("words", nargs="+")
     p.add_argument("--online", action="store_true", help="look on GitHub for repositories with the topic mycel-solver")
     p.add_argument("--json", action="store_true")
-    p = command("install", _install, "Install a solver, an agent or a tool from GitHub.")
-    p.add_argument("source", help="github:owner/repository, then /folder and @version if needed, or the name of a reviewed one")
+    p = command("install", _install, "Install a solver, an agent or a tool from GitHub, or a pack from a file.")
+    p.add_argument("source", help="github:owner/repository, then /folder and @version if needed, or the name of a reviewed one, or the .yaml file of a pack")
     p.add_argument("--yes", action="store_true", help="do not ask first")
     p = command("review", _review, "Download a solver to read it, and get the entry for the list of reviewed solvers.")
     p.add_argument("source", help="github:owner/repository, then /folder and @version if needed")

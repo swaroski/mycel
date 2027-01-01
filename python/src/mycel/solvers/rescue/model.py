@@ -16,7 +16,8 @@ MINUTE = 0.01  # kg that one minute of driving weighs, so that food always comes
 SHORT = 100.0  # what missing a hard limit by one kg costs inside the model
 NARROW, WIDE, APART = 300, 25_000, 8_000  # partial rounds kept per step, in a quick look, in a proof and at the end
 MOST_ROUNDS = 2_000  # given to the last choice in whole numbers
-TURNS = 500  # of taking donations out and putting them back
+TURNS, PATIENCE = 2000, 2  # of taking donations out and putting them back, and how many times that without a better plan
+WORSE = 0.08  # of all food, the most that one turn may lose
 
 
 @dataclass
@@ -234,6 +235,22 @@ class Swaps:
         cost += SHORT * sum(max(0.0, (day.least or 0) * f * saved - g) for f, g in zip(day.fair, got))
         return cost + SHORT * max(0.0, self.total - saved - day.wasted) if day.wasted is not None else cost
 
+    def rest(self, kind: int, steps: list[tuple[int, int]]) -> list[tuple[int, int, int, float]]:
+        """From every step on: its place, when it opens, the last arrival that keeps the rest in time, and the minutes left."""
+        day, n = self.day, len(self.day.kg)
+        after = (n + len(day.opens) + kind, 0, day.vans[kind][2], 0)
+        out = [after]
+        for i, c in reversed(steps):
+            at = i if c < 0 else n + c
+            last = day.until[i] if c < 0 else day.latest[i][c]
+            if after[0] == at:
+                after = at, after[1], min(last, after[2]), after[3]
+            else:
+                way = day.way[at][after[0]]
+                after = at, day.ready[i] if c < 0 else day.opens[c], min(last, after[2] - day.stop - way), after[3] + way
+            out.append(after)
+        return out[::-1]
+
     def insert(self, vans: list[tuple[int, list]], got: list[float], i: int) -> None:
         day, now = self.day, self.food(got)
         n, best, where = len(day.kg), -1e-9, None
@@ -241,20 +258,23 @@ class Swaps:
         for v, (kind, steps) in enumerate(vans):
             if not steps and (kind, []) in vans[:v]:
                 continue
-            home = n + len(got) + kind
-            state = (home, day.vans[kind][1], day.vans[kind][1], 0.0, 0)
+            state, rest = self.home(kind), self.rest(kind, steps)
             before = self.drive(kind, state, steps)
             for p in range(len(steps) + 1):
                 picked = self.step(kind, state, (i, -1))
                 for q in range(p, len(steps) + 1):
                     if picked is None:
                         break
+                    to, opens, last, left = rest[q]
                     for more, c in gain:
                         if more >= best:
                             break
-                        minutes = self.drive(kind, self.step(kind, picked, (i, c)), steps[q:])
-                        if minutes is not None and more + MINUTE * (minutes - before) < best:
-                            best, where = more + MINUTE * (minutes - before), (v, p, q, c)
+                        there = self.step(kind, picked, (i, c))
+                        if there is None:
+                            continue
+                        way = day.way[n + c][to]
+                        if (there[1] if to == n + c else max(there[2] + way, opens)) <= last and more + MINUTE * (there[4] + way + left - before) < best:
+                            best, where = more + MINUTE * (there[4] + way + left - before), (v, p, q, c)
                     picked = self.step(kind, picked, steps[q]) if q < len(steps) else None
                 if p < len(steps):
                     state = self.step(kind, state, steps[p])
@@ -264,17 +284,25 @@ class Swaps:
             vans[v] = kind, [*steps[:p], (i, -1), *steps[p:q], (i, c), *steps[q:]]
             got[c] += day.kg[i]
 
-    def run(self, rounds: list[Round], times: int, ends: float) -> tuple[list[list[Round]], bool]:
-        """The rounds after every step that was kept, the best last, and whether time ran out."""
+    def run(self, rounds: list[Round], ends: float) -> tuple[list[list[Round]], bool]:
+        """The rounds after every step that was better, the best last, and whether time ran out."""
         day, n = self.day, len(self.day.kg)
         vans = [(r.kind, r.steps) for r in rounds]
         vans += [(k, []) for k, v in enumerate(day.vans) for _ in range(v[3] - sum(r.kind == k for r in rounds))]
-        best, now, kept = float("inf"), (float("inf"), vans), []
-        for turn in range(times):
+        best, now, kept, turn, last = float("inf"), (float("inf"), vans), [], 0, 0
+        while turn < last + PATIENCE * TURNS:
             if time.monotonic() > ends:
                 return kept, True
             _, vans = now
-            out = set(self.luck.sample(range(n), min(n, self.luck.randint(1, 5)))) if turn else set()
+            inside = [i for _, steps in vans for i, c in steps if c < 0]
+            many = self.luck.randint(1, max(5, len(inside) // 3))
+            if not turn:
+                out = set()
+            elif inside and self.luck.random() < 0.5:  # some that are fetched one after another
+                first = self.luck.randrange(len(inside))
+                out = set(inside[first : first + many])
+            else:
+                out = set(self.luck.sample(range(n), min(n, many)))
             vans = [(k, [s for s in steps if s[0] not in out]) for k, steps in vans]
             # Without a stop on the way, a file with its own travel times can make a round too long.
             vans = [(k, s if self.drive(k, self.home(k), s) is not None else []) for k, s in vans]
@@ -288,10 +316,13 @@ class Swaps:
                 self.insert(vans, got, i)
             minutes = [self.drive(k, self.home(k), s) or 0 for k, s in vans]
             cost = self.food(got) + MINUTE * sum(minutes)
-            if cost < best + 3:  # a little worse is fine for a while
+            # A worse plan is fine at first, and less and less so. Then it starts again.
+            worse = WORSE * self.total * (1 - turn % TURNS / TURNS)
+            if cost < now[0] + worse * self.luck.random():
                 now = cost, vans
+            turn += 1
             if cost < best - 1e-9:
-                best = cost
+                best, last = cost, turn
                 kept.append([Round(k, tuple(sorted(s for s in steps if s[1] >= 0)), m, steps) for (k, steps), m in zip(vans, minutes) if steps])
         return kept, False
 
@@ -305,7 +336,7 @@ def plan(day: Day, seconds: float, known: list[Round], seed: int) -> Plan:
     narrow = max(20, min(NARROW, 40_000 // len(day.kg) ** 2))
     began, master, width, bound = time.monotonic(), Master(day), narrow, None
     until = lambda share: began + seconds * share  # noqa: E731
-    better, late = Swaps(day, seed).run(known, TURNS, until(0.4))
+    better, late = Swaps(day, seed).run(known, until(0.4))
     for rounds in [known, *better]:
         master.add(rounds)
     while time.monotonic() < until(0.7):

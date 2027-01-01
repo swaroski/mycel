@@ -38,6 +38,15 @@ outputs:
   people:
     description: The hours before the steps of each resource, and what the same steps take on average over everyone.
     columns: [resource, steps, hours, expected_hours]
+detects:
+  breaches:
+    department: Operations
+    past: true
+    kind: "{rule}"
+    subject: "{case}"
+    text: "Case {case}: {what}"
+    entities: { case: case }
+    fix: { any: "Ask who handled the case why the step was skipped, and stop the system from allowing it if it should never happen." }
 compute: [highs]
 optional_compute: [scip]
 skills: [tables.read, constraints.at_most]

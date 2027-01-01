@@ -1,0 +1,62 @@
+{
+  "solver": "profit-finder",
+  "version": "1.0.0",
+  "mycel": "0.1.0",
+  "about": "Invented shops with 40 products that all look profitable in the price list. In each, six were made to lose money through discounts, returns or the cost of sending, and two come back too often. No real sales were used.",
+  "python": "3.10.12",
+  "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+  "quick": false,
+  "model_tokens": 0,
+  "summary": {
+    "shops_that_pass_every_check": "60 of 60",
+    "losing_products_found": "360 of 360",
+    "with_the_right_cause": "360 of 360",
+    "wrongly_named": 0,
+    "products_that_come_back_found": "120 of 120",
+    "price_list_finds": "0 of 360"
+  },
+  "cases": [
+    {
+      "case": "15 sales each",
+      "shops": 20,
+      "solved": 20,
+      "losing": 120,
+      "found": 120,
+      "with_the_right_cause": 120,
+      "wrongly_named": 0,
+      "come_back": 40,
+      "come_back_found": 40,
+      "come_back_wrongly": 0,
+      "price_list_found": 0,
+      "seconds": 2.6
+    },
+    {
+      "case": "60 sales each",
+      "shops": 20,
+      "solved": 20,
+      "losing": 120,
+      "found": 120,
+      "with_the_right_cause": 120,
+      "wrongly_named": 0,
+      "come_back": 40,
+      "come_back_found": 40,
+      "come_back_wrongly": 0,
+      "price_list_found": 0,
+      "seconds": 6.8
+    },
+    {
+      "case": "200 sales each",
+      "shops": 20,
+      "solved": 20,
+      "losing": 120,
+      "found": 120,
+      "with_the_right_cause": 120,
+      "wrongly_named": 0,
+      "come_back": 40,
+      "come_back_found": 40,
+      "come_back_wrongly": 0,
+      "price_list_found": 0,
+      "seconds": 16.9
+    }
+  ]
+}

@@ -87,6 +87,8 @@ pub struct RemoteTool {
 
 /// The longest schema that is kept.
 const MAX_SCHEMA_BYTES: usize = 32 << 10;
+/// The most fields of one argument that agents are told about.
+const MAX_FIELDS: usize = 40;
 
 impl RemoteTool {
     /// Fills in `shape`, and drops a schema too long to pass on.
@@ -97,6 +99,45 @@ impl RemoteTool {
         self.shape = Sha256::digest(all.as_bytes()).iter().map(|b| format!("{b:02x}")).collect();
         self.schema = Some(schema).filter(|s| s.is_object() && s.to_string().len() <= MAX_SCHEMA_BYTES);
         self
+    }
+
+    /// What one argument takes, with a reference to a shared part followed.
+    fn takes(&self, argument: &str) -> Option<&Value> {
+        let schema = self.schema.as_ref()?;
+        let at = &schema["properties"][argument];
+        match at["$ref"].as_str() {
+            Some(to) => schema.pointer(to.strip_prefix('#')?),
+            None => Some(at),
+        }
+    }
+
+    /// The fields an argument has inside, written like the arguments. Empty
+    /// when it is a plain value, or the service does not say.
+    fn fields(&self, argument: &str) -> Vec<String> {
+        let Some((at, inside)) = self.takes(argument).and_then(|at| Some((at, at["properties"].as_object()?))) else { return Vec::new() };
+        let needed = |name: &String| at["required"].as_array().is_some_and(|all| all.iter().any(|r| r == name));
+        inside.keys().take(MAX_FIELDS).map(|name| format!("{}{}", one_line(name), if needed(name) { "*" } else { "" })).collect()
+    }
+
+    /// Its arguments for an agent: `body* {to*, amount*}`.
+    fn written(&self) -> String {
+        let each = self.arguments.iter().map(|a| match self.fields(a.trim_end_matches('*')) {
+            inside if inside.is_empty() => a.clone(),
+            inside => format!("{a} {{{}}}", inside.join(", ")),
+        });
+        each.collect::<Vec<_>>().join(", ")
+    }
+
+    /// Text where the service wants an object. It never leaves, because nobody
+    /// could say afterwards what the service made of it.
+    fn misfit(&self, arguments: &Value) -> Option<String> {
+        arguments.as_object()?.iter().find_map(|(name, value)| {
+            let object = self.takes(name).is_some_and(|at| at["type"] == "object" || at["properties"].is_object());
+            (object && !value.is_object() && !value.is_null()).then(|| format!("{name} has to be a JSON object{}", match self.fields(name) {
+                inside if inside.is_empty() => String::new(),
+                inside => format!(" with these fields: {}", inside.join(", ")),
+            }))
+        })
     }
 }
 
@@ -519,6 +560,9 @@ impl Integrations {
             Some(_) => return Err(ToolError::Refused(format!("the service {service} has no tool named {tool}"))),
             None => return Err(ToolError::Refused(format!("no service named {service} is connected"))),
         };
+        if let Some(why) = found.misfit(&arguments) {
+            return Err(ToolError::Refused(format!("{service}.{tool} was not called: {why}")));
+        }
         if kind == Kind::Connector {
             return self.connectors.call(service, tool, arguments).await;
         }
@@ -730,7 +774,7 @@ impl Tool for Call {
             .0
             .read()
             .values()
-            .flat_map(|it| it.tools.iter().map(move |t| format!("{}.{} {{{}}} ({})", it.name, t.name, t.arguments.join(", "), t.description)))
+            .flat_map(|it| it.tools.iter().map(move |t| format!("{}.{} {{{}}} ({})", it.name, t.name, t.written(), t.description)))
             .collect();
         match tools.is_empty() {
             true => String::new(),
@@ -852,6 +896,16 @@ mod tests {
         .await
         .expect("the reply is taken as soon as it arrives, without waiting for the stream to end");
         assert_eq!(heard, "over the stream");
+    }
+
+    #[test]
+    fn an_agent_is_told_the_fields_inside_an_argument_and_held_to_them() {
+        let spec = json!({ "components": { "schemas": { "Payment": { "type": "object", "required": ["to"], "properties": { "to": { "type": "string" }, "amount": { "type": "number" } } } } }, "paths": { "/pay": { "post": { "operationId": "pay", "parameters": [{ "name": "day", "in": "query", "schema": { "type": "string" } }], "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Payment" } } } } } } } });
+        let pay = operations(&spec).remove(0);
+        let told = pay.written();
+        assert!(told.contains("body* {") && told.contains("to*") && told.contains("amount") && !told.contains("amount*") && told.contains("day"), "{told}");
+        assert!(pay.misfit(&json!({ "body": "Pay 120 to Norlight" })).unwrap().contains("to*"));
+        assert_eq!((pay.misfit(&json!({ "body": { "to": "x" }, "day": "today" })), pay.misfit(&json!({ "other": 1 }))), (None, None));
     }
 
     #[test]

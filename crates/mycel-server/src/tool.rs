@@ -110,6 +110,10 @@ pub fn parse_call(plan: &str) -> (&'static str, &str) {
     if let Some(call) = plan.strip_prefix("tell ").filter(|call| crate::watch::parse(call).is_some()) {
         return (crate::watch::WATCH_TELL, call.trim());
     }
+    // `case <problem id> | {cause}` adds to a business problem.
+    if let Some(call) = plan.strip_prefix("case ").filter(|call| crate::problems::parse(call).is_some()) {
+        return (crate::problems::PROBLEM_NOTE, call.trim());
+    }
     if let Some(message) = plan.strip_prefix("mail ").filter(|m| m.contains('@') && m.contains('|')) {
         return (MAIL_SEND, message.trim());
     }
@@ -141,7 +145,7 @@ pub fn download_parts(input: &str) -> (&str, Option<&str>) {
 /// Whether a tool reaches outside the agent's sandbox (the web, mail): it
 /// can bring untrusted text in and carry data out.
 pub fn is_web(capability: &str) -> bool {
-    ![SHELL_EXEC, crate::solvers::SOLVER_RUN, crate::watch::WATCH_TELL].contains(&capability)
+    ![SHELL_EXEC, crate::solvers::SOLVER_RUN, crate::watch::WATCH_TELL, crate::problems::PROBLEM_NOTE].contains(&capability)
 }
 
 pub(crate) fn clip(text: &str) -> String {

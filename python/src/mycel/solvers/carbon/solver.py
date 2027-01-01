@@ -86,7 +86,7 @@ class CarbonOptimizer(Solver):
                 m.add({x[n, t]: d.row[n]["cost"] for n in d.names if (n, t) in x}, high=d.budgets[t])
         if budgets and d.budget < math.inf:
             m.add({v: d.row[n]["cost"] for (n, _), v in x.items()}, high=d.budget)
-        found = m.solve("highs", seconds)
+        found = m.solve_in_turn(seconds)
         return found, {n: t for (n, t), v in x.items() if found.values and found.values[v] > 0.5}
 
     @staticmethod

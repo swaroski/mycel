@@ -21,6 +21,45 @@ export function readTable(name: string, text: string): Table {
   return { name, columns: cells.map(plain).filter(Boolean), rows: Math.max(0, lines.length - 1) };
 }
 
+/** A column written the way much of Europe does, as solvers read it: 1.234,50 becomes 1234.50 and 18.02.2026 becomes 2026-02-18. It changes only what the whole column leaves no doubt about. */
+function tidied(cells: string[]): string[] {
+  const full = cells.map((c) => c.trim()).filter(Boolean);
+  if (!full.length) return cells;
+  const days = full.map((c) => /^(\d{1,2})([./-])(\d{1,2})\2(\d{4})$/.exec(c));
+  if (days.every((d) => d !== null)) {
+    const first = days.some((d) => +d[1] > 12 || d[2] === '.'), second = days.some((d) => +d[3] > 12);
+    if (first === second) return cells;
+    return cells.map((c) => { const [a, b, year] = c.trim().split(/[./-]/); return c.trim() ? `${year}-${(first ? b : a).padStart(2, '0')}-${(first ? a : b).padStart(2, '0')}` : ''; });
+  }
+  // One number whose comma cannot part thousands settles it for the column.
+  const comma = full.every((c) => /^[-+]?[$£€]?\s?(\d{1,3}(\.\d{3})+|\d+)(,\d+)?\s?[$£€%]?$/.test(c)) && full.some((c) => /,\d{1,2}(\D|$)|,\d{4}|\.\d{3},|^\D*(\d{4,}|0),/.test(c));
+  return comma ? cells.map((c) => c.replace(/\./g, '').replace(',', '.')) : cells;
+}
+
+/** The same file with commas between its cells and other heads, as solvers read it. `names` maps a head as `readTable` gives it. */
+export function renamed(text: string, names: Record<string, string>): string {
+  const body = text.replace(/^\uFEFF/, '').replace(/^\s*\n/, '');
+  const head = body.split(/\r?\n/)[0];
+  const by = [',', ';', '\t'].sort((a, b) => head.split(b).length - head.split(a).length)[0];
+  const rows: string[][] = [['']];
+  let quoted = false;
+  for (let i = 0; i < body.length; i++) {
+    const c = body[i], row = rows[rows.length - 1];
+    if (quoted) {
+      if (c !== '"') row[row.length - 1] += c;
+      else if (body[i + 1] === '"') { row[row.length - 1] += c; i++; } else quoted = false;
+    } else if (c === '"') quoted = true;
+    else if (c === by) row.push('');
+    else if (c === '\n') rows.push(['']);
+    else if (c !== '\r') row[row.length - 1] += c;
+  }
+  const taken = new Set(Object.values(names));
+  rows[0] = rows[0].map((h) => names[plain(h)] ?? (taken.has(plain(h)) ? `other ${plain(h)}` : plain(h)));
+  const kept = rows.filter((r) => r.some((c) => c.trim()));
+  kept[0].forEach((_, i) => tidied(kept.slice(1).map((r) => r[i] ?? '')).forEach((c, n) => { if (i < kept[n + 1].length) kept[n + 1][i] = c; }));
+  return kept.map((r) => r.map((c) => (/[",\n]/.test(c) ? `"${c.replace(/"/g, '""')}"` : c)).join(',')).join('\n') + '\n';
+}
+
 /** Those that can start come first, then those that lack at most three columns. */
 export function matches(tables: Table[], solvers: SolverInfo[]): Match[] {
   const found: (Match & { score: number })[] = [];

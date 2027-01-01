@@ -1,0 +1,107 @@
+name: hours-review
+version: 1.0.0
+mycel: ">=0.1.0"
+summary: Goes through the hours people worked and finds too little rest between days, weeks and days over the limit, shifts that overlap or fall into an absence, and people who have been working more than agreed for weeks, with what that costs.
+area: Operations
+entry: solver:HoursReview
+problem_types: [overtime_analysis, working_time_compliance, workload_balancing, timesheet_check]
+keywords: [overtime, hours, timesheet, rest, shift, shifts, staff, workload, working time, absence, holiday, payroll, employees]
+objective: Find where working hours break a limit or stay above what was agreed
+datasets:
+  hours:
+    description: One row per shift that was worked, with times as HH:MM. An end before the start is the next morning.
+    columns: [name, date, start, end]
+    optional_columns: [break_minutes]
+  staff:
+    required: false
+    description: One row per person with the hours agreed for a week, and what an hour costs.
+    columns: [name, weekly_hours]
+    optional_columns: [hourly_cost]
+  absences:
+    required: false
+    description: Leave and sick days, with the first and the last day.
+    columns: [name, first, last]
+constraints: {}
+outputs:
+  rest:
+    description: Too little rest between the last shift of one working day and the first of the next.
+    columns: [name, ended, began, hours]
+  long_weeks:
+    description: Weeks from Monday on with more hours than the limit. A shift counts for the day it begins on.
+    columns: [name, week, hours]
+  long_days:
+    description: Days with more hours than the limit.
+    columns: [name, date, hours]
+  clashes:
+    description: Shifts of one person that overlap, or that fall into an absence.
+    columns: [name, date, what]
+  load:
+    description: The last full weeks of each person against what was agreed. `cost` is what the hours above it cost a week.
+    columns: [name, hours_a_week, agreed, above, share, cost]
+detects:
+  load:
+    department: Workforce
+    kind: steady_overtime
+    subject: "{name}"
+    text: "{name} works {hours_a_week} hours a week, and {agreed} are agreed"
+    only: [over == True]
+    certain: true
+    amount: cost
+    severity: { high: [share >= 0.25] }
+    entities: { employee: name }
+    fix: { any: "Move work from {name} to somebody below their hours, or agree more hours." }
+  rest:
+    department: Workforce
+    kind: rest_too_short
+    subject: "{name} {began}"
+    text: "{name} had {hours} hours of rest before {began}"
+    certain: true
+    past: true
+    entities: { employee: name }
+    fix: { any: "Ask who planned it, and keep late and early shifts of one person apart." }
+  long_weeks:
+    department: Workforce
+    kind: week_too_long
+    subject: "{name} {week}"
+    text: "{name} worked {hours} hours in the week of {week}"
+    certain: true
+    past: true
+    entities: { employee: name }
+    fix: { any: "Find out what made that week long, and whether it will come again." }
+  long_days:
+    department: Workforce
+    kind: day_too_long
+    subject: "{name} {date}"
+    text: "{name} worked {hours} hours on {date}"
+    certain: true
+    past: true
+    severity: { low: [] }
+    entities: { employee: name }
+    fix: { any: "Ask whether the end was noted right. If it was, find out what kept them." }
+  clashes:
+    department: Workforce
+    kind: hours_clash
+    subject: "{name} {date}"
+    text: "{name} on {date}: {what}"
+    certain: true
+    past: true
+    entities: { employee: name }
+    fix: { any: "Ask {name} which entry is right, and correct the other before the wages are paid." }
+compute: []
+skills: [tables.read]
+strategies:
+  the sum of each week: Adds up the hours of a week and compares them with the limit, as most timesheets do.
+  every shift against the ones around it: Also looks at rest, days, overlaps, absences and the last weeks together.
+verification:
+  - Hours of every day and week added up again, minute by minute
+  - Rest between every two working days measured again
+  - Every shift held against the others of that person and against their absences
+  - The last weeks of everyone held against what was agreed
+metrics: [people, hours, short_rests, long_weeks, long_days, clashes, over_agreed, cost_a_week]
+resources: { memory_mb: 1024, seconds: 120, processors: 1 }
+permissions: { network: false, write_files: false }
+agent_brief: Ask for the limits that apply, because the ones it starts with are those of the European working time rules for a single week. Talk about hours and never about how good or willing a person is. It must not be used to choose whom to dismiss or promote.
+limitations:
+  - It knows hours and no law. Averages over several months, rules for young people and agreements of a trade are not in it.
+  - The last full weeks are averaged over the weeks in which a person worked, so that leave does not hide overtime.
+  - The example is invented.

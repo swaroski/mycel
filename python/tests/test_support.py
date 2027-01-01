@@ -98,3 +98,11 @@ def test_limits_that_cannot_hold_and_bad_input(tmp_path):
     assert "budget" in solver.solve(fund(tmp_path, work, places)).questions[0]
     assert "programmes line 2" in solver.solve(fund(tmp_path, ["A,100,120,140,10,,"], places, "budget <= 9")).questions[0]
     assert "places line 2" in solver.solve(fund(tmp_path, ["A,100,60,140,10,,"], ["here,100,0,"], "budget <= 99")).questions[0]
+
+
+def test_a_grid_that_would_fill_the_memory_is_refused(tmp_path):
+    names = [f"p{i}" for i in range(50)]
+    (tmp_path / "programmes.csv").write_text("programme,effect,low,high,cost\n" + "".join(f"{n},5,4,6,1\n" for n in names))
+    (tmp_path / "places.csv").write_text("place,people,income,without\n" + "".join(f"in {n},10,100,{';'.join(m for m in names if m != n)}\n" for n in names))
+    r = Solver.load("poverty-intervention").solve(Problem(datasets={k: str(tmp_path / f"{k}.csv") for k in ("programmes", "places")}, constraints=["budget <= 100"]))
+    assert r.status != "solved" and "too many for one plan" in r.model_dump_json()

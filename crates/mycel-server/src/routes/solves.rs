@@ -24,7 +24,7 @@ pub struct CreateSolve {
 
 pub async fn solvers(State(state): State<Arc<AppState>>) -> Response {
     let found = state.solvers.as_ref();
-    Json(json!({ "installed": found.is_some(), "solvers": found.map(|s| s.list()).unwrap_or_default() })).into_response()
+    Json(json!({ "installed": found.is_some(), "solvers": found.map(|s| s.list()).unwrap_or_default(), "packs": found.map(|s| s.packs()).unwrap_or_default() })).into_response()
 }
 
 /// The agents and tools that were installed. They hold no code.

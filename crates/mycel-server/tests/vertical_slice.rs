@@ -614,8 +614,8 @@ async fn another_agent_can_run_and_follow_an_objective_over_mcp() {
 
     let init = rpc("initialize", serde_json::json!({ "protocolVersion": "2025-03-26" })).await;
     assert_eq!(init["result"]["protocolVersion"], "2025-03-26");
-    // Five more where the solvers are installed.
-    assert_eq!(rpc("tools/list", Value::Null).await["result"]["tools"].as_array().unwrap().len(), if state.solvers.is_some() { 9 } else { 4 });
+    // Four of them are about problems, and five more come where the solvers are installed.
+    assert_eq!(rpc("tools/list", Value::Null).await["result"]["tools"].as_array().unwrap().len(), if state.solvers.is_some() { 13 } else { 8 });
     assert_eq!(rpc("nope", Value::Null).await["error"]["code"], -32601);
     let note = serde_json::json!({ "jsonrpc": "2.0", "method": "notifications/initialized" });
     assert_eq!(mcp::handle(State(state.clone()), Default::default(), Json(note)).await.status(), 202);
@@ -2138,6 +2138,92 @@ async fn an_approved_call_becomes_a_rule_with_limits_that_a_person_can_switch_of
     assert_eq!((asked.len(), paid()), (1, 3));
 }
 
+/// Writes down a problem, has `plan` approved for it with a limit, and gives its id.
+async fn approved(http: &reqwest::Client, base: &str, most: Option<&str>) -> String {
+    let made: Value = http.post(format!("{base}/api/problems")).json(&serde_json::json!({ "title": "The power bill is open", "department": "Finance", "criterion": "the bill is paid" })).send().await.unwrap().json().await.unwrap();
+    let id = made["id"].as_str().unwrap().to_string();
+    for act in [serde_json::json!({ "act": "plan", "plan": { "title": "pay the bills" } }), serde_json::json!({ "act": "choose", "plan": 0 }), serde_json::json!({ "act": "approve", "most": most })] {
+        assert_eq!(act_on(http, base, &id, act).await, 200);
+    }
+    id
+}
+
+async fn problem(http: &reqwest::Client, base: &str, id: &str) -> Value {
+    http.get(format!("{base}/api/problems/{id}")).send().await.unwrap().json().await.unwrap()
+}
+
+async fn act_on(http: &reqwest::Client, base: &str, id: &str, act: Value) -> u16 {
+    let version = problem(http, base, id).await["version"].clone();
+    http.post(format!("{base}/api/problems/{id}")).json(&serde_json::json!({ "version": version, "do": act })).send().await.unwrap().status().as_u16()
+}
+
+/// Starts `what` on a problem and answers what waits for approval. Gives how
+/// many calls waited, or the refusal.
+async fn set_to_work(http: &reqwest::Client, base: &str, id: &str, what: &str, approving: bool) -> Result<usize, String> {
+    let version = problem(http, base, id).await["version"].clone();
+    let begun = http.post(format!("{base}/api/problems/{id}/{what}")).json(&serde_json::json!({ "version": version })).send().await.unwrap();
+    if begun.status().as_u16() != 202 {
+        return Err(begun.text().await.unwrap());
+    }
+    let mut asked = std::collections::BTreeSet::new();
+    for _ in 0..1000 {
+        let pending: Vec<Value> = http.get(format!("{base}/api/approvals")).send().await.unwrap().json().await.unwrap();
+        for request in pending {
+            let request = request["id"].as_str().unwrap().to_string();
+            http.post(format!("{base}/api/approvals/{request}/decide")).json(&serde_json::json!({ "approved": approving })).send().await.unwrap();
+            asked.insert(request);
+        }
+        if problem(http, base, id).await["work"].as_array().unwrap().iter().all(|w| w["status"] != "running") {
+            return Ok(asked.len());
+        }
+        tokio::time::sleep(Duration::from_millis(10)).await;
+    }
+    panic!("it never ended");
+}
+
+#[tokio::test]
+async fn an_approved_plan_moves_no_more_money_than_a_person_allowed_and_can_be_put_back() {
+    let (site, api) = bank().await;
+    // 100 fits into 150, 60 more does not, 50 does, one cent more does not. The last names no amount.
+    let plan = "use bank.pay | {\"body\": {\"amount\": 100}}; use bank.pay | {\"body\": {\"amount\": 60}}; use bank.pay | {\"body\": {\"amount\": \"50.00\"}}; use bank.pay | {\"body\": {\"amount\": 0.01}}; use bank.pay | {\"body\": {\"invoice\": \"A-1\"}}";
+    let state = build_app(open_db(":memory:").unwrap(), scripted(&["pay the bills"], plan, 0)).await.unwrap();
+    let base = serve(mycel_server::routes::router(state.clone())).await;
+    let http = reqwest::Client::new();
+    state.integrations.connect("bank", &format!("{api}/openapi.json"), mycel_server::integrations::Kind::Openapi).await.unwrap();
+    // A rule lets every payment run by itself.
+    let allow = mycel_server::rules::New { service: "bank".into(), tool: "pay".into(), effect: mycel_server::rules::Effect::Allow, limits: vec![], approval_id: None };
+    mycel_server::rules::create(&state, allow).await.unwrap();
+    let paid = || site.paid.lock().unwrap().len();
+    let level = async |n: u8| http.put(format!("{base}/api/autonomy")).json(&serde_json::json!({ "other": 0, "departments": { "finance": n } })).send().await.unwrap().status().as_u16();
+
+    // Below level 3 no agent carries out a plan, and 5 does not exist.
+    assert_eq!((level(5).await, level(2).await), (400, 200));
+    let id = approved(&http, &base, Some("150")).await;
+    assert!(set_to_work(&http, &base, &id, "carry-out", true).await.unwrap_err().contains("may not carry out"));
+    // At level 4 the rule holds, up to the limit. What names no amount is asked about.
+    assert_eq!(level(4).await, 200);
+    assert_eq!(set_to_work(&http, &base, &id, "carry-out", true).await, Ok(1));
+    assert_eq!(paid(), 3, "100, 50 and the one a person allowed: {:?}", site.paid.lock().unwrap());
+    let seen = problem(&http, &base, &id).await;
+    assert_eq!((&seen["moved"], &seen["most"], seen["changes"].as_array().unwrap().len()), (&"150".into(), &"150".into(), 3), "{seen}");
+    // A second agent on the same approval finds the limit used up.
+    assert_eq!(set_to_work(&http, &base, &id, "carry-out", false).await, Ok(1));
+    assert_eq!(paid(), 3);
+
+    // At level 3 a person sees every change, whatever the rule says.
+    assert_eq!(level(3).await, 200);
+    let other = approved(&http, &base, None).await;
+    assert_eq!(set_to_work(&http, &base, &other, "carry-out", false).await, Ok(1), "the first no ends it");
+    assert_eq!(paid(), 3);
+    assert!(set_to_work(&http, &base, &other, "undo", true).await.unwrap_err().contains("nothing to put back"));
+
+    // Putting back asks about each change too, and works after the plan failed.
+    assert_eq!(act_on(&http, &base, &id, serde_json::json!({ "act": "fail", "why": "the wrong bill was paid" })).await, 200);
+    assert!(set_to_work(&http, &base, &id, "carry-out", true).await.unwrap_err().contains("only an approved plan"));
+    assert_eq!(set_to_work(&http, &base, &id, "undo", true).await, Ok(5));
+    assert_eq!((paid(), problem(&http, &base, &id).await["undone"].as_array().unwrap().len()), (8, 1));
+}
+
 #[tokio::test]
 async fn a_rule_stops_at_its_limit_and_at_the_grant() {
     let (site, api) = bank().await;
@@ -2262,4 +2348,52 @@ async fn an_objective_stops_when_its_time_is_up() {
         let last = events.last().unwrap();
         assert!(last["kind"] == "objective.failed" && last["payload"]["error"].as_str().unwrap().contains(&format!("time limit ({had} seconds)")), "{last}");
     }
+}
+
+#[tokio::test]
+async fn a_date_that_comes_near_or_passes_is_announced_once() {
+    use mycel_server::webhook::Webhook;
+    type Got = Arc<std::sync::Mutex<Vec<Value>>>;
+    let got: Got = Default::default();
+    let taker = axum::Router::new()
+        .route("/", axum::routing::post(async |axum::extract::State(got): axum::extract::State<Got>, axum::Json(body): axum::Json<Value>| got.lock().unwrap().push(body)))
+        .with_state(got.clone());
+    let hook = Webhook::new(&serve(taker).await, "whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSwMfKQ9r8GKYqr").unwrap();
+    let state = mycel_server::build_with(open_db(":memory:").unwrap(), Arc::new(EchoProvider), mycel_server::Settings { webhook: Some(hook), ..Default::default() }).await.unwrap();
+    let base = serve(mycel_server::routes::router(state.clone())).await;
+    let http = reqwest::Client::new();
+    let day = |n: i64| (chrono::Utc::now().date_naive() + chrono::Duration::days(n)).to_string();
+    let mut ids = Vec::new();
+    for n in [-2, 2, 30] {
+        let made: Value = http.post(format!("{base}/api/problems")).json(&serde_json::json!({ "title": format!("due in {n}"), "criterion": "it is done", "due": day(n) })).send().await.unwrap().json().await.unwrap();
+        ids.push(made["id"].as_str().unwrap().to_string());
+    }
+    let told = async |n: usize| {
+        for _ in 0..200 {
+            if got.lock().unwrap().iter().filter(|m| m["type"] == "problem.due").count() >= n {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+        // Long enough for one too many to arrive as well.
+        tokio::time::sleep(Duration::from_millis(100)).await;
+        let mut all: Vec<(String, String)> = got.lock().unwrap().iter().filter(|m| m["type"] == "problem.due").map(|m| (m["data"]["id"].as_str().unwrap().into(), m["data"]["status"].as_str().unwrap().into())).collect();
+        all.sort();
+        all
+    };
+    let mut expected = vec![(ids[0].clone(), "overdue".to_string()), (ids[1].clone(), "soon".to_string())];
+    expected.sort();
+    let version = problem(&http, &base, &ids[0]).await["version"].clone();
+    for _ in 0..3 {
+        mycel_server::problems::remind(&state).await.unwrap();
+    }
+    assert_eq!(told(2).await, expected);
+    assert_eq!(problem(&http, &base, &ids[0]).await["version"], version);
+    // Another date is told again, and a closed problem is left in peace.
+    assert_eq!(act_on(&http, &base, &ids[2], serde_json::json!({ "act": "triage", "due": day(1) })).await, 200);
+    assert_eq!(act_on(&http, &base, &ids[0], serde_json::json!({ "act": "dismiss", "why": "no longer needed" })).await, 200);
+    mycel_server::problems::remind(&state).await.unwrap();
+    expected.push((ids[2].clone(), "soon".into()));
+    expected.sort();
+    assert_eq!(told(3).await, expected);
 }

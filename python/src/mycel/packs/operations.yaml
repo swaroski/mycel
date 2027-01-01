@@ -1,0 +1,17 @@
+name: operations
+version: 1.0.0
+title: Operations
+about: Daily figures, processes, machines and energy.
+checks:
+  - { solver: metric-watch, asks: "Which daily figures changed suddenly, or broke a limit?" }
+  - { solver: process-miner, asks: "Which steps were skipped, and where does work wait?" }
+  - { solver: failure-predictor, asks: "Which machines should be replaced before they fail?" }
+  - { solver: energy-saver, asks: "When was energy used that nobody needed?" }
+playbooks:
+  replacement_due:
+    - Look at when this machine was last serviced, and how the others of its kind failed.
+    - Find a day on which it can stand still.
+  any:
+    - Look for what else changed on the day it began.
+    - See whether other places, shifts or machines show it too.
+then: {}

@@ -5,12 +5,19 @@ solution with an ordinary algorithm, then a separate piece of code reads your
 input files again and decides whether the solution holds. No language model is
 involved, so a run costs no tokens.
 
-Fifty-four are included:
+Sixty-one are included:
 
 | solver | what it does | method |
 |---|---|---|
 | `document-audit` | matches invoices to payments, contracts, receipts and the documents behind them, and quotes the file, line and value behind every finding | rule-based matching in exact decimal arithmetic |
 | `cloud-costs` | finds which services in a cloud bill began to cost more, since when, and in which resource | each day against the same weekdays before it |
+| `metric-watch` | finds which daily figures changed suddenly, since when, and which limits are broken or will be | means of several days against four weeks, with weekdays, trend and noise taken into account |
+| `tax-records` | finds payments without a receipt, wrong sales tax, and returns that differ from the books | the pairing of receipts and payments that leaves the fewest without one |
+| `contract-calendar` | works out the last day to give notice, and finds contracts that end, are paid after their end or cover the same thing twice | the running term of each contract, counted in months from the end of the first |
+| `customer-watch` | finds customers who went quiet or buy much less, and shows how the same method did a few months ago | each silence against the rhythm of that customer and all pauses of customers who came back |
+| `hours-review` | finds short rest, long days and weeks, clashes and steady overtime in timesheets | every shift against the ones around it, in minutes |
+| `profit-finder` | works out what each product and customer leaves, and finds what is sold at a loss and why | exact sums of every line with discounts, returns and handling, and the binomial tail for return rates |
+| `campaign-budget` | finds ads that lose money and divides the budget anew, with a range for the gain | curves of falling returns, and the same return on the last unit everywhere |
 | `spending-review` | goes through contracts and projects for overruns, delays, split purchases, repeats and single bids, and words each as a question | rules in exact decimal arithmetic |
 | `energy-saver` | finds hours of unusual use in meter readings, forecasts the days ahead, compares tariffs and picks savings measures within a budget | least squares, and trying every combination |
 | `pricing-optimizer` | learns from past prices and sales how buyers react to the price of each item, then picks the prices within your limits that earn the most, and leaves an item alone when its history shows no clear effect | regression on past prices, and every price step within those seen |
@@ -408,5 +415,10 @@ which allows academic research only. The monthly series are those of the M3 comp
 [Rajeev Dehejia](https://users.nber.org/~rdehejia/nswdata2.html), the fans and valve seats are
 from [Rdatasets](https://github.com/vincentarelbundock/Rdatasets), the pages with verdicts from the
 [ACT Rules](https://github.com/act-rules/act-rules.github.io) of the W3C, and Mandl's bus network from
-[TransitNetworkDesign](https://github.com/RenatoArbex/TransitNetworkDesign), which asks for academic use only. All of them are downloaded when a benchmark runs. The other examples are
+[TransitNetworkDesign](https://github.com/RenatoArbex/TransitNetworkDesign), which asks for academic use only. The river flows are from the
+[US Geological Survey](https://waterdata.usgs.gov/monitoring-location/08313000/), the patterns of who fits where from the
+[SuiteSparse Matrix Collection](https://sparse.tamu.edu) (CC BY 4.0), the hard knapsacks from
+[Jooken, Leyman and De Causmaecker](https://github.com/JorikJooken/knapsackProblemInstances), the small ones from
+[John Burkardt](https://people.math.sc.edu/Burkardt/datasets/knapsack_01/knapsack_01.html), and the orienteering
+problems from [KU Leuven](https://www.mech.kuleuven.be/en/cib/op). All of them are downloaded when a benchmark runs. The other examples are
 invented.

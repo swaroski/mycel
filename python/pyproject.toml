@@ -45,7 +45,7 @@ mycel = "mycel.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-mycel = ["reviewed.json", "solver.template.json", "solvers/*/*.yaml", "solvers/*/benchmark.json", "solvers/*/*.lean", "solvers/*/example/*", "solvers/*/example/documents/*", "solvers/*/example/pages/*"]
+mycel = ["reviewed.json", "solver.template.json", "packs/*.yaml", "solvers/*/*.yaml", "solvers/*/benchmark.json", "solvers/*/*.lean", "solvers/*/example/*", "solvers/*/example/documents/*", "solvers/*/example/pages/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

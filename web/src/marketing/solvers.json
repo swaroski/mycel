@@ -1,0 +1,2235 @@
+[
+ {
+  "name": "document-audit",
+  "area": "Money",
+  "question": "Which invoices are unpaid, paid twice or wrong?",
+  "give": "Invoices and bank payments. Contracts, receipts and PDFs help too",
+  "get": "A list of problems, each with its amount and the file and line it came from",
+  "worth": "960 paid twice",
+  "why": "In 10 invoices it also found a payment of 430 with no invoice behind it, and a bill of 2,310 that was 29 days overdue.",
+  "files": [
+   {
+    "name": "invoices",
+    "needed": true,
+    "about": "The invoice register, one row per invoice as entered.",
+    "columns": [
+     "invoice_id",
+     "vendor",
+     "date",
+     "total"
+    ]
+   },
+   {
+    "name": "payments",
+    "needed": true,
+    "about": "Money that left the bank, one row per payment. Negative amounts are refunds.",
+    "columns": [
+     "payment_id",
+     "date",
+     "payee",
+     "amount"
+    ]
+   },
+   {
+    "name": "lines",
+    "needed": false,
+    "about": "Invoice lines. `amount` is the line total. A row whose item is tax or shipping needs no quantity.",
+    "columns": [
+     "invoice_id",
+     "item",
+     "amount"
+    ]
+   },
+   {
+    "name": "contracts",
+    "needed": false,
+    "about": "Agreed prices.",
+    "columns": [
+     "vendor",
+     "item",
+     "unit_price"
+    ]
+   },
+   {
+    "name": "receipts",
+    "needed": false,
+    "about": "What was delivered against each invoice.",
+    "columns": [
+     "invoice_id",
+     "item",
+     "quantity"
+    ]
+   },
+   {
+    "name": "documents",
+    "needed": false,
+    "about": "A folder with the invoices themselves, as text, PDF files or scans (.png, .jpg, .tif). Scans need the tesseract program on the machine.",
+    "columns": []
+   }
+  ]
+ },
+ {
+  "name": "cloud-costs",
+  "area": "Money",
+  "question": "Why did the cloud bill go up?",
+  "give": "The cost export from your cloud provider",
+  "get": "The services that jumped, the day it began and the extra cost",
+  "worth": "12,801 of extra cost",
+  "why": "It found four sudden rises in a 70-day bill of 84,861. Comparing the last week with the one before finds none of them.",
+  "files": [
+   {
+    "name": "bill",
+    "needed": true,
+    "about": "One row per charge, as the provider exports it. A file in the FOCUS format that AWS, Azure, Google Cloud and Oracle offer is taken as it is. Include at least two weeks from before the rise.",
+    "columns": [
+     "date",
+     "service",
+     "cost"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "business-simulator",
+  "area": "Money",
+  "question": "Will our business run out of cash?",
+  "give": "Monthly income and costs, and the changes you could make",
+  "get": "The chance of running out of cash, and the changes that lower it most",
+  "worth": "Risk cut from 25% to 11%",
+  "why": "A loan and later payment for materials do that, over the next 12 months.",
+  "files": [
+   {
+    "name": "flows",
+    "needed": true,
+    "about": "One row for each income or cost, with the usual `amount` a month. In 1 of 10 cases it is below `low`, and in 1 of 10 above `high`, for the whole time. `swing` is how much it varies from month to month, as a share. It is paid after `delay_days`, or in 1 of 10 cases later than `delay_high`. `every` is 3 for each quarter. `of` names an income of which the amount is a percentage. Rows with a `change` only count if that change is made, such as a loan and its payments.",
+    "columns": [
+     "name",
+     "kind",
+     "amount"
+    ]
+   },
+   {
+    "name": "changes",
+    "needed": false,
+    "about": "What you could do, one row for each line it touches. `by` is a percentage, such as -10%. `delay_days` is the new time until payment. It holds `from` that month.",
+    "columns": [
+     "change",
+     "name"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "energy-saver",
+  "area": "Money",
+  "question": "Which tariff and which energy savings are worth it?",
+  "give": "Meter readings, the tariffs on offer and the measures you are considering",
+  "get": "The cheapest tariff and the measures that pay for themselves",
+  "worth": "2,434 saved a year",
+  "why": "The yearly bill falls from 12,723 to 10,289, for 4,590 up front.",
+  "files": [
+   {
+    "name": "readings",
+    "needed": true,
+    "about": "One row per meter reading, an hour or less apart, in local time. `kwh` is what was used since the reading before. An outdoor `temperature` in °C sharpens the picture.",
+    "columns": [
+     "timestamp",
+     "kwh"
+    ]
+   },
+   {
+    "name": "tariffs",
+    "needed": true,
+    "about": "Offers to compare, the present one first. A tariff with several prices has a row for each, with its hours and days (all, weekdays or weekends).",
+    "columns": [
+     "tariff",
+     "price"
+    ]
+   },
+   {
+    "name": "measures",
+    "needed": false,
+    "about": "Things that could be done, the share of the use they save in the hours they work, what they cost and how many years they last.",
+    "columns": [
+     "measure",
+     "saves_percent",
+     "cost",
+     "years"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "pricing-optimizer",
+  "area": "Money",
+  "question": "Which price earns the most?",
+  "give": "Past prices and sales, and what each item costs you",
+  "get": "A price for each item, with the profit to expect",
+  "worth": "8% more profit",
+  "why": "Changing 8 of 10 prices raises the expected profit over four periods from 9,948 to 10,751.",
+  "files": [
+   {
+    "name": "history",
+    "needed": true,
+    "about": "One row per item and period, such as a week, with its price and the units sold. Every row should cover the same length of time. Leave out periods with a promotion or without stock.",
+    "columns": [
+     "date",
+     "item",
+     "price",
+     "units"
+    ]
+   },
+   {
+    "name": "items",
+    "needed": true,
+    "about": "What each item costs to buy or make. `stock` is all there is to sell until the prices change again. `min_price` and `max_price` bound its price.",
+    "columns": [
+     "item",
+     "cost"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "spending-review",
+  "area": "Money",
+  "question": "Which public contracts and projects deserve a question?",
+  "give": "A list of contracts, and of projects if you have one",
+  "get": "The contracts to ask about, with the reason and the rows behind it",
+  "worth": "213,188 to question",
+  "why": "It lists 18 things to ask about in contracts worth 13.1 million. Looking only for projects over budget finds 2.",
+  "files": [
+   {
+    "name": "contracts",
+    "needed": true,
+    "about": "One row per contract or purchase. `bids` is how many offers came in.",
+    "columns": [
+     "contract",
+     "supplier",
+     "amount"
+    ]
+   },
+   {
+    "name": "projects",
+    "needed": false,
+    "about": "One row per project, with what was planned and what happened. Leave `actual_end` empty while it is not finished.",
+    "columns": [
+     "project",
+     "planned_cost"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "tax-records",
+  "area": "Money",
+  "question": "What is missing from our tax records?",
+  "give": "Payments, receipts, sales and the returns you filed",
+  "get": "Payments without a receipt, wrong sales tax, and returns that differ from the books",
+  "worth": "2,653 of expenses without proof",
+  "why": "In three months of an invented studio, 5 of 32 payments that need a receipt have none, one invoice has the wrong tax, and the filed return is 418.60 below the records.",
+  "files": [
+   {
+    "name": "transactions",
+    "needed": true,
+    "about": "Business payments, one row each, tax included. Amounts are positive, and money that came back is negative.",
+    "columns": [
+     "transaction_id",
+     "date",
+     "payee",
+     "amount"
+    ]
+   },
+   {
+    "name": "receipts",
+    "needed": false,
+    "about": "The receipts and invoices you hold, one row each. `tax` is the sales tax printed on it. Give `transaction_id` where you know the payment.",
+    "columns": [
+     "receipt_id",
+     "date",
+     "payee",
+     "total"
+    ]
+   },
+   {
+    "name": "rules",
+    "needed": false,
+    "about": "Your own rules. A payment whose payee or note contains the words gets the category. The longest match wins.",
+    "columns": [
+     "words",
+     "category"
+    ]
+   },
+   {
+    "name": "sales",
+    "needed": false,
+    "about": "What you sold, with the tax you charged. `rate` is the percentage that applies to that sale.",
+    "columns": [
+     "sale_id",
+     "date",
+     "net",
+     "tax"
+    ]
+   },
+   {
+    "name": "returns",
+    "needed": false,
+    "about": "Sales tax returns as filed. `tax_due` is the tax on sales and `tax_paid` the tax on purchases that was claimed.",
+    "columns": [
+     "from",
+     "to",
+     "tax_due"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "contract-calendar",
+  "area": "Money",
+  "question": "Which contracts renew soon, and until when can we stop them?",
+  "give": "Your contracts with end date, renewal and notice period, and what you paid",
+  "get": "The last day to give notice for each, contracts paid after their end, and things two suppliers cover",
+  "worth": "59,880 a year up for a decision",
+  "why": "Of 10 invented contracts, 5 need a decision within 60 days. One ended almost a year ago, and 396 was still paid for it. Two suppliers cover video calls.",
+  "files": [
+   {
+    "name": "contracts",
+    "needed": true,
+    "about": "One row per contract. `renews_months` is how long it goes on each time nobody gives notice, and is empty when it simply ends. `notice_days` is how long before the end notice has to arrive. `value` is what it costs in a year, `covers` what it is for, and `document` where the signed copy is.",
+    "columns": [
+     "contract",
+     "party",
+     "end"
+    ]
+   },
+   {
+    "name": "payments",
+    "needed": false,
+    "about": "What was paid to these parties. Name the contract where you know it.",
+    "columns": [
+     "date",
+     "party",
+     "amount"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "customer-watch",
+  "area": "Money",
+  "question": "Which customers are leaving?",
+  "give": "Every order with its date, customer and amount",
+  "get": "Customers who went quiet or buy much less, what each was worth a year, and how well the method did before",
+  "worth": "66,105 of yearly sales",
+  "why": "Among 30 invented customers, 3 have been silent for longer than their rhythm explains and 1 buys much less. The usual rule of nothing for 90 days finds only the smallest of the three.",
+  "files": [
+   {
+    "name": "orders",
+    "needed": true,
+    "about": "Every order with its customer. A year or more is best. Orders of one customer on one day count as one, and returns are negative.",
+    "columns": [
+     "date",
+     "customer",
+     "amount"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "profit-finder",
+  "area": "Money",
+  "question": "What do we sell at a loss, and why?",
+  "give": "Sales with discounts, returns, and what one unit costs you",
+  "get": "The products and customers that lose money, and whether discounts, returns or sending cause it",
+  "worth": "1,431 lost in 5 months",
+  "why": "Two of 10 invented products lose money, one through returns and one through discounts. The price list shows a profit on both.",
+  "files": [
+   {
+    "name": "sales",
+    "needed": true,
+    "about": "One row per line sold. `price` is for one unit before any discount and without sales tax, and `discount` is what was taken off the whole line.",
+    "columns": [
+     "date",
+     "product",
+     "quantity",
+     "price"
+    ]
+   },
+   {
+    "name": "costs",
+    "needed": true,
+    "about": "What one unit of each product costs you. `handling` is what it costs to pack and send one, and `return_cost` what one returned unit costs on top.",
+    "columns": [
+     "product",
+     "unit_cost"
+    ]
+   },
+   {
+    "name": "returns",
+    "needed": false,
+    "about": "Units that came back. `refund` is what was paid back for the row, and `resold` how many of them went back on the shelf.",
+    "columns": [
+     "date",
+     "product",
+     "quantity",
+     "refund"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "campaign-budget",
+  "area": "Money",
+  "question": "Which ads lose money, and where should the budget go?",
+  "give": "Spend and orders by campaign and week, and what an order earns",
+  "get": "The campaigns that lose money, a new split of the budget and a range for the gain",
+  "worth": "784 to 1,163 a week",
+  "why": "Two of six invented campaigns cost more than they earn and one advertises a lamp that is sold out. On 80 invented shops its plans reached 80% of the best possible gain, and the usual rule 72%.",
+  "files": [
+   {
+    "name": "results",
+    "needed": true,
+    "about": "One row per campaign and day or week, with what was spent and how many orders or leads came of it. Eight weeks or more.",
+    "columns": [
+     "date",
+     "campaign",
+     "spend",
+     "conversions"
+    ]
+   },
+   {
+    "name": "campaigns",
+    "needed": false,
+    "about": "One row per campaign. `value` is what one conversion earns before ad costs, `least` and `most` are limits for its spend a week, and `stock` is how much of its product can still be sold.",
+    "columns": [
+     "campaign"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "failure-predictor",
+  "area": "Operations",
+  "question": "When will a machine fail, and when should we replace it?",
+  "give": "Past failures, and what a planned and an unplanned replacement cost",
+  "get": "The age at which to replace each machine, and which ones to replace now",
+  "worth": "34,711 saved a year",
+  "why": "Planned replacement costs about 47,809 a year for 50 machines. Waiting for each failure costs 82,519.",
+  "files": [
+   {
+    "name": "history",
+    "needed": true,
+    "about": "One row per event of a machine. `event` is installed (a new part goes in), failed (and a new part is put in on that day), replaced (as planned, without a failure) or removed (nothing runs any more).",
+    "columns": [
+     "machine",
+     "date",
+     "event"
+    ]
+   },
+   {
+    "name": "machines",
+    "needed": true,
+    "about": "One row per machine. Machines of one `type` have parts that last equally long. `planned_cost` is what a planned replacement costs, and `failure_cost` what a failure costs in all, with the new part, the lost production and the damage.",
+    "columns": [
+     "machine",
+     "type",
+     "planned_cost",
+     "failure_cost"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "demand-forecaster",
+  "area": "Operations",
+  "question": "How much will we sell in the next months?",
+  "give": "Past sales by item and date",
+  "get": "A forecast for each item and month, with a range",
+  "worth": "10% less error",
+  "why": "Its past forecasts were off by 17.4% per item and month. Repeating last year's sales was off by 19.4%.",
+  "files": [
+   {
+    "name": "sales",
+    "needed": true,
+    "about": "What was sold, one row per item and day, week or month, or one per sale. To forecast by shop, put the shop into the item's name.",
+    "columns": [
+     "date",
+     "item",
+     "quantity"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "inventory-optimizer",
+  "area": "Operations",
+  "question": "How much stock should we hold, and when do we reorder?",
+  "give": "Past sales, stock on hand, unit costs and delivery times",
+  "get": "When to reorder each product, and how much",
+  "worth": "2.5% lower cost",
+  "why": "Measured on the real sales of 60 products over four quarters, against the textbook formula for safety stock.",
+  "files": [
+   {
+    "name": "sales",
+    "needed": true,
+    "about": "What was sold, one row per product and day (or per sale). At least 39 weeks are needed.",
+    "columns": [
+     "date",
+     "sku",
+     "quantity"
+    ]
+   },
+   {
+    "name": "inventory",
+    "needed": true,
+    "about": "One row per product, and per location if sales has one.",
+    "columns": [
+     "sku",
+     "on_hand",
+     "unit_cost",
+     "lead_time_days"
+    ]
+   },
+   {
+    "name": "deliveries",
+    "needed": false,
+    "about": "Past deliveries. A supplier with five or more is planned on its measured lead time instead of the quoted one.",
+    "columns": [
+     "supplier",
+     "ordered",
+     "received"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "process-miner",
+  "area": "Operations",
+  "question": "Where does our process wait, and which steps are skipped?",
+  "give": "An event log: the case, the step and the time",
+  "get": "A map of how work flows, its longest waits and the cases that break a rule",
+  "worth": "14 cases broke a rule",
+  "why": "Some claims were paid before anyone approved them. The longest wait is between checking the documents and assessing the claim.",
+  "files": [
+   {
+    "name": "events",
+    "needed": true,
+    "about": "The event log, one row for each thing that happened in a case, such as an order or a claim. `time` is a date and time. `resource` is who did it.",
+    "columns": [
+     "case",
+     "activity",
+     "time"
+    ]
+   },
+   {
+    "name": "rules",
+    "needed": false,
+    "about": "What every case should keep to. `rule` is required, never or once for one activity, or before, followed_by or other_person for `activity` and `other`. followed_by may have a deadline in `hours`.",
+    "columns": [
+     "rule",
+     "activity"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "procurement-optimizer",
+  "area": "Operations",
+  "question": "Which supplier gets which order?",
+  "give": "What you need, and the suppliers' prices",
+  "get": "An order list by supplier, within your limits",
+  "worth": "214 saved",
+  "why": "It buys 12 items for 8,619. Taking the cheapest offer for each item costs 8,833 once the order costs are added.",
+  "files": [
+   {
+    "name": "needs",
+    "needed": true,
+    "about": "What to buy, one row per item with a whole quantity. Offers that take longer than `within_days` are left out.",
+    "columns": [
+     "item",
+     "quantity"
+    ]
+   },
+   {
+    "name": "offers",
+    "needed": true,
+    "about": "One row per price. For quantity discounts, give a row for each price with the `from_quantity` it starts at. `min_order` and `capacity` are the least and the most of the item that the supplier delivers.",
+    "columns": [
+     "supplier",
+     "item",
+     "price"
+    ]
+   },
+   {
+    "name": "suppliers",
+    "needed": false,
+    "about": "One row per supplier. `reliability` is the share of past orders that came complete and on time. `order_cost` is what one order costs on top, such as freight. `min_value` is the least an order may be worth.",
+    "columns": [
+     "supplier"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "project-planner",
+  "area": "Operations",
+  "question": "When does each task of a project start, and which quote do we take?",
+  "give": "Tasks with their order and crews, and quotes if you have them",
+  "get": "A start date for each task, the quote to take and the odds of finishing on time",
+  "worth": "5 working days sooner",
+  "why": "The fastest plan ends on day 55. The cheapest ends on day 60 and costs 9,640 less.",
+  "files": [
+   {
+    "name": "tasks",
+    "needed": false,
+    "about": "One row per task, with its length in working days. `depends_on` lists the tasks that must finish first and `needs` what it occupies while it runs, both separated by semicolons, such as `crew:2; crane:1`.",
+    "columns": [
+     "task"
+    ]
+   },
+   {
+    "name": "resources",
+    "needed": false,
+    "about": "How much of each crew or machine there is on any day.",
+    "columns": [
+     "resource",
+     "capacity"
+    ]
+   },
+   {
+    "name": "quotes",
+    "needed": false,
+    "about": "Suppliers' offers for tasks. Exactly one is chosen for each task that has any, and its days and amount replace those in tasks.",
+    "columns": [
+     "task",
+     "supplier",
+     "amount",
+     "days"
+    ]
+   },
+   {
+    "name": "rcp",
+    "needed": false,
+    "about": "A public benchmark instance in the Patterson format, used instead of the files above.",
+    "columns": []
+   }
+  ]
+ },
+ {
+  "name": "timetable-planner",
+  "area": "Operations",
+  "question": "Which lesson goes in which period and room?",
+  "give": "Lessons with their class and teacher, and the rooms",
+  "get": "A weekly timetable without clashes",
+  "worth": "All 144 lessons placed",
+  "why": "No teacher has a gap. Filling the first free period each time leaves one lesson out and gives teachers 26 gaps.",
+  "files": [
+   {
+    "name": "lessons",
+    "needed": false,
+    "about": "One row per subject of a class. `class` may name several classes that are taught together, separated by semicolons. `room_kind` asks for a room of that kind, such as a lab, and `min_days` for the days the lessons are spread over.",
+    "columns": [
+     "class",
+     "subject",
+     "teacher",
+     "per_week"
+    ]
+   },
+   {
+    "name": "rooms",
+    "needed": false,
+    "about": "The rooms. A room with a kind is only used for lessons that ask for it.",
+    "columns": [
+     "room"
+    ]
+   },
+   {
+    "name": "unavailable",
+    "needed": false,
+    "about": "When a teacher, class or room cannot be used. Without a period it is the whole day.",
+    "columns": [
+     "who",
+     "day"
+    ]
+   },
+   {
+    "name": "ectt",
+    "needed": false,
+    "about": "A public course timetabling instance in the ECTT format, used instead of the files above.",
+    "columns": []
+   }
+  ]
+ },
+ {
+  "name": "workforce-scheduler",
+  "area": "Operations",
+  "question": "Who works which shift?",
+  "give": "Staff, shifts and how many people each day needs",
+  "get": "A roster that keeps your rules and shares nights and weekends fairly",
+  "worth": "All 94 places filled",
+  "why": "Every request for a day off is met. It costs 304 less than giving each shift to whoever has worked least.",
+  "files": [
+   {
+    "name": "staff",
+    "needed": false,
+    "about": "One row per person. Hours are for the whole period unless the column says weekly.",
+    "columns": [
+     "name"
+    ]
+   },
+   {
+    "name": "shifts",
+    "needed": false,
+    "about": "One row per kind of shift, with times as HH:MM. An end before the start is the next morning.",
+    "columns": [
+     "shift",
+     "start",
+     "end"
+    ]
+   },
+   {
+    "name": "demand",
+    "needed": false,
+    "about": "How many people each shift needs on each date, by skill where that matters.",
+    "columns": [
+     "date",
+     "shift",
+     "needed"
+    ]
+   },
+   {
+    "name": "requests",
+    "needed": false,
+    "about": "Days or shifts people want or cannot work. `want` is on, off or unavailable; no shift means the whole day.",
+    "columns": [
+     "name",
+     "date",
+     "want"
+    ]
+   },
+   {
+    "name": "current",
+    "needed": false,
+    "about": "The roster in force, one row per person and shift. The new one then changes as few people's days as the rules allow, and is the best of those.",
+    "columns": [
+     "name",
+     "date",
+     "shift"
+    ]
+   },
+   {
+    "name": "nrp",
+    "needed": false,
+    "about": "An instance file from schedulingbenchmarks.org, used instead of the four files above.",
+    "columns": []
+   }
+  ]
+ },
+ {
+  "name": "hours-review",
+  "area": "Operations",
+  "question": "Who works more than agreed, and where was rest too short?",
+  "give": "Hours worked, and the hours agreed for each person",
+  "get": "Steady overtime with its cost, short rest, long weeks, and entries that clash",
+  "worth": "279 a week of overtime",
+  "why": "In 8 weeks of an invented workshop one of 8 people works 47 hours with 38 agreed, one had 7.5 hours of rest, and two entries clash.",
+  "files": [
+   {
+    "name": "hours",
+    "needed": true,
+    "about": "One row per shift that was worked, with times as HH:MM. An end before the start is the next morning.",
+    "columns": [
+     "name",
+     "date",
+     "start",
+     "end"
+    ]
+   },
+   {
+    "name": "staff",
+    "needed": false,
+    "about": "One row per person with the hours agreed for a week, and what an hour costs.",
+    "columns": [
+     "name",
+     "weekly_hours"
+    ]
+   },
+   {
+    "name": "absences",
+    "needed": false,
+    "about": "Leave and sick days, with the first and the last day.",
+    "columns": [
+     "name",
+     "first",
+     "last"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "metric-watch",
+  "area": "Operations",
+  "question": "Which of our daily figures went wrong, and when?",
+  "give": "Orders, refunds, ad spend or any other figure by day, and your limits",
+  "get": "The figures that changed, the day it began, and the limits that are broken or soon will be",
+  "worth": "15,924 of sales and cost",
+  "why": "In 92 days of an invented shop it found orders for one product down by 65% since 10 November, two costs that rose, and a stock that runs under its limit in 18 days. Comparing the last week with the one before finds none of the three.",
+  "files": [
+   {
+    "name": "readings",
+    "needed": true,
+    "about": "One row per day and figure. Use group to keep shops, campaigns or regions apart. Include at least two weeks from before the change.",
+    "columns": [
+     "date",
+     "metric",
+     "value"
+    ]
+   },
+   {
+    "name": "goals",
+    "needed": false,
+    "about": "One row per figure. good is up or down and says which way is better. low and high are its limits. worth is the money one unit more or less is worth.",
+    "columns": [
+     "metric"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "distribution-planner",
+  "area": "Transport and places",
+  "question": "Which warehouses do we run, and what does each ship?",
+  "give": "Warehouses, what customers need and shipping costs",
+  "get": "The warehouses to run, and who each one supplies",
+  "worth": "30,116 saved",
+  "why": "Three of six warehouses supply everybody for 158,940. Running all six costs 189,057.",
+  "files": [
+   {
+    "name": "warehouses",
+    "needed": true,
+    "about": "One row per warehouse or plant. `capacity` is what it can ship in the period. `running_cost` is what it costs to run in that period, whatever it ships. `keep` is yes for one that has to stay open.",
+    "columns": [
+     "warehouse",
+     "capacity"
+    ]
+   },
+   {
+    "name": "customers",
+    "needed": true,
+    "about": "What every customer or shop needs in the same period, in the same unit as `capacity`.",
+    "columns": [
+     "customer",
+     "demand"
+    ]
+   },
+   {
+    "name": "lanes",
+    "needed": true,
+    "about": "The cost of shipping one unit from a warehouse to a customer. A pair that is missing cannot be shipped.",
+    "columns": [
+     "warehouse",
+     "customer",
+     "cost_per_unit"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "vehicle-router",
+  "area": "Transport and places",
+  "question": "Which vehicle visits which stop?",
+  "give": "Stops and vehicles, with road distances if you have them",
+  "get": "A route for each vehicle, with arrival times",
+  "worth": "42 km less driving",
+  "why": "24 stops take 120 km. Always driving to the nearest stop next takes 162 km.",
+  "files": [
+   {
+    "name": "stops",
+    "needed": false,
+    "about": "One row per stop, and one called depot where every vehicle starts and ends. Times are HH:MM on one day, and service must begin inside the window.",
+    "columns": [
+     "stop"
+    ]
+   },
+   {
+    "name": "vehicles",
+    "needed": false,
+    "about": "One row per vehicle, or per group of equal vehicles with a count.",
+    "columns": [
+     "vehicle",
+     "capacity"
+    ]
+   },
+   {
+    "name": "distances",
+    "needed": false,
+    "about": "Road distances and driving times for every ordered pair of places, the depot included. Without this file they are estimated from lat and lon.",
+    "columns": [
+     "from",
+     "to",
+     "km",
+     "minutes"
+    ]
+   },
+   {
+    "name": "vrplib",
+    "needed": false,
+    "about": "A public benchmark instance in VRPLIB format, used instead of the files above.",
+    "columns": []
+   }
+  ]
+ },
+ {
+  "name": "site-planner",
+  "area": "Transport and places",
+  "question": "Where should a clinic, school or depot open?",
+  "give": "Where people live, and the sites you could open",
+  "get": "The sites to open within your budget",
+  "worth": "3 km closer on average",
+  "why": "The average trip is 9.3 km. Opening next to the largest places makes it 12.5 km.",
+  "files": [
+   {
+    "name": "places",
+    "needed": true,
+    "about": "Where people live. One row per village or district, with its `people` and its position, as `lat` and `lon` in degrees or `x` and `y` in kilometers. A `group`, such as a district or an income band, shows how the plan treats each.",
+    "columns": [
+     "place",
+     "people"
+    ]
+   },
+   {
+    "name": "sites",
+    "needed": true,
+    "about": "Where the service could be, with a position like that of the places. `cost` is what opening it costs. `open` is yes for one that runs already and stays.",
+    "columns": [
+     "site"
+    ]
+   },
+   {
+    "name": "distances",
+    "needed": false,
+    "about": "Travel distances or minutes from each place to each site, instead of straight lines. A pair that is missing cannot be traveled.",
+    "columns": [
+     "place",
+     "site",
+     "distance"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "traffic-planner",
+  "area": "Transport and places",
+  "question": "Which road works save drivers the most time?",
+  "give": "Roads, trips and the works you are considering",
+  "get": "The works to build, and the traffic on every road afterwards",
+  "worth": "249 driving hours saved",
+  "why": "Widening two roads for 13.75 million does that, out of 4,077 hours driven.",
+  "files": [
+   {
+    "name": "roads",
+    "needed": true,
+    "about": "One row per road and direction, with what it can carry in the period you look at (`capacity`) and the `minutes` it takes when empty. For works you are considering, give the `cost` and the capacity they `add`. `b` and `power` shape how a road slows down, 0.15 and 4 if left out.",
+    "columns": [
+     "from",
+     "to",
+     "capacity",
+     "minutes"
+    ]
+   },
+   {
+    "name": "trips",
+    "needed": true,
+    "about": "How many vehicles go from one place to another in the same period.",
+    "columns": [
+     "from",
+     "to",
+     "trips"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "public-transit",
+  "area": "Transport and places",
+  "question": "How often should each bus line run?",
+  "give": "The stops of each line, and who travels where in the busiest hour",
+  "get": "The number of buses for each line",
+  "worth": "6% less waiting",
+  "why": "Riders wait 7.1 minutes with the same 26 buses. Adding buses where they are fullest leaves the wait at 7.5.",
+  "files": [
+   {
+    "name": "lines",
+    "needed": true,
+    "about": "One row per stop of each line, in order, with the `minutes` from the stop before it, stops included. Buses run in both directions.",
+    "columns": [
+     "line",
+     "stop"
+    ]
+   },
+   {
+    "name": "demand",
+    "needed": true,
+    "about": "How many `passengers` per hour want to go from one stop to another. Take the busiest hour. Each direction is a row of its own.",
+    "columns": [
+     "from",
+     "to",
+     "passengers"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "incident-finder",
+  "area": "Software and AI",
+  "question": "Which service caused the incident?",
+  "give": "Measurements from your services. Logs and traces help too",
+  "get": "The likely causes in order, with the signals behind each",
+  "worth": "One service to check first",
+  "why": "From 3,150 measurements and 1,032 log lines it picks the stock service as the likely cause of a slow checkout.",
+  "files": [
+   {
+    "name": "metrics",
+    "needed": true,
+    "about": "One row per measurement. `time` is a date and time or Unix seconds. Include quiet time from before the incident, at least as long as the part you look at after it.",
+    "columns": [
+     "time",
+     "service",
+     "metric",
+     "value"
+    ]
+   },
+   {
+    "name": "logs",
+    "needed": false,
+    "about": "Log lines of the same period, stack traces included. `message` may run over several lines in quotes.",
+    "columns": [
+     "time",
+     "service",
+     "message"
+    ]
+   },
+   {
+    "name": "calls",
+    "needed": false,
+    "about": "Which service calls which. A fault in a called service then counts less against its callers.",
+    "columns": [
+     "caller",
+     "callee"
+    ]
+   },
+   {
+    "name": "traces",
+    "needed": false,
+    "about": "One row per span, as tracing tools export them. `status` is an HTTP or gRPC code, or OK or ERROR. `parent` is the span that made the call. `duration` is in milliseconds, and with it the slowest steps are found. Times then need fractions of a second.",
+    "columns": [
+     "time",
+     "service",
+     "operation",
+     "span"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "code-repair",
+  "area": "Software and AI",
+  "question": "Which small edit makes the failing tests pass?",
+  "give": "A Python project and its tests, as a zip file",
+  "get": "The edit, tested against the whole suite",
+  "worth": "One line to change",
+  "why": "The edit makes the failing test pass and breaks none of the other three.",
+  "files": [
+   {
+    "name": "code",
+    "needed": true,
+    "about": "A zip file with the Python project and its tests. At least one test has to fail because of the fault.",
+    "columns": []
+   },
+   {
+    "name": "change",
+    "needed": false,
+    "about": "A change to test in place of a search, as JSON: a list of {\"file\", \"old\", \"new\"}, where `old` is text that is in the file once.",
+    "columns": []
+   }
+  ]
+ },
+ {
+  "name": "architecture-review",
+  "area": "Software and AI",
+  "question": "Which imports go round in a circle?",
+  "give": "A Python project, or a list of what uses what",
+  "get": "The fewest imports to change so that no circle is left",
+  "worth": "19 fewer edits",
+  "why": "Changing 7 places breaks every circle. Removing each import that leads back takes 26.",
+  "files": [
+   {
+    "name": "dependencies",
+    "needed": false,
+    "about": "One row per use, for a program in any language or for services that call each other. `count` is how many places would have to change to remove it, 1 when left out.",
+    "columns": [
+     "module",
+     "uses"
+    ]
+   },
+   {
+    "name": "code",
+    "needed": false,
+    "about": "A Python project as a zip file, in place of `dependencies`. Its imports are read, and nothing in it runs.",
+    "columns": []
+   },
+   {
+    "name": "layers",
+    "needed": false,
+    "about": "Which layer a module belongs to, by the start of its name. The longest match counts. A module may use its own layer and those with a smaller number.",
+    "columns": [
+     "prefix",
+     "layer"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "architecture-simulator",
+  "area": "Software and AI",
+  "question": "How many replicas does each service need to keep the latency low?",
+  "give": "Services, the calls between them and the traffic at the busiest hour",
+  "get": "The replicas each service needs, and the one that gives out first",
+  "worth": "12 fewer replicas",
+  "why": "30 replicas keep the system inside its latency limit. It runs 42 today.",
+  "files": [
+   {
+    "name": "services",
+    "needed": true,
+    "about": "One row per service. `ms` is the average time that one call works there, without waiting and without the services it calls. `replicas` is how many run today, and `workers` how many calls each works on at once, 1 if left out. `spread` is the standard deviation of `ms` as a share of it, 1 if left out. `cost` is what one replica costs, 1 if left out.",
+    "columns": [
+     "service",
+     "ms",
+     "replicas"
+    ]
+   },
+   {
+    "name": "calls",
+    "needed": true,
+    "about": "One row per service that calls another, with how often it does so for each call it gets, on average.",
+    "columns": [
+     "from",
+     "to",
+     "per_call"
+    ]
+   },
+   {
+    "name": "traffic",
+    "needed": true,
+    "about": "The services that requests from outside arrive at, with the requests per second in the busiest hour.",
+    "columns": [
+     "service",
+     "per_second"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "database-optimizer",
+  "area": "Software and AI",
+  "question": "Which indexes make my SQL queries faster?",
+  "give": "Your queries and how often they run, and the size of each table",
+  "get": "The indexes to create, with their SQL",
+  "worth": "99.8% less work",
+  "why": "The solver's cost model expects that from 9 indexes. An index for each filter would save 98.6%.",
+  "files": [
+   {
+    "name": "queries",
+    "needed": true,
+    "about": "One row per query with its SQL and how often it runs, for example in a day. Write changing values as `?`. `keeps` is the share of rows that a condition with <, >, BETWEEN or LIKE keeps, when you know it.",
+    "columns": [
+     "query",
+     "sql",
+     "runs"
+    ]
+   },
+   {
+    "name": "columns",
+    "needed": true,
+    "about": "One row per column of each table, with the number of rows in the table and of distinct values in the column. `bytes` is its average width, 8 if left out. `key` is yes for the columns of the primary key.",
+    "columns": [
+     "table",
+     "column",
+     "rows",
+     "distinct"
+    ]
+   },
+   {
+    "name": "indexes",
+    "needed": false,
+    "about": "The indexes that exist besides the primary keys, with their columns in order, separated by semicolons.",
+    "columns": [
+     "index",
+     "table",
+     "columns"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "migration-planner",
+  "area": "Software and AI",
+  "question": "In what order should we move our systems to the new platform?",
+  "give": "Systems, the links between them and how much each team can do",
+  "get": "Waves with dates, and the temporary bridges each one needs",
+  "worth": "59 fewer bridge weeks",
+  "why": "Temporary bridges between old and new systems run for 20 weeks in all. Moving everything as soon as it can go takes 79, but ends 5 weeks earlier.",
+  "files": [
+   {
+    "name": "systems",
+    "needed": true,
+    "about": "One row per system with the days of work that moving it takes and the team that does it. `risk` is a number of your own scale, 1 if left out. `back_hours` is how long going back takes, and empty means that there is no way back.",
+    "columns": [
+     "system",
+     "team",
+     "days"
+    ]
+   },
+   {
+    "name": "links",
+    "needed": true,
+    "about": "One row per connection between two systems. While only one of them has moved, a bridge between old and new is needed, which costs `cost` for each week, 1 if left out. `rule` is first when `needs` has to move before `system` or with it, together when both move in one wave, and empty when the order is free.",
+    "columns": [
+     "system",
+     "needs"
+    ]
+   },
+   {
+    "name": "teams",
+    "needed": true,
+    "about": "How many days of this work each team can do in a week.",
+    "columns": [
+     "team",
+     "days_per_week"
+    ]
+   },
+   {
+    "name": "freezes",
+    "needed": false,
+    "about": "Periods in which nothing may go live, with their first and last day. Preparation goes on.",
+    "columns": [
+     "from",
+     "to"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "agent-review",
+  "area": "Software and AI",
+  "question": "Where did our AI agents go wrong?",
+  "give": "A log of the tool calls your agents made",
+  "get": "The runs with a problem, and the calls that were wasted",
+  "worth": "7 faulty runs found",
+  "why": "Only one of them ended on an error. 21 of the 134 tool calls brought nothing new.",
+  "files": [
+   {
+    "name": "calls",
+    "needed": true,
+    "about": "One row per tool call, in the order they were made. `ok` is yes or no. `input` and `output` are the text the tool got and gave.",
+    "columns": [
+     "run",
+     "tool",
+     "ok"
+    ]
+   },
+   {
+    "name": "runs",
+    "needed": false,
+    "about": "How each run ended. `passed` is yes or no.",
+    "columns": [
+     "run",
+     "passed"
+    ]
+   },
+   {
+    "name": "tools",
+    "needed": false,
+    "about": "The tools the agents had. `arguments` lists the ones that are required, separated by semicolons, for tools whose input is JSON.",
+    "columns": [
+     "tool"
+    ]
+   },
+   {
+    "name": "expected",
+    "needed": false,
+    "about": "Tools that a run should have used, one per row, for runs where somebody knows.",
+    "columns": [
+     "run",
+     "tool"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "agent-debugger",
+  "area": "Software and AI",
+  "question": "Why did this agent run fail when the others worked?",
+  "give": "The tool calls of the failed run and of some good ones",
+  "get": "The step where it went wrong, and the likely causes in order",
+  "worth": "Found 3 steps earlier",
+  "why": "The run left the right path at step 4. The last error shows up at step 7.",
+  "files": [
+   {
+    "name": "calls",
+    "needed": true,
+    "about": "One row per tool call of every run, in the order they were made. `ok` is yes or no. `input` is what the tool got, best as JSON, and `output` what it gave back or the error.",
+    "columns": [
+     "run",
+     "tool",
+     "ok"
+    ]
+   },
+   {
+    "name": "runs",
+    "needed": true,
+    "about": "How each run of the task ended. `passed` is yes or no.",
+    "columns": [
+     "run",
+     "passed"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "llm-optimizer",
+  "area": "Software and AI",
+  "question": "Which language model should answer which questions, at the lowest cost?",
+  "give": "Test results for each model, their prices and your number of calls",
+  "get": "The cheapest model for each kind of question that is still good enough",
+  "worth": "1,275 saved",
+  "why": "136,000 calls cost 208. Using one model for everything costs 1,483.",
+  "files": [
+   {
+    "name": "results",
+    "needed": true,
+    "about": "One row per test item and model. `quality` is 0 to 1, or 0 and 1 for wrong and right. `tokens_in` and `tokens_out` are what the call used. `setting` tells apart ways to run one model, such as with and without thinking. `accepted` is yes where a check that you also have in production took the answer, and makes it possible to try a cheap model first.",
+    "columns": [
+     "kind",
+     "item",
+     "model",
+     "quality",
+     "tokens_in",
+     "tokens_out"
+    ]
+   },
+   {
+    "name": "prices",
+    "needed": true,
+    "about": "What each model costs, for a million tokens in and out, from your contract or the price page on the day you ask. `per_call` is a fixed price for each call.",
+    "columns": [
+     "model",
+     "input",
+     "output"
+    ]
+   },
+   {
+    "name": "tasks",
+    "needed": true,
+    "about": "How many calls of each kind you make in the period you pay for. `quality` is a floor of its own for that kind.",
+    "columns": [
+     "kind",
+     "calls"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "gpu-planner",
+  "area": "Software and AI",
+  "question": "Which GPU should each training job run on, and when?",
+  "give": "Jobs with their deadlines, and the servers you can rent",
+  "get": "A schedule for every job, and the servers to rent",
+  "worth": "136 saved in rent",
+  "why": "10 jobs meet every deadline for 477. Starting the most urgent job first costs 613.",
+  "files": [
+   {
+    "name": "jobs",
+    "needed": true,
+    "about": "One row per job. `gpus` is how many it needs on one server, `memory` the gigabytes it needs on each of them, and `hours` how long it runs on a server of speed 1. `deadline` and `earliest` are hours from the start of the plan.",
+    "columns": [
+     "job",
+     "gpus",
+     "memory",
+     "hours",
+     "deadline"
+    ]
+   },
+   {
+    "name": "servers",
+    "needed": true,
+    "about": "One row per type of server, with its number of GPUs, the memory of each in gigabytes, and the `price` for each hour that it is on. For servers you own, give what an hour of power costs. `count` is how many there are, and empty means as many as needed. `speed` is 2 for one that takes half as long.",
+    "columns": [
+     "server",
+     "gpus",
+     "memory",
+     "price"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "data-quality",
+  "area": "Data and research",
+  "question": "What is wrong in this table, and how do we repair it?",
+  "give": "Any CSV table",
+  "get": "A cleaned table, and a list of every repair",
+  "worth": "46 cells repaired",
+  "why": "The table has 2,904 cells, and it found 2 duplicate rows as well. Trimming spaces repairs only 5.",
+  "files": [
+   {
+    "name": "table",
+    "needed": true,
+    "about": "Any CSV file with a header row. Every column is examined.",
+    "columns": []
+   },
+   {
+    "name": "earlier",
+    "needed": false,
+    "about": "An earlier delivery of the same table, to see what changed in its columns.",
+    "columns": []
+   }
+  ]
+ },
+ {
+  "name": "experiment-analyst",
+  "area": "Data and research",
+  "question": "Is the difference between these groups real?",
+  "give": "One row per measurement, with its group",
+  "get": "Each difference with its range, and whether chance explains it",
+  "worth": "4 real differences",
+  "why": "It made 12 comparisons of tomato plots and allowed for having made so many.",
+  "files": [
+   {
+    "name": "measurements",
+    "needed": true,
+    "about": "One row per thing measured, with its `group` and one numeric column per outcome. With a `unit` column, every unit was measured once in each group, and the groups are compared within units.",
+    "columns": [
+     "group"
+    ]
+   },
+   {
+    "name": "earlier",
+    "needed": false,
+    "about": "Results of earlier studies of the same comparison, on the same scale. `difference` is the treated group minus the control. `checked` says who compared the row with the paper, and literature-finder leaves it empty.",
+    "columns": [
+     "study",
+     "difference",
+     "standard_error"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "hypothesis-finder",
+  "area": "Data and research",
+  "question": "Which patterns in this data hold up?",
+  "give": "Any table of observations",
+  "get": "Patterns found in one half of the data and tested on the other",
+  "worth": "8 doubtful patterns dropped",
+  "why": "12 patterns in real measurements of penguins held up. Believing every pattern in the table would give 20.",
+  "files": [
+   {
+    "name": "observations",
+    "needed": true,
+    "about": "One row per thing observed, with a column for each thing measured. Columns may hold numbers or a few categories. With a `unit` column, such as a person or a site, all rows of a unit stay in the same half.",
+    "columns": []
+   }
+  ]
+ },
+ {
+  "name": "effect-finder",
+  "area": "Data and research",
+  "question": "Did the training, the advert or the new rule cause the change?",
+  "give": "Who took part, the outcome, and what was known before",
+  "get": "The size of the effect, with a range",
+  "worth": "450 kWh saved per home",
+  "why": "Energy advice did that. A plain comparison of the two groups says that use went up by 420.",
+  "files": [
+   {
+    "name": "records",
+    "needed": false,
+    "about": "One row per person, shop or place. `treated` is 1 or 0, one column is the outcome, and every other column is something known before the treatment.",
+    "columns": [
+     "treated"
+    ]
+   },
+   {
+    "name": "panel",
+    "needed": false,
+    "about": "One row per unit and period, for a change that began at one time in some units only. `treated` is 1 from the period in which it began. `period` is a number or a date as YYYY-MM-DD.",
+    "columns": [
+     "unit",
+     "period",
+     "treated",
+     "outcome"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "research-reproducer",
+  "area": "Data and research",
+  "question": "Do the numbers in this paper follow from its data?",
+  "give": "The claims of a paper, and its data if you have it",
+  "get": "A verdict on every number",
+  "worth": "One conclusion changes",
+  "why": "5 of 19 claims differ from what the data gives, and one of those turns a conclusion round.",
+  "files": [
+   {
+    "name": "claims",
+    "needed": true,
+    "about": "One row per claim, with the number as `reported` in the paper, all its decimals included, such as 5.20 or <0.001. `statistic` is count, percent, sum, mean, median, sd, se, min, max, difference, d, t, f, r, chi2 or p, where a p from data says of what: p of t, p of f, p of r, p of chi2. From data: name the `column`, and `by` and `groups` such as `drug; placebo` to choose rows or compare groups. `with` is the second column of r, or of a paired difference or t. `equals` is the value that count and percent look for. From numbers alone: write them as printed in `given`, such as `t=2.10; df=28` or `n=28; items=1`.",
+    "columns": [
+     "claim",
+     "statistic",
+     "reported"
+    ]
+   },
+   {
+    "name": "data",
+    "needed": false,
+    "about": "The data of the paper, one row per person or measurement, with any columns. Empty cells count as missing.",
+    "columns": []
+   }
+  ]
+ },
+ {
+  "name": "literature-finder",
+  "area": "Data and research",
+  "question": "What did earlier studies measure?",
+  "give": "A saved search from Europe PMC, or titles and abstracts",
+  "get": "Every effect found, with its sentence and source",
+  "worth": "3 effects with their sources",
+  "why": "It read 5 papers and lists one more result that it could not read, for you to look at.",
+  "files": [
+   {
+    "name": "papers",
+    "needed": true,
+    "about": "A search result saved from Europe PMC as JSON, which `mycel literature` does for you. A CSV file with title and abstract works as well.",
+    "columns": [
+     "title",
+     "abstract"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "theorem-prover",
+  "area": "Data and research",
+  "question": "Is this Lean 4 statement true?",
+  "give": "A Lean 4 file with the statements",
+  "get": "A proof that Lean has checked",
+  "worth": "4 of 4 proved",
+  "why": "On its benchmark it proved 81 of 82 true statements and none of the 60 false ones.",
+  "files": [
+   {
+    "name": "statements",
+    "needed": true,
+    "about": "A Lean 4 file with the definitions and the theorems to prove, where each proof still to be found is written as `:= sorry`.",
+    "columns": []
+   },
+   {
+    "name": "proofs",
+    "needed": false,
+    "about": "The same file with the proofs filled in, to check in place of a search. It may have helper lemmas of its own.",
+    "columns": []
+   }
+  ]
+ },
+ {
+  "name": "design-optimizer",
+  "area": "Science and engineering",
+  "question": "Which dimensions give the best design?",
+  "give": "What you may vary, and the formulas that matter",
+  "get": "The best dimensions, and the compromises between your goals",
+  "worth": "17 kg lighter",
+  "why": "A crane beam weighs 180 kg and sags less. Changing one dimension at a time ends at 197 kg.",
+  "files": [
+   {
+    "name": "parameters",
+    "needed": true,
+    "about": "What may be chosen, with its `low` and `high` end. `step` is for sizes that come in steps, counted from the low end, such as 1 for a number of bolts. A parameter with the same low and high is a constant.",
+    "columns": [
+     "parameter",
+     "low",
+     "high"
+    ]
+   },
+   {
+    "name": "formulas",
+    "needed": true,
+    "about": "One row per quantity, with a `name` and a `formula` of parameters and of names in rows above it, such as `pi * r^2 * h`. `aim` is low or high for a goal. `least` and `most` are limits. A row with none of the three is a step of the calculation. Formulas take + - * / ^, comparisons, `pi`, `sqrt`, `exp`, `log`, `sin`, `cos`, `tan`, `abs`, `min`, `max` and `when(condition, a, b)`.",
+    "columns": [
+     "name",
+     "formula"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "material-selector",
+  "area": "Science and engineering",
+  "question": "Which material suits this part?",
+  "give": "A table of materials, your goals and your limits",
+  "get": "A ranking of the materials that keep every limit",
+  "worth": "16 of 24 materials left",
+  "why": "Birch plywood comes first for the arm of a camera crane.",
+  "files": [
+   {
+    "name": "materials",
+    "needed": true,
+    "about": "One row per material, with a numeric column for each property. Column names are free, as `density` or `modulus`. An empty cell means that the value is not known.",
+    "columns": [
+     "material"
+    ]
+   },
+   {
+    "name": "goals",
+    "needed": true,
+    "about": "What the material should be good at. `index` is a property, or properties multiplied, divided and raised to powers, such as `modulus^(1/2) / density` for a light stiff beam. `weight` says how much the goal counts. `aim` is high or low, and high when left out.",
+    "columns": [
+     "goal",
+     "index",
+     "weight"
+    ]
+   },
+   {
+    "name": "limits",
+    "needed": false,
+    "about": "What a material must keep. `index` is a property or a product of properties, with the `least` and the `most` that will do. Leave one of the two empty if it does not apply.",
+    "columns": [
+     "index"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "thermal-optimizer",
+  "area": "Science and engineering",
+  "question": "Which part gets too hot, and what is the cheapest cure?",
+  "give": "Parts, the paths heat takes between them and possible changes",
+  "get": "The temperature of each part, and the cheapest changes that fix it",
+  "worth": "4.60 saved",
+  "why": "Three changes for 10.40 cool all 5 parts that ran too hot. Making the strongest change first costs 15.00.",
+  "files": [
+   {
+    "name": "parts",
+    "needed": true,
+    "about": "One row per part. `heat` is what it gives off, in W. `most` is the highest temperature it may reach, in °C. `fixed` is for surroundings that keep their temperature, such as the air of the room. Runs over time also need `capacity` in J/K and may have a temperature at the `start`. A part without a capacity follows the others at once.",
+    "columns": [
+     "part"
+    ]
+   },
+   {
+    "name": "links",
+    "needed": true,
+    "about": "What heat flows through, one row for each pair of parts, with the thermal `resistance` between them in K/W. That is thickness / (conductivity * area) for a wall and 1 / (transfer coefficient * area) for a surface in air.",
+    "columns": [
+     "from",
+     "to",
+     "resistance"
+    ]
+   },
+   {
+    "name": "changes",
+    "needed": false,
+    "about": "What may be changed, such as a heat sink, more airflow or insulation. Each gives a link a new `resistance`, or adds a link. A change with several rows changes several links at once, and its costs are added up. Two changes of one link exclude each other.",
+    "columns": [
+     "change",
+     "from",
+     "to",
+     "resistance",
+     "cost"
+    ]
+   },
+   {
+    "name": "load",
+    "needed": false,
+    "about": "For runs over time, the heat of a part from a certain minute on. Before its first row a part gives off the `heat` in parts.",
+    "columns": [
+     "part",
+     "minute",
+     "heat"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "physics-simulator",
+  "area": "Science and engineering",
+  "question": "How does this physical system develop over time?",
+  "give": "Starting values and the equations",
+  "get": "The course of every quantity, and how far to trust it",
+  "worth": "Two methods agree",
+  "why": "They give the same course for a cooled reactor over all 90 minutes, and the total mass stays the same.",
+  "files": [
+   {
+    "name": "states",
+    "needed": true,
+    "about": "One row per quantity that changes by itself, with its value at the `start` and its `rate` of change as a formula, such as `-k * x`. A formula may use every state, constant and quantity by name, and `t` for the time. It takes + - * / ^, comparisons, `pi`, `sqrt`, `exp`, `log`, `sin`, `cos`, `tan`, `abs`, `min`, `max` and `when(condition, a, b)`.",
+    "columns": [
+     "state",
+     "start",
+     "rate"
+    ]
+   },
+   {
+    "name": "constants",
+    "needed": false,
+    "about": "Numbers that the formulas use by name.",
+    "columns": [
+     "constant",
+     "value"
+    ]
+   },
+   {
+    "name": "quantities",
+    "needed": false,
+    "about": "What follows from the states, one formula per row, which may use the rows above it. `rule` is same for what must not change, such as total mass or energy without friction, falls for what may only fall, and rises for what may only rise. With `least` or `most` the answer says when that value is passed.",
+    "columns": [
+     "quantity",
+     "formula"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "digital-twin",
+  "area": "Science and engineering",
+  "question": "Does the machine still behave like its model, and what comes next?",
+  "give": "Equations of the machine and its readings",
+  "get": "A forecast, a warning when a limit will be passed, and signs of wear",
+  "worth": "16 hours of warning",
+  "why": "The goods in a cold store will pass 5 degrees at hour 112. The last reading, at hour 96, is still below.",
+  "files": [
+   {
+    "name": "equations",
+    "needed": true,
+    "about": "One row per quantity that changes. `rate` is how fast it changes, as a formula of the quantities, the constants, the inputs and `time`, such as `(outside - air) / leak`. `start` is its value at the first reading, as a number or a formula of constants.",
+    "columns": [
+     "quantity",
+     "start",
+     "rate"
+    ]
+   },
+   {
+    "name": "constants",
+    "needed": true,
+    "about": "One row per constant. One with `low` and `high` is unknown and gets fitted between them. One with a `value` alone is known.",
+    "columns": [
+     "constant"
+    ]
+   },
+   {
+    "name": "readings",
+    "needed": true,
+    "about": "One row per moment, with `time` as a number and a column for each quantity that was measured. Cells may be empty.",
+    "columns": [
+     "time"
+    ]
+   },
+   {
+    "name": "inputs",
+    "needed": false,
+    "about": "What acts on it from outside, such as the weather, with `time` and a column for each. Between two rows the value goes in a straight line. Rows after the last reading are used for the forecast.",
+    "columns": [
+     "time"
+    ]
+   },
+   {
+    "name": "alarms",
+    "needed": false,
+    "about": "Values that a quantity should stay between.",
+    "columns": [
+     "quantity"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "experiment-designer",
+  "area": "Science and engineering",
+  "question": "Which test runs show the effect of each factor?",
+  "give": "The factors, and the levels you can set",
+  "get": "The list of runs, in the order to do them",
+  "worth": "4 fewer test runs",
+  "why": "26 runs measure all the factors together. Changing one at a time takes 30.",
+  "files": [
+   {
+    "name": "factors",
+    "needed": true,
+    "about": "One row per factor, with its `levels` split by semicolons, as `160; 180; 200` or `steel; brass`. `kind` is number or category. Left empty, levels that are all numbers count as a number. A number with three or more levels is also tested for a curve.",
+    "columns": [
+     "factor",
+     "levels"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "water-optimizer",
+  "area": "Environment",
+  "question": "Who gets how much water when there is not enough for all?",
+  "give": "What each user needs, and what each source gives",
+  "get": "How much each user gets from each source, in every period",
+  "worth": "25% more value",
+  "why": "The water is then worth 647,033 to its users. The same cut for everyone brings 519,409.",
+  "files": [
+   {
+    "name": "demands",
+    "needed": true,
+    "about": "One row per user, such as a field or a village, and period, with the water it could use. `minimum` is what it must get. `value` is what one unit of water is worth to it. A crop has a `response` instead, the share of the harvest that is lost when it gets no water in that period.",
+    "columns": [
+     "user",
+     "period",
+     "demand"
+    ]
+   },
+   {
+    "name": "sources",
+    "needed": true,
+    "about": "One row per source and period, in the order of time, with the water that comes `available` in it. `cost` is per unit taken. `most` is what the pump or canal can take in the period.",
+    "columns": [
+     "source",
+     "period",
+     "available"
+    ]
+   },
+   {
+    "name": "harvests",
+    "needed": false,
+    "about": "What the whole harvest of a crop is worth with all the water it wants. Its rows in demands then need a `response`.",
+    "columns": [
+     "user",
+     "harvest"
+    ]
+   },
+   {
+    "name": "storage",
+    "needed": false,
+    "about": "Sources that keep water for later periods, with the most they hold. `start` is in them before the first period, `end` must be left after the last, and `loss_percent` leaks or evaporates per period.",
+    "columns": [
+     "source",
+     "capacity"
+    ]
+   },
+   {
+    "name": "links",
+    "needed": false,
+    "about": "Which source reaches which user, and the share lost on the way. Left out, every source reaches every user without loss.",
+    "columns": [
+     "source",
+     "user"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "waste-reduction",
+  "area": "Environment",
+  "question": "How much do we order so that less food is thrown away?",
+  "give": "What was bought, used and thrown away each week, and what it costs",
+  "get": "An order level for each item, and the measures worth taking",
+  "worth": "412 saved a week",
+  "why": "Waste falls from 961 to 494 a week, and the measures cost 55.",
+  "files": [
+   {
+    "name": "weeks",
+    "needed": true,
+    "about": "One row per item and week, the weeks of an item in the order of time. `bought`, `used` and `thrown` are in the same unit.",
+    "columns": [
+     "item",
+     "week",
+     "bought",
+     "used",
+     "thrown"
+    ]
+   },
+   {
+    "name": "items",
+    "needed": true,
+    "about": "What one unit of an item costs. `keeps_weeks` is how many weeks it can be used, counting the one it is bought in, and 1 where left out. `pack` is how many units come together. `loss_percent` is what is lost for every 100 used whatever is ordered, such as peelings.",
+    "columns": [
+     "item",
+     "cost"
+    ]
+   },
+   {
+    "name": "measures",
+    "needed": false,
+    "about": "What could be done against waste. `cuts_percent` is the share of the waste it prevents, for one `item` or, without one, for all. `cost_per_week` is what it costs to do. A measure for several items has a row for each, with its cost in the first.",
+    "columns": [
+     "measure",
+     "cuts_percent"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "renewable-planner",
+  "area": "Environment",
+  "question": "How much solar, wind and battery should we buy?",
+  "give": "Hourly use, and the price of the equipment",
+  "get": "The sizes to buy, and the yearly cost",
+  "worth": "1,515 saved a year",
+  "why": "The site costs 22,160 a year and covers 66% of its use itself. Round sizes of the cheapest source cost 23,674.",
+  "files": [
+   {
+    "name": "hours",
+    "needed": true,
+    "about": "One row per hour, one after the other, a whole year if you have it. `demand` is in kWh. Each generator in equipment has a column of its own name with the kWh that one kW of it makes in that hour. `price` is what a kWh from the grid costs in that hour.",
+    "columns": [
+     "time",
+     "demand"
+    ]
+   },
+   {
+    "name": "equipment",
+    "needed": true,
+    "about": "What could be bought: one row per generator, with its `cost` per kW and the `years` it lasts, and one called battery, with its cost per kWh. `upkeep` is per kW or kWh and year. `most` is the largest size that fits.",
+    "columns": [
+     "item",
+     "cost",
+     "years"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "carbon-optimizer",
+  "area": "Environment",
+  "question": "Which measures reach our emissions target at the lowest cost?",
+  "give": "Possible measures, with their cost and the tonnes they save",
+  "get": "Which measures to take, and in which year",
+  "worth": "42,000 saved",
+  "why": "Reaching the targets costs 11,319 over 4 years. Taking the cheapest tonne first costs 53,434.",
+  "files": [
+   {
+    "name": "measures",
+    "needed": true,
+    "about": "One row per measure with what it costs to buy, the `tonnes` of CO2 it saves each year and how many `years` it lasts. `yearly` is what it costs to run each year, below 0 when it saves money. `after` names the measures that must come first, with a semicolon between them. Of those with the same `group` only one can be taken. `from` is the first year in which it can start.",
+    "columns": [
+     "measure",
+     "cost",
+     "tonnes",
+     "years"
+    ]
+   },
+   {
+    "name": "plan",
+    "needed": false,
+    "about": "The years to plan, one row each, in order. `budget` is the most that may be bought for in that year, and `target` the tonnes that must be saved in that year. Left out, everything is decided for one year.",
+    "columns": [
+     "year"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "urban-heat-analyzer",
+  "area": "Environment",
+  "question": "Where do trees and shade spare the most people from heat?",
+  "give": "Districts with their people and heat, and what you could do",
+  "get": "What to do in which district, within your budget",
+  "worth": "2.8 times the relief",
+  "why": "Vulnerable people get 1.5 degrees off on average for 6 million. Starting with the hottest district costs the same.",
+  "files": [
+   {
+    "name": "districts",
+    "needed": true,
+    "about": "One row per district with its `people`, how many of them are `vulnerable`, such as the old, the ill and small children, and its `heat`, the degrees by which it is too hot on a hot day.",
+    "columns": [
+     "district",
+     "people",
+     "vulnerable",
+     "heat"
+    ]
+   },
+   {
+    "name": "measures",
+    "needed": true,
+    "about": "What could be done, with the `cost` of one unit and the `cooling`, the degrees that one unit takes off the average of the district. `most` is how many units fit in a district. A row with a `district` holds for that one only, and goes before the row without.",
+    "columns": [
+     "measure",
+     "cost",
+     "cooling"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "flood-simulator",
+  "area": "Environment",
+  "question": "Where do our streams overflow in a storm, and what prevents it?",
+  "give": "Rain, land and channels, and what you could build",
+  "get": "Where it overflows, and the cheapest works that hold",
+  "worth": "90% less overflow",
+  "why": "Six measures for 2.9 million cut it from 173,085 to 17,772 cubic meters.",
+  "files": [
+   {
+    "name": "rain",
+    "needed": true,
+    "about": "One row per step of the storm, all steps equally long. `hour` is when the step begins, and `mm` is what falls in it.",
+    "columns": [
+     "hour",
+     "mm"
+    ]
+   },
+   {
+    "name": "catchments",
+    "needed": true,
+    "about": "The areas the rain falls on. `curve_number` says how much of it runs off, from 30 for deep sandy soil under forest to 98 for asphalt, by the tables of the US soil service. `lag_hours` is the time from the middle of the rain to the peak of the runoff. `to` is the channel or basin it flows into, or empty where the water leaves the map.",
+    "columns": [
+     "catchment",
+     "area_km2",
+     "curve_number",
+     "lag_hours"
+    ]
+   },
+   {
+    "name": "channels",
+    "needed": true,
+    "about": "Stretches of river, ditch or pipe with the hours the water takes through them and the `capacity` in m³/s at which they overflow. `x` is the Muskingum weight from 0, which flattens a wave most, to 0.5. It is 0.2 where left out.",
+    "columns": [
+     "channel",
+     "travel_hours",
+     "capacity"
+    ]
+   },
+   {
+    "name": "basins",
+    "needed": false,
+    "about": "Basins that hold water back, with the `volume` in m³ at which they spill and the most their outlet lets go in m³/s.",
+    "columns": [
+     "basin",
+     "volume",
+     "release"
+    ]
+   },
+   {
+    "name": "measures",
+    "needed": false,
+    "about": "What could be built. `change` is added to one `column` (curve_number, lag_hours, capacity, volume or release) of one `element`. A measure with several effects has a row for each, with its cost in the first.",
+    "columns": [
+     "measure",
+     "element",
+     "column",
+     "change"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "food-rescue",
+  "area": "Public services",
+  "question": "Which food bank gets which surplus food, and who drives it?",
+  "give": "Donations, charities and vans",
+  "get": "A round for each van, in time for opening hours",
+  "worth": "131 kg more food saved",
+  "why": "Two vans save 363 of 460 kg. Fetching one donation at a time saves 232.",
+  "files": [
+   {
+    "name": "donations",
+    "needed": true,
+    "about": "One row per donation, with its weight in `kg`, `ready` and `spoils` as times like 14:30, and the position of the donor as `lat` and `lon` in degrees or `x` and `y` in kilometers. It has to arrive before it spoils. `closes` is the last time to pick it up.",
+    "columns": [
+     "donation",
+     "kg",
+     "ready",
+     "spoils"
+    ]
+   },
+   {
+    "name": "charities",
+    "needed": true,
+    "about": "Where food can go, with the `people` each one feeds, its opening hours and its position. `room` is the most kg it can take.",
+    "columns": [
+     "charity",
+     "people",
+     "opens",
+     "closes"
+    ]
+   },
+   {
+    "name": "vans",
+    "needed": true,
+    "about": "One row per van, with its `room` in kg, the time it `starts` and has to be back (`ends`), and the position where it starts and ends.",
+    "columns": [
+     "van",
+     "room",
+     "starts",
+     "ends"
+    ]
+   },
+   {
+    "name": "travel",
+    "needed": false,
+    "about": "Driving minutes between two places by name, in place of straight lines. A way back that is missing takes as long as the way there.",
+    "columns": [
+     "from",
+     "to",
+     "minutes"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "disaster-logistics",
+  "area": "Public services",
+  "question": "Which relief goods go to which place first?",
+  "give": "Stock in the depots, what places need and the roads",
+  "get": "Deliveries for each period",
+  "worth": "49 tons more delivered",
+  "why": "279 of 327 tons arrive, and every place gets at least 40% of each item. Serving the most urgent first delivers 231.",
+  "files": [
+   {
+    "name": "depots",
+    "needed": true,
+    "about": "What is in stock, in `tons` per `item`. `period` is when it comes in, counted from 1. Left out, it is there from the start.",
+    "columns": [
+     "depot",
+     "item",
+     "tons"
+    ]
+   },
+   {
+    "name": "needs",
+    "needed": true,
+    "about": "What each place needs, in `tons` per `item`. `priority` is what one ton that waits one period counts, 1 if left out. `period` is when the need begins.",
+    "columns": [
+     "place",
+     "item",
+     "tons"
+    ]
+   },
+   {
+    "name": "roads",
+    "needed": true,
+    "about": "Every road once, with the `hours` it takes. It counts for both directions. `tons_per_period` is the most that can pass, both ways and all items together. `opens` is the first period in which it can be used, or never.",
+    "columns": [
+     "from",
+     "to",
+     "hours"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "accessibility-auditor",
+  "area": "Public services",
+  "question": "What on this website shuts out people with a disability?",
+  "give": "Saved web pages",
+  "get": "Every fault with its line, and the WCAG rule it breaks",
+  "worth": "20 faults found",
+  "why": "They are on 3 pages, and 7 more places need a person to look. A search for words finds 3.",
+  "files": [
+   {
+    "name": "pages",
+    "needed": true,
+    "about": "A folder with HTML files and the style sheets they use, side by side. Save a page from the browser with everything loaded, or take the files from the build.",
+    "columns": []
+   }
+  ]
+ },
+ {
+  "name": "housing-planner",
+  "area": "Public services",
+  "question": "Which household gets which home?",
+  "give": "Households on the list, and the empty homes",
+  "get": "Who is offered which home, by your own points",
+  "worth": "2 more homes filled",
+  "why": "All 16 homes go to a household that fits. Going down the list leaves 2 empty.",
+  "files": [
+   {
+    "name": "households",
+    "needed": true,
+    "about": "One row per household with the `bedrooms` it needs, its `income`, and its `points` of need by your own rules. `needs` lists features it cannot do without and `areas` where it can live, both separated by semicolons. `since` is the date it applied. `group` is only used to compare outcomes.",
+    "columns": [
+     "household",
+     "bedrooms",
+     "income",
+     "points"
+    ]
+   },
+   {
+    "name": "homes",
+    "needed": true,
+    "about": "One row per empty home. `rent` covers the same period as income, and `features` are separated by semicolons.",
+    "columns": [
+     "home",
+     "bedrooms",
+     "rent"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "education-planner",
+  "area": "Public services",
+  "question": "What should I study on which day before the exam?",
+  "give": "Topics with their hours and marks, and your free hours",
+  "get": "A study plan with reviews, day by day",
+  "worth": "70% of the marks covered",
+  "why": "It fits 34 hours of study in before the exam. Starting with the topics that pay most per hour covers 56%.",
+  "files": [
+   {
+    "name": "topics",
+    "needed": true,
+    "about": "One row per topic with the `hours` it takes from nothing and its `value`, such as its share of the marks. `after` names the topics it builds on, separated by semicolons. `known` is how much of it the learner knows already, as a percentage. `must` is yes for topics that may not be left out.",
+    "columns": [
+     "topic",
+     "hours",
+     "value"
+    ]
+   },
+   {
+    "name": "days",
+    "needed": true,
+    "about": "One row per day with the hours that are free for study.",
+    "columns": [
+     "date",
+     "hours"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "poverty-intervention",
+  "area": "Public services",
+  "question": "Which aid programmes help the poorest most within the budget?",
+  "give": "Programmes with their measured effect and cost, and the places",
+  "get": "Which programme to run where, and how sure the choice is",
+  "worth": "402,724 more benefit",
+  "why": "599,780 brings a benefit worth 2.13 million to 3,706 people. Going down the list reaches more people, 8,689, with less benefit in all.",
+  "files": [
+   {
+    "name": "programmes",
+    "needed": true,
+    "about": "One row per programme with its `effect`, the gain in income per person reached over all the years you count, and `low` and `high`, the ends of its 95% interval. `cost` is per person reached. `setup` is paid once in each place, and `eligible` is the share of the people in a place who can take part.",
+    "columns": [
+     "programme",
+     "effect",
+     "low",
+     "high",
+     "cost"
+    ]
+   },
+   {
+    "name": "places",
+    "needed": true,
+    "about": "One row per place, or per group in a place, with the number of `people` and their mean yearly `income`. `without` lists programmes that cannot run there, separated by semicolons.",
+    "columns": [
+     "place",
+     "people",
+     "income"
+    ]
+   }
+  ]
+ }
+]

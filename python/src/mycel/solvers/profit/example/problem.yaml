@@ -1,0 +1,6 @@
+solver: profit-finder
+objective: Find what an invented furniture supplier sells at a loss
+datasets:
+  sales: sales.csv
+  costs: costs.csv
+  returns: returns.csv

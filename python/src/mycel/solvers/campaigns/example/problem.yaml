@@ -1,0 +1,5 @@
+solver: campaign-budget
+objective: Divide the weekly ad budget of an invented web shop
+datasets:
+  results: results.csv
+  campaigns: campaigns.csv

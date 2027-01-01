@@ -3,7 +3,7 @@ import { Plus, TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Button, DemoNote, Empty } from '../components/ui';
-import { createRule, editRule, listIntegrations, listRules, type PendingApproval, type Rule, type RuleEffect, type RuleLimit } from '../lib/api';
+import { createRule, editRule, getAutonomy, listIntegrations, listRules, setAutonomy, type Autonomy, type PendingApproval, type Rule, type RuleEffect, type RuleLimit } from '../lib/api';
 import { useRemote } from '../lib/hooks';
 import { ago, useOrg } from './data';
 import { Page, Remote } from './Pages';
@@ -173,6 +173,48 @@ function Write({ onDone }: { onDone: () => void }) {
   );
 }
 
+const LEVELS = ['Nothing', 'Look for causes', 'Also write plans', 'Carry out plans, asking you each time', 'Carry out plans within your rules'];
+
+/** How far agents may go with the problems of each department. */
+function Levels({ demo }: { demo: boolean }) {
+  const now = useRemote<Autonomy>(() => (demo ? Promise.resolve({ other: 3, departments: { Finance: 2 } }) : getAutonomy()), 0, String(demo));
+  const [name, setName] = useState('');
+  const [error, setError] = useState('');
+  const put = async (to: Autonomy) => {
+    setError('');
+    try {
+      await setAutonomy(to);
+    } catch (e) {
+      setError(message(e));
+    }
+    if (now.state === 'ready') now.refresh();
+  };
+  return (
+    <section className="mt-9">
+      <h2 className={heading}>How far agents may go</h2>
+      <p className="mt-2 max-w-[64ch] text-[13.5px] text-ink-2">This is about the problems you follow. Agents only carry out a plan you approved, and a new level counts from their next step on.</p>
+      <Remote r={now}>{(a) => {
+        const row = (label: string, level: number, change: (n: number) => void, remove?: () => void) => (
+          <li key={label} className="grid items-center gap-2 border-b border-line py-2.5 sm:grid-cols-[12rem_minmax(0,1fr)_5rem]">
+            <span className="text-[14px] font-semibold">{label}</span>
+            <select aria-label={`How far agents may go in ${label}`} disabled={demo} value={level} onChange={(e) => change(Number(e.target.value))} className={input + ' w-full'}>{LEVELS.map((l, n) => <option key={l} value={n}>{l}</option>)}</select>
+            {remove && !demo && <Button size="sm" variant="quiet" aria-label={`Remove ${label}`} onClick={remove}>Remove</Button>}
+          </li>);
+        return <>
+          <ul className="mt-2">
+            {Object.entries(a.departments).map(([d, level]) => row(d, level, (n) => put({ ...a, departments: { ...a.departments, [d]: n } }), () => put({ ...a, departments: Object.fromEntries(Object.entries(a.departments).filter(([k]) => k !== d)) })))}
+            {row(Object.keys(a.departments).length ? 'All others' : 'All departments', a.other, (n) => put({ ...a, other: n }))}
+          </ul>
+          {!demo && <form className="mt-3 flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); void put({ ...a, departments: { ...a.departments, [name.trim()]: Math.min(a.other, 2) } }); setName(''); }}>
+            <label className="text-[12.5px] font-semibold">A department with its own level<input required maxLength={100} value={name} onChange={(e) => setName(e.target.value)} placeholder="Finance" className={input + ' mt-1 block w-56 font-normal'} /></label><Button type="submit" size="sm" variant="outline" className="h-9">Add</Button>
+          </form>}
+        </>;
+      }}</Remote>
+      {error && <p role="alert" className="mt-3 border-[1.5px] border-ember bg-ember-wash px-3 py-2 text-[13px] text-ember">{error}</p>}
+    </section>
+  );
+}
+
 export function Rules() {
   const demo = useOrg().org === 'demo';
   const [sample, setSample] = useState(DEMO);
@@ -198,7 +240,8 @@ export function Rules() {
         </section>
       )}
       {error && <p role="alert" className="mt-4 border-[1.5px] border-ember bg-ember-wash px-3 py-2 text-[13px] text-ember">{error}</p>}
-      <section className="mt-8 pb-10">
+      <Levels demo={demo} />
+      <section className="mt-9 pb-10">
         <h2 className={heading}>Rules</h2>
         <Remote r={live}>
           {(rules) => rules.length === 0 ? <div className="mt-4"><Empty title="There are no rules yet.">After you approve a call to a connected service, the inbox offers to let calls like it through from then on.</Empty></div> : <ul className={card + ' mt-4 overflow-hidden'}>{rules.map((r) => <One key={r.id} rule={r} act={(set) => act(r.id, set)} />)}</ul>}

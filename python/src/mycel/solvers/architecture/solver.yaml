@@ -31,6 +31,21 @@ outputs:
   violations:
     description: Uses of a higher layer by a lower one.
     columns: [module, uses, where]
+detects:
+  violations:
+    department: Technology
+    kind: lower_layer_uses_higher
+    subject: "{module} > {uses}"
+    text: "{module} uses {uses} in a higher layer, at {where}"
+    entities: { module: module, other module: uses }
+    fix: { any: "Move what {module} needs from {uses} to a layer below both." }
+  cuts:
+    department: Technology
+    kind: part_of_a_circle
+    subject: "{module} > {uses}"
+    text: "{module} uses {uses} at {where}, which closes a circle"
+    entities: { module: module, other module: uses }
+    fix: { any: "Remove the use of {uses} from {module}." }
 compute: [highs]
 skills: [tables.read, graphs.circles, graphs.shortest]
 strategies:

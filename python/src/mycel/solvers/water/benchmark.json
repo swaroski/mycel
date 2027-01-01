@@ -1,0 +1,78 @@
+{
+  "solver": "water-optimizer",
+  "version": "1.0.0",
+  "mycel": "0.1.0",
+  "about": "the Rio Grande at Otowi Bridge in New Mexico, mean flow of every month from 1990 to 2019 (US Geological Survey, public domain). The reservoir, the well, the three users and what water is worth to them are invented. The best value is worked out a second way, as a flow of least cost through a network of months (network simplex, from NetworkX). Harvests, losses and minimums are not tested.",
+  "python": "3.10.12",
+  "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+  "quick": false,
+  "model_tokens": 0,
+  "summary": {
+    "solved": "6 of 6",
+    "best_found": "6 of 6",
+    "largest_gap": 0.0,
+    "slowest_seconds": 3.1
+  },
+  "cases": [
+    {
+      "case": "room for 0 months",
+      "status": "solved",
+      "months": 360,
+      "net_value": 47675828,
+      "best_by_network_flow": 47675828,
+      "gap": 0.0,
+      "same_cut_for_everyone": 40699502,
+      "seconds": 2.9
+    },
+    {
+      "case": "room for 1 months",
+      "status": "solved",
+      "months": 360,
+      "net_value": 51287060,
+      "best_by_network_flow": 51287060,
+      "gap": 0.0,
+      "same_cut_for_everyone": 45068976,
+      "seconds": 2.9
+    },
+    {
+      "case": "room for 2 months",
+      "status": "solved",
+      "months": 360,
+      "net_value": 53155290,
+      "best_by_network_flow": 53155290,
+      "gap": 0.0,
+      "same_cut_for_everyone": 48384865,
+      "seconds": 3.1
+    },
+    {
+      "case": "room for 4 months",
+      "status": "solved",
+      "months": 360,
+      "net_value": 54788876,
+      "best_by_network_flow": 54788876,
+      "gap": 0.0,
+      "same_cut_for_everyone": 51403610,
+      "seconds": 2.3
+    },
+    {
+      "case": "room for 8 months",
+      "status": "solved",
+      "months": 360,
+      "net_value": 56066598,
+      "best_by_network_flow": 56066598,
+      "gap": 0.0,
+      "same_cut_for_everyone": 53759975,
+      "seconds": 2.2
+    },
+    {
+      "case": "room for 16 months",
+      "status": "solved",
+      "months": 360,
+      "net_value": 56783486,
+      "best_by_network_flow": 56783486,
+      "gap": 0.0,
+      "same_cut_for_everyone": 55074078,
+      "seconds": 2.3
+    }
+  ]
+}

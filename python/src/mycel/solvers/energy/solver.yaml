@@ -28,6 +28,17 @@ outputs:
   unusual:
     description: Stretches of unusual use.
     columns: [from, to, kwh, normally, extra_cost]
+detects:
+  unusual:
+    department: Facilities
+    past: true
+    kind: unusual_use
+    subject: "{from}"
+    text: "{kwh} kWh from {from} to {to}, where {normally} is normal"
+    certain: false
+    amount: extra_cost
+    severity: { low: [extra_cost < 50] }
+    fix: { any: "Find out what was left running, and put it on a timer." }
 compute: []
 skills: [tables.read, constraints.at_most, finance.yearly_cost, finance.payback_years, forecasting.hourly]
 strategies:

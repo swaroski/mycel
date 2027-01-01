@@ -1,0 +1,98 @@
+{
+  "solver": "poverty-intervention",
+  "version": "1.0.0",
+  "mycel": "0.1.0",
+  "about": "eight small knapsack problems with published best answers (Burkardt, KNAPSACK_01, 5 to 24 items). Every item is a programme that can run in one place with one person, its effect is the item's value and its setup the weight. The effects are taken as certain, so this tests the choice under a budget and not the odds the solver gives.",
+  "python": "3.10.12",
+  "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+  "quick": false,
+  "model_tokens": 0,
+  "summary": {
+    "solved": "8 of 8",
+    "best_found": "8 of 8",
+    "largest_gap": 0.0,
+    "slowest_seconds": 2.8
+  },
+  "cases": [
+    {
+      "case": "p01",
+      "status": "solved",
+      "programmes": 10,
+      "found": 309,
+      "published_best": 309,
+      "gap": 0.0,
+      "down_the_list": 309,
+      "seconds": 2.1
+    },
+    {
+      "case": "p02",
+      "status": "solved",
+      "programmes": 5,
+      "found": 51,
+      "published_best": 51,
+      "gap": 0.0,
+      "down_the_list": 47,
+      "seconds": 2.1
+    },
+    {
+      "case": "p03",
+      "status": "solved",
+      "programmes": 6,
+      "found": 150,
+      "published_best": 150,
+      "gap": 0.0,
+      "down_the_list": 146,
+      "seconds": 1.8
+    },
+    {
+      "case": "p04",
+      "status": "solved",
+      "programmes": 7,
+      "found": 107,
+      "published_best": 107,
+      "gap": 0.0,
+      "down_the_list": 102,
+      "seconds": 1.8
+    },
+    {
+      "case": "p05",
+      "status": "solved",
+      "programmes": 8,
+      "found": 900,
+      "published_best": 900,
+      "gap": 0.0,
+      "down_the_list": 858,
+      "seconds": 2.2
+    },
+    {
+      "case": "p06",
+      "status": "solved",
+      "programmes": 7,
+      "found": 1735,
+      "published_best": 1735,
+      "gap": 0.0,
+      "down_the_list": 1478,
+      "seconds": 1.5
+    },
+    {
+      "case": "p07",
+      "status": "solved",
+      "programmes": 15,
+      "found": 1458,
+      "published_best": 1458,
+      "gap": 0.0,
+      "down_the_list": 1441,
+      "seconds": 2.8
+    },
+    {
+      "case": "p08",
+      "status": "solved",
+      "programmes": 24,
+      "found": 13549094,
+      "published_best": 13549094,
+      "gap": 0.0,
+      "down_the_list": 13415886,
+      "seconds": 2.8
+    }
+  ]
+}

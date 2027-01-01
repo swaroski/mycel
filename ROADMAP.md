@@ -138,15 +138,28 @@ Phase 7 complete.
   and reviews learned fixes.
 - [x] Acceptance tests: `crates/mycel-server/tests/vertical_slice.rs`.
 
-## Later (not yet scoped into a phase)
+## Trading example (done)
 
-Collaboration-trained model integration — needs its own design pass, not
-a slot in this roadmap yet.
+- [x] `mycel-trading`, a trading swarm on the same crates, which shows that the
+  platform is not tied to one domain. Project Genesis is a separate, much larger
+  effort with a scope of its own.
 
-`mycel-trading` — a trading-swarm scenario proving the platform is
-domain-generic, same status as Phase 6's `mycel-examples`. This is not
-Project Genesis; that is a separate, much larger effort to be scoped
-on its own.
+## Solvers (done)
+
+- [x] Fifty-four solvers in `python/`, each with a checker written apart from it, an
+  example and a benchmark with its results in
+  [python/benchmarks](python/benchmarks/README.md).
+- [x] The Solve page, the flow builder, watches, challenges and `mycel prove`, and
+  solvers that a model writes and a person approves.
+
+[docs/solver-progress.md](docs/solver-progress.md) has the details and the known
+weaknesses.
+
+## Open
+
+- Models trained on how agents work together. This needs a design first.
+- Azure and Bedrock as model providers have not been tried with a real account.
+- No one outside the project has reviewed a solver yet.
 
 ## Not planned
 

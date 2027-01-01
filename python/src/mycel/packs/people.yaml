@@ -1,0 +1,20 @@
+name: people
+version: 1.0.0
+title: People and hours
+about: Overtime, rest and timesheets. It looks at hours and never rates a person.
+checks:
+  - { solver: hours-review, asks: "Who works more than agreed, and where was rest too short?" }
+playbooks:
+  steady_overtime:
+    - Ask the person what the extra hours go into.
+    - See whether a colleague is away or a post is empty.
+    - See who in the same team is below their hours.
+  rest_too_short:
+    - Look at the plan. Was the late shift planned, or did it run over?
+  hours_clash:
+    - Compare the entry with the plan and with the leave that was approved.
+  any:
+    - See whether the same day or the same team comes up again.
+then:
+  steady_overtime: workforce-scheduler
+  rest_too_short: workforce-scheduler

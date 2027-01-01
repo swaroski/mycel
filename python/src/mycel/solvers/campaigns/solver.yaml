@@ -1,0 +1,83 @@
+name: campaign-budget
+version: 1.0.0
+mycel: ">=0.1.0"
+summary: Finds which ad campaigns cost more than they bring in, and divides the budget anew so that the last unit of money earns the same everywhere, with a range for what that is worth.
+area: Money
+entry: solver:CampaignBudget
+problem_types: [budget_allocation, marketing_mix, campaign_review]
+keywords: [marketing, campaign, campaigns, ad, ads, advertising, budget, spend, channel, roas, cac, conversion, conversions, acquisition, leads, allocate]
+objective: Divide the ad budget so that it earns the most
+datasets:
+  results:
+    description: One row per campaign and day or week, with what was spent and how many orders or leads came of it. Eight weeks or more.
+    columns: [date, campaign, spend, conversions]
+    optional_columns: [revenue]
+  campaigns:
+    required: false
+    description: One row per campaign. `value` is what one conversion earns before ad costs, `least` and `most` are limits for its spend a week, and `stock` is how much of its product can still be sold.
+    columns: [campaign]
+    optional_columns: [value, least, most, product, stock]
+constraints:
+  budget: The most to spend in a week, `<=`. Without it, the spend of the last four weeks is divided anew.
+outputs:
+  plan:
+    description: What to spend on each campaign in a week, and what that is expected to change.
+    columns: [campaign, now, plan, change, conversions_now, conversions_plan, profit_now, profit_plan]
+  losing:
+    description: Campaigns that cost more than they brought in over the last four weeks.
+    columns: [campaign, spend, conversions, earned, loss, cost_per_conversion, before]
+  unsellable:
+    description: Campaigns that advertise a product with little or nothing left to sell.
+    columns: [campaign, product, stock, sells_per_week, spend, weeks_left]
+relations:
+  - { table: campaigns, from: { campaign: campaign }, is: PROMOTES, to: { product: product } }
+detects:
+  losing:
+    department: Marketing
+    kind: campaign_loses_money
+    subject: "{campaign}"
+    text: "{campaign} cost {spend} in four weeks and earned {earned}"
+    certain: true
+    amount: loss
+    severity: { high: [earned == 0] }
+    entities: { campaign: campaign, product: product }
+    fix: { any: "Lower the spend on {campaign} as the plan says, and compare the profit after four weeks." }
+  unsellable:
+    department: Marketing
+    kind: ad_without_stock
+    subject: "{campaign}"
+    text: "{campaign} spends {spend} a week on {product}, and {stock} are left to sell"
+    certain: true
+    amount: spend
+    severity: { high: [stock == 0] }
+    entities: { campaign: campaign, product: product }
+    fix: { any: "Pause {campaign} until {product} can be delivered again." }
+  shift:
+    department: Marketing
+    kind: budget_shift
+    subject: ad budget
+    text: "Dividing the ad budget anew is expected to earn {gain} more a week, between {low} and {high}"
+    opportunity: true
+    amount: gain
+    fix: { any: "Move the spend of {campaigns} campaigns to {spend} a week in all, as the plan says, and compare after four weeks." }
+compute: []
+skills: [tables.read, constraints.at_most]
+strategies:
+  in proportion to what each earned: Gives each campaign a share of the budget by what its money brought back on average.
+  same return on the last unit: Fits how each campaign's results flatten as its spend grows, and moves money until the last unit earns the same everywhere.
+verification:
+  - The plan held against the budget and the limits of every campaign
+  - Spend, conversions and earnings of the last weeks added up again from the file
+  - Every move of a little money from one campaign to another tried on the fitted curves, and none of them earns more
+  - The curves asked for weeks they have not seen, next to a plain average
+metrics: [gain, profit_now, profit_plan, budget, losing, forecast_error]
+resources: { memory_mb: 1024, seconds: 120, processors: 1 }
+permissions: { network: false, write_files: false }
+agent_brief: Ask what one conversion earns after the cost of goods, because revenue alone makes every campaign look good. Say how wide the range of the gain is, and call the gain an estimate. Suggest the change as a trial of four weeks.
+limitations:
+  - It learns from how spend went up and down in the past. A campaign whose spend hardly moved is given the average curve of the others, or the usual one.
+  - No campaign moves further than the change you allow, because nobody knows what happens far from the past.
+  - It counts the conversions the ad platform reports. Some of those customers would have come without the ad.
+  - In the benchmark the real gain was about an eighth below the expected one, and lay in its range 9 times in 10.
+  - Seasons, and campaigns that help one another, are not modeled.
+  - The example is invented.

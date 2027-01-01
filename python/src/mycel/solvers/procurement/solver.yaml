@@ -35,6 +35,8 @@ outputs:
   suppliers:
     description: What each supplier gets.
     columns: [supplier, spend, share, order_cost, items]
+relations:
+  - { table: offers, from: { supplier: supplier }, is: SUPPLIES, to: { product: item } }
 compute: [highs]
 optional_compute: [scip, z3]
 skills: [tables.read, constraints.broken]

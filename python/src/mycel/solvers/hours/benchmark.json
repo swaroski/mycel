@@ -1,0 +1,38 @@
+{
+  "solver": "hours-review",
+  "version": "1.0.0",
+  "mycel": "0.1.0",
+  "about": "Invented timesheets of 30 people over 12 weeks that keep every limit, into which a known number of faults was written. No real people's hours were used.",
+  "python": "3.10.12",
+  "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+  "quick": false,
+  "model_tokens": 0,
+  "summary": {
+    "sheets_that_pass_every_check": "80 of 80",
+    "faults_found": "2000 of 2000",
+    "others_reported": 0,
+    "sum_of_each_week_finds": "0 of 2000"
+  },
+  "cases": [
+    {
+      "case": "days",
+      "sheets": 40,
+      "solved": 40,
+      "faults": 1000,
+      "found": 1000,
+      "others_reported": 0,
+      "weekly_sum_found": 0,
+      "seconds": 7.8
+    },
+    {
+      "case": "nights",
+      "sheets": 40,
+      "solved": 40,
+      "faults": 1000,
+      "found": 1000,
+      "others_reported": 0,
+      "weekly_sum_found": 0,
+      "seconds": 8.1
+    }
+  ]
+}

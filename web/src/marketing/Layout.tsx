@@ -7,6 +7,7 @@ export const REPO = 'https://github.com/swaroski/mycel';
 
 const NAV = [
   ['Product', '/product'],
+  ['Solvers', '/solvers'],
   ['Solutions', '/solutions'],
   ['Developers', '/developers'],
   ['Pricing', '/pricing'],
@@ -14,7 +15,7 @@ const NAV = [
 ] as const;
 
 const FOOTER: [string, [string, string][]][] = [
-  ['Product', [['Overview', '/product'], ['Integrations', '/integrations'], ['Pricing', '/pricing'], ['Changelog', '/changelog']]],
+  ['Product', [['Overview', '/product'], ['Solvers', '/solvers'], ['Integrations', '/integrations'], ['Pricing', '/pricing'], ['Changelog', '/changelog']]],
   ['Solutions', [['Software engineering', '/solutions/software-engineering'], ['Research', '/solutions/research'], ['Business operations', '/solutions/business-operations'], ['Marketing', '/solutions/marketing'], ['Financial research', '/solutions/financial-research']]],
   ['Developers', [['Developer guide', '/developers'], ['Documentation', '/docs'], ['Open-source repository', REPO]]],
   ['Company', [['About', '/about'], ['Blog', '/blog'], ['Enterprise', '/enterprise'], ['Security', '/security'], ['Contact', REPO + '/issues']]],

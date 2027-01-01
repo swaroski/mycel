@@ -22,6 +22,18 @@ outputs:
   types:
     description: How long the parts of each type last. A `shape` above 1 means that they wear out.
     columns: [type, lives, failures, wear, shape, shape_low, shape_high, scale_days, average_life_days]
+relations:
+  - { table: machines, from: { machine: machine }, is: IS_A, to: { machine_type: type } }
+detects:
+  machines:
+    department: Operations
+    kind: replacement_due
+    subject: "{machine}"
+    text: "{machine}, a {type}, has run {age_days} days and was due for replacement on {replace_on}"
+    only: [replace_on <= today]
+    due: replace_on
+    entities: { machine: machine }
+    fix: { any: "Replace {machine} at the next stop." }
 skills: [tables.read]
 strategies:
   wait for each failure: Replaces nothing before it fails.

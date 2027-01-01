@@ -1,0 +1,48 @@
+{
+  "solver": "contract-calendar",
+  "version": "1.0.0",
+  "mycel": "0.1.0",
+  "about": "Invented lists of 60 contracts, seen from a known day. The day for notice was fixed first and the contract written around it, so the right answer is known. No real contracts were used.",
+  "python": "3.10.12",
+  "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+  "quick": false,
+  "model_tokens": 0,
+  "summary": {
+    "lists_that_pass_every_check": "300 of 300",
+    "notices_named_with_the_right_day": "4170 of 4170",
+    "wrongly_named": 0,
+    "reminder_30_days_before_the_written_end_in_time": "677 of 4170"
+  },
+  "cases": [
+    {
+      "case": "first term",
+      "lists": 100,
+      "solved": 100,
+      "due": 1047,
+      "named_with_the_right_day": 1047,
+      "wrongly_named": 0,
+      "end_date_reminders_in_time": 445,
+      "seconds": 2.2
+    },
+    {
+      "case": "yearly",
+      "lists": 100,
+      "solved": 100,
+      "due": 987,
+      "named_with_the_right_day": 987,
+      "wrongly_named": 0,
+      "end_date_reminders_in_time": 83,
+      "seconds": 3.2
+    },
+    {
+      "case": "mixed",
+      "lists": 100,
+      "solved": 100,
+      "due": 2136,
+      "named_with_the_right_day": 2136,
+      "wrongly_named": 0,
+      "end_date_reminders_in_time": 149,
+      "seconds": 3.1
+    }
+  ]
+}

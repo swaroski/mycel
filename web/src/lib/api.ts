@@ -577,6 +577,8 @@ export interface SolverInfo {
   benchmark?: { version: string; about: string; summary: Record<string, string | number | boolean | null> } | null;
   /** The tables in its answer that another solver can take. */
   outputs: Record<string, { description: string; columns: string[] }>;
+  /** The output tables whose rows are problems to deal with. */
+  detects?: Record<string, unknown>;
   /** The table of an answer from elsewhere, for a solver that can check one. */
   answer?: { description: string; columns: string[]; optional_columns: string[] } | null;
   /** In a flow, the solvers it runs in turn. */
@@ -625,6 +627,8 @@ export interface SolveResult {
   baseline: Metrics;
   verification: SolveCheck[];
   findings: { status: 'verified' | 'estimate' | 'assumption' | 'uncertain' | 'unverified'; text: string }[];
+  /** What somebody has to deal with. Missing in results from before solvers looked for it. */
+  problems?: unknown[];
   alternatives: { name: string; metrics: Metrics; checks: SolveCheck[] }[];
   questions: string[];
   /** Set when an event started this solve. */
@@ -661,7 +665,9 @@ export interface Solve {
 }
 export type FullSolve = Solve & { steps: SolveStep[]; result: SolveResult | null };
 
-export const listSolvers = () => getJson<{ installed: boolean; solvers: SolverInfo[] }>('/api/solvers');
+/** What a department looks at. */
+export interface Pack { name: string; version: string; title: string; about: string; checks: { solver: string; asks: string }[]; playbooks: Record<string, string[]>; then: Record<string, string> }
+export const listSolvers = () => getJson<{ installed: boolean; solvers: SolverInfo[]; packs?: Pack[] }>('/api/solvers');
 /** An agent or a tool added with `mycel install`. `missing` says why it cannot be used. */
 export interface Package { kind: 'agent' | 'tool' | ''; name: string; version: string; summary: string; missing: string | null; brief?: string; tools?: string[]; service?: 'mcp' | 'openapi' | null; url?: string; base?: string }
 export const listPackages = () => getJson<Package[]>('/api/packages');
@@ -811,3 +817,87 @@ export const setPolicies = (list: AgencyPolicy[]) => send('/api/policies', 'PUT'
 export const listCorrections = () => getJson<Correction[]>('/api/corrections');
 export const setCorrection = (id: number, used: string) => send(`/api/corrections/${id}`, 'PUT', { used });
 export const forgetCorrection = (id: number) => send(`/api/corrections/${id}`, 'DELETE');
+
+/* Problems the business has to deal with, from the finding to the proof that they are gone. */
+
+export type ProblemState = 'DETECTED' | 'TRIAGED' | 'INVESTIGATING' | 'ROOT_CAUSE_IDENTIFIED' | 'SOLUTIONS_GENERATED' | 'SIMULATING' | 'AWAITING_APPROVAL' | 'EXECUTING' | 'VERIFYING' | 'RESOLVED' | 'MONITORING' | 'REOPENED' | 'BLOCKED' | 'ESCALATED' | 'DISMISSED' | 'FAILED';
+export type Severity = 'critical' | 'high' | 'medium' | 'low';
+export type Certainty = 'confirmed' | 'suspected' | 'opportunity';
+export interface ProblemShort {
+  id: string; version: number; state: ProblemState; title: string; kind: string; subject: string;
+  /** Empty when a person wrote it down. */
+  solver: string;
+  department: string; certainty: Certainty; severity: Severity; amount: number | null; due: string | null; owner: string;
+  entities: { type: string; name: string }[];
+  times: number; first_at: string; latest_at: string; parent: string | null; merged_into: string | null; proved_by: 'run' | 'person' | null;
+}
+export interface ProblemList {
+  problems: ProblemShort[];
+  /** What is at stake in the open ones, each thing counted once. */
+  exposure: Record<Certainty, number>;
+  detectors: { name: string; summary: string }[];
+}
+export interface ProblemPlan { title: string; by: string; cost: number | null; gain: number | null; days: number | null; risk: 'low' | 'medium' | 'high' | null; reversible: boolean | null; note: string; /** The solve that worked it out. */ solve?: string | null }
+export interface ProblemCause { at: string; by: string; text: string; because: string; against: string; verdict: 'open' | 'supported' | 'rejected'; judged: string }
+type Signed = { at: string; by: string; note: string };
+export interface BusinessProblem extends Omit<ProblemShort, 'first_at' | 'latest_at' | 'proved_by'> {
+  criterion: string;
+  first: { solve: string; at: string }; latest: { solve: string; at: string };
+  rows: { table: string; row: Record<string, unknown> }[]; row_count: number;
+  evidence: { at: string; by: string; supports: boolean; text: string; solve?: string }[];
+  causes: ProblemCause[]; plans: ProblemPlan[]; chosen: number | null;
+  approval: Signed | null; done: Signed | null; proof: { at: string; how: 'run' | 'person'; by: string; text: string; solve?: string } | null;
+  gains: Gain[];
+  /** How the pack of its department goes about it, and the solver that compares ways out. */
+  playbook?: string[]; then?: string | null;
+  links: { to: string; kind: 'depends_on' | 'caused_by' | 'related_to' }[];
+  history: { at: string; by: string; from: ProblemState; to: ProblemState; note: string }[];
+  next: ProblemState[]; near: ProblemShort[]; linked: ProblemShort[];
+  work: { id: string; status: string; result: string | null; created_at: string; /** To find the cause, to carry out the plan, or to put back what that changed. */ for?: 'cause' | 'plan' | 'undo' }[];
+  /** What agents changed outside while they carried out the plan. `certain` is false when the answer never came. */
+  changes?: { objective: string; at: string; call: string; answer: string; certain: boolean }[];
+  /** How far agents may go in its department, from 0 to 4. */
+  level?: number;
+  /** The most money the approved plan may move, and how much it has moved. */
+  most?: string | null; moved?: string;
+}
+/** How far agents may go: 0 nothing, 1 look for causes, 2 also write plans, 3 also carry them out with every change approved, 4 within the rules. */
+export interface Autonomy { other: number; departments: Record<string, number> }
+export type ProblemAct = { act: string; [field: string]: unknown };
+
+export const listProblems = () => getJson<ProblemList>('/api/problems');
+export const getProblem = (id: string) => getJson<BusinessProblem>(`/api/problems/${encodeURIComponent(id)}`);
+export const writeProblem = (body: { title: string; criterion: string; department: string; severity: Severity; amount: number | null; parts?: string[] }): Promise<{ id: string }> => send('/api/problems', 'POST', body).then((r) => r.json());
+export const actOnProblem = (id: string, version: number, act: ProblemAct) => send(`/api/problems/${encodeURIComponent(id)}`, 'POST', { version, do: act });
+export const investigateProblem = (id: string, version: number): Promise<{ objective: string }> => send(`/api/problems/${encodeURIComponent(id)}/investigate`, 'POST', { version }).then((r) => r.json());
+export const carryOutPlan = (id: string, version: number): Promise<{ objective: string }> => send(`/api/problems/${encodeURIComponent(id)}/carry-out`, 'POST', { version }).then((r) => r.json());
+export const undoPlan = (id: string, version: number): Promise<{ objective: string }> => send(`/api/problems/${encodeURIComponent(id)}/undo`, 'POST', { version }).then((r) => r.json());
+export const getAutonomy = () => getJson<Autonomy>('/api/autonomy');
+export const setAutonomy = (to: Autonomy): Promise<Autonomy> => send('/api/autonomy', 'PUT', to).then((r) => r.json());
+export const trackProblems = (solve: string): Promise<{ new: number; again: number; reopened: number; resolved: number }> => send(`/api/solves/${encodeURIComponent(solve)}/problems`, 'POST').then((r) => r.json());
+
+/* What dealing with problems brought, and the map of the business behind them. */
+
+export type GainKind = 'saved' | 'recovered' | 'earned' | 'hours' | 'spent';
+export interface Gain { at: string; by: string; kind: GainKind; amount: number; measured: string; from: string; until: string }
+export interface Impact {
+  measured: Record<GainKind | 'net', number>;
+  no_longer_at_stake: { proved_by_a_check: number; seen_by_a_person: number };
+  /** What approved plans of open problems are expected to bring. */
+  promised: number;
+  proved: number; came_back: number; median_days: number | null;
+  /** The newest first. */
+  months?: { month: string; found: number; proved: number; came_back: number; net: number; hours: number }[];
+  entries: (Gain & { problem: string; title: string; department: string; proved_by: 'run' | 'person' })[];
+}
+export interface Thing { id: string; type: string; name: string; first_seen: string; last_seen: string; connections: number; problems: number; at_stake: number }
+export interface ThingOne {
+  id: string; type: string; name: string; first_seen: string; last_seen: string; at_stake: number; link_count: number;
+  links: { id: string; type: string; name: string; problems: number; relation: string; outward: boolean; first_seen: string; last_seen: string; solve: string; place: string }[];
+  problems: ProblemShort[];
+}
+export const getImpact = () => getJson<Impact>('/api/impact');
+/** Open problems of more than one department that meet in one thing. */
+export interface Case { thing: string; name: string; type: string; at_stake: number; departments: string[]; problems: string[] }
+export const getMap = () => getJson<{ things: Thing[]; relations: number; cases: Case[] }>('/api/map');
+export const getThing = (id: string) => getJson<ThingOne>(`/api/map/${encodeURIComponent(id)}`);

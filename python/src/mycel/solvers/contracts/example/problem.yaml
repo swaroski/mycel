@@ -1,0 +1,8 @@
+solver: contract-calendar
+objective: Find the contracts of an invented office that need a decision this winter
+datasets:
+  contracts: contracts.csv
+  payments: payments.csv
+parameters:
+  # Looks from this day. Leave it out to look from today.
+  today: 2026-12-10

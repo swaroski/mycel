@@ -1,0 +1,95 @@
+{
+  "solver": "education-planner",
+  "version": "1.0.0",
+  "mycel": "0.1.0",
+  "about": "seven small knapsack problems with published best answers (Burkardt, KNAPSACK_01, 5 to 15 items). Every item is a topic, its weight is the hours and its value the marks, and the days give as many hours as the knapsack holds. There are no reviews and no topics that build on others, so this tests only which topics are taken.",
+  "python": "3.10.12",
+  "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+  "quick": false,
+  "model_tokens": 0,
+  "summary": {
+    "solved": "7 of 7",
+    "best_found": "7 of 7",
+    "largest_gap": 0.0,
+    "slowest_seconds": 1.2
+  },
+  "cases": [
+    {
+      "case": "p01",
+      "status": "solved",
+      "topics": 10,
+      "hours": 165,
+      "found": 309.0,
+      "published_best": 309,
+      "gap": 0.0,
+      "most_value_per_hour": 309.0,
+      "seconds": 1.2
+    },
+    {
+      "case": "p02",
+      "status": "solved",
+      "topics": 5,
+      "hours": 26,
+      "found": 51.0,
+      "published_best": 51,
+      "gap": 0.0,
+      "most_value_per_hour": 47.0,
+      "seconds": 1.1
+    },
+    {
+      "case": "p03",
+      "status": "solved",
+      "topics": 6,
+      "hours": 190,
+      "found": 150.0,
+      "published_best": 150,
+      "gap": 0.0,
+      "most_value_per_hour": 146.0,
+      "seconds": 1.2
+    },
+    {
+      "case": "p04",
+      "status": "solved",
+      "topics": 7,
+      "hours": 50,
+      "found": 107.0,
+      "published_best": 107,
+      "gap": 0.0,
+      "most_value_per_hour": 102.0,
+      "seconds": 0.5
+    },
+    {
+      "case": "p05",
+      "status": "solved",
+      "topics": 8,
+      "hours": 104,
+      "found": 900.0,
+      "published_best": 900,
+      "gap": 0.0,
+      "most_value_per_hour": 858.0,
+      "seconds": 0.6
+    },
+    {
+      "case": "p06",
+      "status": "solved",
+      "topics": 7,
+      "hours": 170,
+      "found": 1735.0,
+      "published_best": 1735,
+      "gap": 0.0,
+      "most_value_per_hour": 1478.0,
+      "seconds": 0.6
+    },
+    {
+      "case": "p07",
+      "status": "solved",
+      "topics": 15,
+      "hours": 750,
+      "found": 1458.0,
+      "published_best": 1458,
+      "gap": 0.0,
+      "most_value_per_hour": 1441.0,
+      "seconds": 0.9
+    }
+  ]
+}

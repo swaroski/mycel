@@ -1,0 +1,642 @@
+date,metric,group,value
+2026-09-01,orders,desk lamp,39
+2026-09-02,orders,desk lamp,41
+2026-09-03,orders,desk lamp,39
+2026-09-04,orders,desk lamp,39
+2026-09-05,orders,desk lamp,26
+2026-09-06,orders,desk lamp,28
+2026-09-07,orders,desk lamp,43
+2026-09-08,orders,desk lamp,41
+2026-09-09,orders,desk lamp,43
+2026-09-10,orders,desk lamp,41
+2026-09-11,orders,desk lamp,41
+2026-09-12,orders,desk lamp,28
+2026-09-13,orders,desk lamp,25
+2026-09-14,orders,desk lamp,42
+2026-09-15,orders,desk lamp,41
+2026-09-16,orders,desk lamp,41
+2026-09-17,orders,desk lamp,35
+2026-09-18,orders,desk lamp,35
+2026-09-19,orders,desk lamp,26
+2026-09-20,orders,desk lamp,27
+2026-09-21,orders,desk lamp,41
+2026-09-22,orders,desk lamp,40
+2026-09-23,orders,desk lamp,41
+2026-09-24,orders,desk lamp,38
+2026-09-25,orders,desk lamp,41
+2026-09-26,orders,desk lamp,29
+2026-09-27,orders,desk lamp,27
+2026-09-28,orders,desk lamp,45
+2026-09-29,orders,desk lamp,42
+2026-09-30,orders,desk lamp,43
+2026-10-01,orders,desk lamp,38
+2026-10-02,orders,desk lamp,38
+2026-10-03,orders,desk lamp,27
+2026-10-04,orders,desk lamp,28
+2026-10-05,orders,desk lamp,42
+2026-10-06,orders,desk lamp,41
+2026-10-07,orders,desk lamp,39
+2026-10-08,orders,desk lamp,37
+2026-10-09,orders,desk lamp,39
+2026-10-10,orders,desk lamp,30
+2026-10-11,orders,desk lamp,26
+2026-10-12,orders,desk lamp,41
+2026-10-13,orders,desk lamp,41
+2026-10-14,orders,desk lamp,36
+2026-10-15,orders,desk lamp,40
+2026-10-16,orders,desk lamp,44
+2026-10-17,orders,desk lamp,24
+2026-10-18,orders,desk lamp,27
+2026-10-19,orders,desk lamp,40
+2026-10-20,orders,desk lamp,38
+2026-10-21,orders,desk lamp,41
+2026-10-22,orders,desk lamp,40
+2026-10-23,orders,desk lamp,36
+2026-10-24,orders,desk lamp,30
+2026-10-25,orders,desk lamp,29
+2026-10-26,orders,desk lamp,43
+2026-10-27,orders,desk lamp,44
+2026-10-28,orders,desk lamp,41
+2026-10-29,orders,desk lamp,40
+2026-10-30,orders,desk lamp,36
+2026-10-31,orders,desk lamp,29
+2026-11-01,orders,desk lamp,27
+2026-11-02,orders,desk lamp,39
+2026-11-03,orders,desk lamp,36
+2026-11-04,orders,desk lamp,37
+2026-11-05,orders,desk lamp,39
+2026-11-06,orders,desk lamp,44
+2026-11-07,orders,desk lamp,24
+2026-11-08,orders,desk lamp,25
+2026-11-09,orders,desk lamp,41
+2026-11-10,orders,desk lamp,15
+2026-11-11,orders,desk lamp,15
+2026-11-12,orders,desk lamp,12
+2026-11-13,orders,desk lamp,12
+2026-11-14,orders,desk lamp,10
+2026-11-15,orders,desk lamp,9
+2026-11-16,orders,desk lamp,13
+2026-11-17,orders,desk lamp,15
+2026-11-18,orders,desk lamp,15
+2026-11-19,orders,desk lamp,14
+2026-11-20,orders,desk lamp,14
+2026-11-21,orders,desk lamp,10
+2026-11-22,orders,desk lamp,11
+2026-11-23,orders,desk lamp,15
+2026-11-24,orders,desk lamp,15
+2026-11-25,orders,desk lamp,15
+2026-11-26,orders,desk lamp,12
+2026-11-27,orders,desk lamp,15
+2026-11-28,orders,desk lamp,10
+2026-11-29,orders,desk lamp,10
+2026-11-30,orders,desk lamp,12
+2026-12-01,orders,desk lamp,13
+2026-09-01,orders,office chair,26
+2026-09-02,orders,office chair,22
+2026-09-03,orders,office chair,25
+2026-09-04,orders,office chair,27
+2026-09-05,orders,office chair,16
+2026-09-06,orders,office chair,19
+2026-09-07,orders,office chair,26
+2026-09-08,orders,office chair,25
+2026-09-09,orders,office chair,26
+2026-09-10,orders,office chair,26
+2026-09-11,orders,office chair,25
+2026-09-12,orders,office chair,19
+2026-09-13,orders,office chair,17
+2026-09-14,orders,office chair,24
+2026-09-15,orders,office chair,27
+2026-09-16,orders,office chair,25
+2026-09-17,orders,office chair,23
+2026-09-18,orders,office chair,27
+2026-09-19,orders,office chair,19
+2026-09-20,orders,office chair,17
+2026-09-21,orders,office chair,23
+2026-09-22,orders,office chair,25
+2026-09-23,orders,office chair,25
+2026-09-24,orders,office chair,24
+2026-09-25,orders,office chair,27
+2026-09-26,orders,office chair,16
+2026-09-27,orders,office chair,19
+2026-09-28,orders,office chair,23
+2026-09-29,orders,office chair,24
+2026-09-30,orders,office chair,26
+2026-10-01,orders,office chair,27
+2026-10-02,orders,office chair,27
+2026-10-03,orders,office chair,18
+2026-10-04,orders,office chair,18
+2026-10-05,orders,office chair,25
+2026-10-06,orders,office chair,26
+2026-10-07,orders,office chair,25
+2026-10-08,orders,office chair,25
+2026-10-09,orders,office chair,26
+2026-10-10,orders,office chair,18
+2026-10-11,orders,office chair,18
+2026-10-12,orders,office chair,26
+2026-10-13,orders,office chair,29
+2026-10-14,orders,office chair,26
+2026-10-15,orders,office chair,24
+2026-10-16,orders,office chair,24
+2026-10-17,orders,office chair,17
+2026-10-18,orders,office chair,19
+2026-10-19,orders,office chair,24
+2026-10-20,orders,office chair,26
+2026-10-21,orders,office chair,28
+2026-10-22,orders,office chair,21
+2026-10-23,orders,office chair,23
+2026-10-24,orders,office chair,18
+2026-10-25,orders,office chair,18
+2026-10-26,orders,office chair,25
+2026-10-27,orders,office chair,24
+2026-10-28,orders,office chair,26
+2026-10-29,orders,office chair,25
+2026-10-30,orders,office chair,24
+2026-10-31,orders,office chair,20
+2026-11-01,orders,office chair,18
+2026-11-02,orders,office chair,24
+2026-11-03,orders,office chair,25
+2026-11-04,orders,office chair,25
+2026-11-05,orders,office chair,25
+2026-11-06,orders,office chair,20
+2026-11-07,orders,office chair,17
+2026-11-08,orders,office chair,19
+2026-11-09,orders,office chair,23
+2026-11-10,orders,office chair,25
+2026-11-11,orders,office chair,27
+2026-11-12,orders,office chair,26
+2026-11-13,orders,office chair,28
+2026-11-14,orders,office chair,15
+2026-11-15,orders,office chair,17
+2026-11-16,orders,office chair,24
+2026-11-17,orders,office chair,26
+2026-11-18,orders,office chair,27
+2026-11-19,orders,office chair,20
+2026-11-20,orders,office chair,27
+2026-11-21,orders,office chair,16
+2026-11-22,orders,office chair,18
+2026-11-23,orders,office chair,22
+2026-11-24,orders,office chair,25
+2026-11-25,orders,office chair,27
+2026-11-26,orders,office chair,25
+2026-11-27,orders,office chair,25
+2026-11-28,orders,office chair,18
+2026-11-29,orders,office chair,18
+2026-11-30,orders,office chair,25
+2026-12-01,orders,office chair,28
+2026-09-01,ad spend,desk lamp,126.29
+2026-09-02,ad spend,desk lamp,118.24
+2026-09-03,ad spend,desk lamp,136.47
+2026-09-04,ad spend,desk lamp,113.12
+2026-09-05,ad spend,desk lamp,125.49
+2026-09-06,ad spend,desk lamp,118.41
+2026-09-07,ad spend,desk lamp,120.79
+2026-09-08,ad spend,desk lamp,124.23
+2026-09-09,ad spend,desk lamp,121.33
+2026-09-10,ad spend,desk lamp,123.83
+2026-09-11,ad spend,desk lamp,110.84
+2026-09-12,ad spend,desk lamp,110.94
+2026-09-13,ad spend,desk lamp,123.69
+2026-09-14,ad spend,desk lamp,114.22
+2026-09-15,ad spend,desk lamp,113.84
+2026-09-16,ad spend,desk lamp,111.18
+2026-09-17,ad spend,desk lamp,127.6
+2026-09-18,ad spend,desk lamp,124.48
+2026-09-19,ad spend,desk lamp,128.84
+2026-09-20,ad spend,desk lamp,114.37
+2026-09-21,ad spend,desk lamp,120.01
+2026-09-22,ad spend,desk lamp,113.16
+2026-09-23,ad spend,desk lamp,124.6
+2026-09-24,ad spend,desk lamp,129.54
+2026-09-25,ad spend,desk lamp,114.66
+2026-09-26,ad spend,desk lamp,129.36
+2026-09-27,ad spend,desk lamp,125.93
+2026-09-28,ad spend,desk lamp,118.93
+2026-09-29,ad spend,desk lamp,108.17
+2026-09-30,ad spend,desk lamp,128.44
+2026-10-01,ad spend,desk lamp,119.42
+2026-10-02,ad spend,desk lamp,116.38
+2026-10-03,ad spend,desk lamp,122.4
+2026-10-04,ad spend,desk lamp,122.46
+2026-10-05,ad spend,desk lamp,128.99
+2026-10-06,ad spend,desk lamp,113.88
+2026-10-07,ad spend,desk lamp,126.82
+2026-10-08,ad spend,desk lamp,128.92
+2026-10-09,ad spend,desk lamp,128.71
+2026-10-10,ad spend,desk lamp,118.92
+2026-10-11,ad spend,desk lamp,115.54
+2026-10-12,ad spend,desk lamp,126.11
+2026-10-13,ad spend,desk lamp,120.69
+2026-10-14,ad spend,desk lamp,120.75
+2026-10-15,ad spend,desk lamp,128.55
+2026-10-16,ad spend,desk lamp,118.42
+2026-10-17,ad spend,desk lamp,106.22
+2026-10-18,ad spend,desk lamp,117.68
+2026-10-19,ad spend,desk lamp,108.88
+2026-10-20,ad spend,desk lamp,124.91
+2026-10-21,ad spend,desk lamp,121.9
+2026-10-22,ad spend,desk lamp,116.33
+2026-10-23,ad spend,desk lamp,119.94
+2026-10-24,ad spend,desk lamp,125.0
+2026-10-25,ad spend,desk lamp,120.47
+2026-10-26,ad spend,desk lamp,127.96
+2026-10-27,ad spend,desk lamp,119.63
+2026-10-28,ad spend,desk lamp,126.24
+2026-10-29,ad spend,desk lamp,128.95
+2026-10-30,ad spend,desk lamp,129.66
+2026-10-31,ad spend,desk lamp,115.97
+2026-11-01,ad spend,desk lamp,125.28
+2026-11-02,ad spend,desk lamp,108.74
+2026-11-03,ad spend,desk lamp,113.5
+2026-11-04,ad spend,desk lamp,108.22
+2026-11-05,ad spend,desk lamp,126.41
+2026-11-06,ad spend,desk lamp,112.61
+2026-11-07,ad spend,desk lamp,119.92
+2026-11-08,ad spend,desk lamp,118.85
+2026-11-09,ad spend,desk lamp,119.83
+2026-11-10,ad spend,desk lamp,116.45
+2026-11-11,ad spend,desk lamp,121.4
+2026-11-12,ad spend,desk lamp,130.75
+2026-11-13,ad spend,desk lamp,120.27
+2026-11-14,ad spend,desk lamp,123.19
+2026-11-15,ad spend,desk lamp,126.0
+2026-11-16,ad spend,desk lamp,118.81
+2026-11-17,ad spend,desk lamp,112.44
+2026-11-18,ad spend,desk lamp,116.67
+2026-11-19,ad spend,desk lamp,126.44
+2026-11-20,ad spend,desk lamp,110.12
+2026-11-21,ad spend,desk lamp,116.41
+2026-11-22,ad spend,desk lamp,126.04
+2026-11-23,ad spend,desk lamp,124.76
+2026-11-24,ad spend,desk lamp,120.05
+2026-11-25,ad spend,desk lamp,124.83
+2026-11-26,ad spend,desk lamp,121.0
+2026-11-27,ad spend,desk lamp,112.93
+2026-11-28,ad spend,desk lamp,110.62
+2026-11-29,ad spend,desk lamp,116.17
+2026-11-30,ad spend,desk lamp,125.54
+2026-12-01,ad spend,desk lamp,116.61
+2026-09-01,ad spend,office chair,85.94
+2026-09-02,ad spend,office chair,86.53
+2026-09-03,ad spend,office chair,83.11
+2026-09-04,ad spend,office chair,89.47
+2026-09-05,ad spend,office chair,84.69
+2026-09-06,ad spend,office chair,91.64
+2026-09-07,ad spend,office chair,79.38
+2026-09-08,ad spend,office chair,91.48
+2026-09-09,ad spend,office chair,87.11
+2026-09-10,ad spend,office chair,81.26
+2026-09-11,ad spend,office chair,93.26
+2026-09-12,ad spend,office chair,88.76
+2026-09-13,ad spend,office chair,79.96
+2026-09-14,ad spend,office chair,86.06
+2026-09-15,ad spend,office chair,91.31
+2026-09-16,ad spend,office chair,87.94
+2026-09-17,ad spend,office chair,93.51
+2026-09-18,ad spend,office chair,93.36
+2026-09-19,ad spend,office chair,93.0
+2026-09-20,ad spend,office chair,91.47
+2026-09-21,ad spend,office chair,96.0
+2026-09-22,ad spend,office chair,92.97
+2026-09-23,ad spend,office chair,92.03
+2026-09-24,ad spend,office chair,80.62
+2026-09-25,ad spend,office chair,94.03
+2026-09-26,ad spend,office chair,95.89
+2026-09-27,ad spend,office chair,88.66
+2026-09-28,ad spend,office chair,87.89
+2026-09-29,ad spend,office chair,98.73
+2026-09-30,ad spend,office chair,82.09
+2026-10-01,ad spend,office chair,92.11
+2026-10-02,ad spend,office chair,100.91
+2026-10-03,ad spend,office chair,85.83
+2026-10-04,ad spend,office chair,93.1
+2026-10-05,ad spend,office chair,98.49
+2026-10-06,ad spend,office chair,89.46
+2026-10-07,ad spend,office chair,92.53
+2026-10-08,ad spend,office chair,94.06
+2026-10-09,ad spend,office chair,85.92
+2026-10-10,ad spend,office chair,89.6
+2026-10-11,ad spend,office chair,91.32
+2026-10-12,ad spend,office chair,93.71
+2026-10-13,ad spend,office chair,89.84
+2026-10-14,ad spend,office chair,89.12
+2026-10-15,ad spend,office chair,85.43
+2026-10-16,ad spend,office chair,88.38
+2026-10-17,ad spend,office chair,94.01
+2026-10-18,ad spend,office chair,90.46
+2026-10-19,ad spend,office chair,86.16
+2026-10-20,ad spend,office chair,86.21
+2026-10-21,ad spend,office chair,102.0
+2026-10-22,ad spend,office chair,95.13
+2026-10-23,ad spend,office chair,92.87
+2026-10-24,ad spend,office chair,78.33
+2026-10-25,ad spend,office chair,92.8
+2026-10-26,ad spend,office chair,147.46
+2026-10-27,ad spend,office chair,156.13
+2026-10-28,ad spend,office chair,147.08
+2026-10-29,ad spend,office chair,143.51
+2026-10-30,ad spend,office chair,147.76
+2026-10-31,ad spend,office chair,130.0
+2026-11-01,ad spend,office chair,151.44
+2026-11-02,ad spend,office chair,146.34
+2026-11-03,ad spend,office chair,138.95
+2026-11-04,ad spend,office chair,153.54
+2026-11-05,ad spend,office chair,157.03
+2026-11-06,ad spend,office chair,133.9
+2026-11-07,ad spend,office chair,139.2
+2026-11-08,ad spend,office chair,146.1
+2026-11-09,ad spend,office chair,145.32
+2026-11-10,ad spend,office chair,141.13
+2026-11-11,ad spend,office chair,136.99
+2026-11-12,ad spend,office chair,159.27
+2026-11-13,ad spend,office chair,151.47
+2026-11-14,ad spend,office chair,135.4
+2026-11-15,ad spend,office chair,134.32
+2026-11-16,ad spend,office chair,156.26
+2026-11-17,ad spend,office chair,151.12
+2026-11-18,ad spend,office chair,157.11
+2026-11-19,ad spend,office chair,149.83
+2026-11-20,ad spend,office chair,137.72
+2026-11-21,ad spend,office chair,145.88
+2026-11-22,ad spend,office chair,128.45
+2026-11-23,ad spend,office chair,138.61
+2026-11-24,ad spend,office chair,143.58
+2026-11-25,ad spend,office chair,147.76
+2026-11-26,ad spend,office chair,138.76
+2026-11-27,ad spend,office chair,143.11
+2026-11-28,ad spend,office chair,147.3
+2026-11-29,ad spend,office chair,146.71
+2026-11-30,ad spend,office chair,148.59
+2026-12-01,ad spend,office chair,145.5
+2026-09-01,refunds,,9
+2026-09-02,refunds,,10
+2026-09-03,refunds,,9
+2026-09-04,refunds,,8
+2026-09-05,refunds,,6
+2026-09-06,refunds,,6
+2026-09-07,refunds,,9
+2026-09-08,refunds,,9
+2026-09-09,refunds,,9
+2026-09-10,refunds,,9
+2026-09-11,refunds,,9
+2026-09-12,refunds,,6
+2026-09-13,refunds,,7
+2026-09-14,refunds,,10
+2026-09-15,refunds,,9
+2026-09-16,refunds,,9
+2026-09-17,refunds,,9
+2026-09-18,refunds,,8
+2026-09-19,refunds,,5
+2026-09-20,refunds,,6
+2026-09-21,refunds,,8
+2026-09-22,refunds,,10
+2026-09-23,refunds,,8
+2026-09-24,refunds,,7
+2026-09-25,refunds,,8
+2026-09-26,refunds,,7
+2026-09-27,refunds,,6
+2026-09-28,refunds,,8
+2026-09-29,refunds,,8
+2026-09-30,refunds,,9
+2026-10-01,refunds,,31
+2026-10-02,refunds,,31
+2026-10-03,refunds,,29
+2026-10-04,refunds,,7
+2026-10-05,refunds,,9
+2026-10-06,refunds,,10
+2026-10-07,refunds,,10
+2026-10-08,refunds,,10
+2026-10-09,refunds,,10
+2026-10-10,refunds,,6
+2026-10-14,refunds,,9
+2026-10-15,refunds,,10
+2026-10-16,refunds,,9
+2026-10-17,refunds,,7
+2026-10-18,refunds,,7
+2026-10-19,refunds,,10
+2026-10-20,refunds,,9
+2026-10-21,refunds,,11
+2026-10-22,refunds,,10
+2026-10-23,refunds,,9
+2026-10-24,refunds,,6
+2026-10-25,refunds,,8
+2026-10-26,refunds,,9
+2026-10-27,refunds,,10
+2026-10-28,refunds,,10
+2026-10-29,refunds,,9
+2026-10-30,refunds,,8
+2026-10-31,refunds,,6
+2026-11-01,refunds,,7
+2026-11-02,refunds,,10
+2026-11-03,refunds,,10
+2026-11-04,refunds,,9
+2026-11-05,refunds,,10
+2026-11-06,refunds,,9
+2026-11-07,refunds,,6
+2026-11-08,refunds,,6
+2026-11-09,refunds,,9
+2026-11-10,refunds,,10
+2026-11-11,refunds,,8
+2026-11-12,refunds,,8
+2026-11-13,refunds,,9
+2026-11-14,refunds,,5
+2026-11-15,refunds,,6
+2026-11-16,refunds,,7
+2026-11-17,refunds,,8
+2026-11-18,refunds,,10
+2026-11-19,refunds,,10
+2026-11-20,refunds,,9
+2026-11-21,refunds,,6
+2026-11-22,refunds,,5
+2026-11-23,refunds,,11
+2026-11-24,refunds,,9
+2026-11-25,refunds,,10
+2026-11-26,refunds,,8
+2026-11-27,refunds,,9
+2026-11-28,refunds,,5
+2026-11-29,refunds,,7
+2026-11-30,refunds,,10
+2026-12-01,refunds,,7
+2026-09-01,stock,office chair,900
+2026-09-02,stock,office chair,895
+2026-09-03,stock,office chair,879
+2026-09-04,stock,office chair,871
+2026-09-05,stock,office chair,867
+2026-09-06,stock,office chair,861
+2026-09-07,stock,office chair,851
+2026-09-08,stock,office chair,850
+2026-09-09,stock,office chair,843
+2026-09-10,stock,office chair,838
+2026-09-11,stock,office chair,831
+2026-09-12,stock,office chair,827
+2026-09-13,stock,office chair,818
+2026-09-14,stock,office chair,801
+2026-09-15,stock,office chair,797
+2026-09-16,stock,office chair,788
+2026-09-17,stock,office chair,780
+2026-09-18,stock,office chair,777
+2026-09-19,stock,office chair,770
+2026-09-20,stock,office chair,765
+2026-09-21,stock,office chair,750
+2026-09-22,stock,office chair,744
+2026-09-23,stock,office chair,742
+2026-09-24,stock,office chair,734
+2026-09-25,stock,office chair,726
+2026-09-26,stock,office chair,720
+2026-09-27,stock,office chair,710
+2026-09-28,stock,office chair,708
+2026-09-29,stock,office chair,700
+2026-09-30,stock,office chair,691
+2026-10-01,stock,office chair,681
+2026-10-02,stock,office chair,676
+2026-10-03,stock,office chair,659
+2026-10-04,stock,office chair,658
+2026-10-05,stock,office chair,655
+2026-10-06,stock,office chair,642
+2026-10-07,stock,office chair,642
+2026-10-08,stock,office chair,634
+2026-10-09,stock,office chair,621
+2026-10-10,stock,office chair,618
+2026-10-11,stock,office chair,611
+2026-10-12,stock,office chair,607
+2026-10-13,stock,office chair,600
+2026-10-14,stock,office chair,590
+2026-10-15,stock,office chair,580
+2026-10-16,stock,office chair,575
+2026-10-17,stock,office chair,569
+2026-10-18,stock,office chair,565
+2026-10-19,stock,office chair,556
+2026-10-20,stock,office chair,544
+2026-10-21,stock,office chair,535
+2026-10-22,stock,office chair,531
+2026-10-23,stock,office chair,523
+2026-10-24,stock,office chair,514
+2026-10-25,stock,office chair,511
+2026-10-26,stock,office chair,502
+2026-10-27,stock,office chair,497
+2026-10-28,stock,office chair,492
+2026-10-29,stock,office chair,481
+2026-10-30,stock,office chair,484
+2026-10-31,stock,office chair,467
+2026-11-01,stock,office chair,465
+2026-11-02,stock,office chair,454
+2026-11-03,stock,office chair,451
+2026-11-04,stock,office chair,430
+2026-11-05,stock,office chair,429
+2026-11-06,stock,office chair,426
+2026-11-07,stock,office chair,420
+2026-11-08,stock,office chair,420
+2026-11-09,stock,office chair,404
+2026-11-10,stock,office chair,401
+2026-11-11,stock,office chair,392
+2026-11-12,stock,office chair,385
+2026-11-13,stock,office chair,376
+2026-11-14,stock,office chair,367
+2026-11-15,stock,office chair,362
+2026-11-16,stock,office chair,348
+2026-11-17,stock,office chair,350
+2026-11-18,stock,office chair,334
+2026-11-19,stock,office chair,332
+2026-11-20,stock,office chair,332
+2026-11-21,stock,office chair,316
+2026-11-22,stock,office chair,310
+2026-11-23,stock,office chair,307
+2026-11-24,stock,office chair,295
+2026-11-25,stock,office chair,285
+2026-11-26,stock,office chair,282
+2026-11-27,stock,office chair,276
+2026-11-28,stock,office chair,269
+2026-11-29,stock,office chair,256
+2026-11-30,stock,office chair,259
+2026-12-01,stock,office chair,251
+2026-09-01,late deliveries,,6.0
+2026-09-02,late deliveries,,6.2
+2026-09-03,late deliveries,,5.7
+2026-09-04,late deliveries,,6.8
+2026-09-05,late deliveries,,5.6
+2026-09-06,late deliveries,,6.4
+2026-09-07,late deliveries,,5.7
+2026-09-08,late deliveries,,5.6
+2026-09-09,late deliveries,,6.4
+2026-09-10,late deliveries,,6.8
+2026-09-11,late deliveries,,6.0
+2026-09-12,late deliveries,,5.6
+2026-09-13,late deliveries,,6.5
+2026-09-14,late deliveries,,6.0
+2026-09-15,late deliveries,,6.2
+2026-09-16,late deliveries,,6.9
+2026-09-17,late deliveries,,6.7
+2026-09-18,late deliveries,,5.7
+2026-09-19,late deliveries,,7.4
+2026-09-20,late deliveries,,6.0
+2026-09-21,late deliveries,,6.5
+2026-09-22,late deliveries,,5.6
+2026-09-23,late deliveries,,6.0
+2026-09-24,late deliveries,,5.0
+2026-09-25,late deliveries,,7.1
+2026-09-26,late deliveries,,6.8
+2026-09-27,late deliveries,,5.3
+2026-09-28,late deliveries,,5.1
+2026-09-29,late deliveries,,5.0
+2026-09-30,late deliveries,,6.7
+2026-10-01,late deliveries,,5.7
+2026-10-02,late deliveries,,6.0
+2026-10-03,late deliveries,,5.8
+2026-10-04,late deliveries,,5.9
+2026-10-05,late deliveries,,5.3
+2026-10-06,late deliveries,,6.0
+2026-10-07,late deliveries,,5.1
+2026-10-08,late deliveries,,6.0
+2026-10-09,late deliveries,,6.2
+2026-10-10,late deliveries,,6.3
+2026-10-11,late deliveries,,5.9
+2026-10-12,late deliveries,,5.5
+2026-10-13,late deliveries,,6.1
+2026-10-14,late deliveries,,5.7
+2026-10-15,late deliveries,,6.9
+2026-10-16,late deliveries,,6.5
+2026-10-17,late deliveries,,5.9
+2026-10-18,late deliveries,,5.7
+2026-10-19,late deliveries,,5.6
+2026-10-20,late deliveries,,5.4
+2026-10-21,late deliveries,,5.8
+2026-10-22,late deliveries,,6.2
+2026-10-23,late deliveries,,6.3
+2026-10-24,late deliveries,,6.3
+2026-10-25,late deliveries,,7.3
+2026-10-26,late deliveries,,5.6
+2026-10-27,late deliveries,,6.0
+2026-10-28,late deliveries,,7.7
+2026-10-29,late deliveries,,4.9
+2026-10-30,late deliveries,,5.7
+2026-10-31,late deliveries,,6.1
+2026-11-01,late deliveries,,6.1
+2026-11-02,late deliveries,,6.2
+2026-11-03,late deliveries,,5.9
+2026-11-04,late deliveries,,13.1
+2026-11-05,late deliveries,,12.7
+2026-11-06,late deliveries,,13.6
+2026-11-07,late deliveries,,10.2
+2026-11-08,late deliveries,,11.5
+2026-11-09,late deliveries,,12.6
+2026-11-10,late deliveries,,11.3
+2026-11-11,late deliveries,,11.3
+2026-11-12,late deliveries,,13.4
+2026-11-13,late deliveries,,11.8
+2026-11-14,late deliveries,,13.4
+2026-11-15,late deliveries,,13.5
+2026-11-16,late deliveries,,13.0
+2026-11-17,late deliveries,,13.2
+2026-11-18,late deliveries,,12.5
+2026-11-19,late deliveries,,10.8
+2026-11-20,late deliveries,,12.6
+2026-11-21,late deliveries,,13.2
+2026-11-22,late deliveries,,11.9
+2026-11-23,late deliveries,,12.5
+2026-11-24,late deliveries,,13.5
+2026-11-25,late deliveries,,11.5
+2026-11-26,late deliveries,,13.4
+2026-11-27,late deliveries,,14.9
+2026-11-28,late deliveries,,11.9
+2026-11-29,late deliveries,,12.8
+2026-11-30,late deliveries,,12.4
+2026-12-01,late deliveries,,14.5

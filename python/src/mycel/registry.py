@@ -21,7 +21,7 @@ from typing import Any
 from pydantic import Field
 
 from . import __version__, package
-from .core import BUILTIN, Manifest, Requirement, Strict, digest, file_digest, installed_root, lacking, raw_manifest, read_manifest, _version, tree_digest
+from .core import BUILTIN, Manifest, Pack, catalogue, read_pack, Requirement, Strict, digest, file_digest, installed_root, lacking, raw_manifest, read_manifest, _version, tree_digest
 
 TOPIC = "mycel-solver"
 AnyPackage = Manifest | package.Package
@@ -297,8 +297,31 @@ def _install(source: str, agree, get, wanted: tuple[str, ...], added: list[str])
     return manifest, origin
 
 
+def install_pack(file: Path, agree) -> Pack | None:
+    """Checks a pack and keeps a copy of it if `agree(pack, the one it replaces)`
+    returns true. A pack is text. It brings no code, and names solvers that have to be here."""
+    pack = read_pack(file)
+    if any(read_pack(f).name == pack.name for f in (BUILTIN.parent / "packs").glob("*.yaml")):
+        raise ValueError(f"{pack.name} is the name of a pack that comes with mycel. Give yours another")
+    known = {m.name: m for m in catalogue()}
+    if missing := sorted({*(c.solver for c in pack.checks), *pack.then.values()} - set(known)):
+        raise ValueError(f"{pack.name} uses {', '.join(missing)}, which you do not have. Install that first")
+    if silent := sorted(c.solver for c in pack.checks if not known[c.solver].detects):
+        raise ValueError(f"{pack.name} looks for problems with {', '.join(silent)}, which does not report any. Its solver.yaml has no `detects`")
+    target = installed_root() / "packs" / f"{pack.name}.yaml"
+    if not agree(pack, read_pack(target) if target.is_file() else None):
+        return None
+    target.parent.mkdir(parents=True, exist_ok=True)
+    new = target.with_suffix(".new")
+    shutil.copyfile(file, new)
+    new.replace(target)
+    return pack
+
+
 def uninstall(name: str) -> None:
     root = installed_root()
+    if re.fullmatch(r"[a-z][a-z0-9-]+", name) and (pack := root / "packs" / f"{name}.yaml").is_file() and not _holds(root / name):
+        return pack.unlink()
     if not re.fullmatch(r"[a-z][a-z0-9-]+", name) or not _holds(root / name):
         raise LookupError(f"{name!r} was not installed with mycel install")
     if users := _users(name):

@@ -13,9 +13,11 @@ import { DiscoverButton, Discovered } from './Discover';
 import { base64, Page, Remote } from './Pages';
 import { SolutionView } from './Solution';
 import { asConstraints, asLimits, asParameters, input, Limits, Settings } from './SolveFields';
+import { TakeIn } from './Problems';
 import { KeepWatch, News } from './Watches';
 import { WhatIf } from './WhatIf';
-import { matches, readTable, type Table } from './match';
+import { tablesIn } from './files';
+import { matches, type Table, renamed } from './match';
 import { VERDICTS, metricText, title, verdictTone } from './solve';
 
 /** Half a megabyte, so only the demonstration loads it. */
@@ -181,8 +183,9 @@ function FromFiles({ solvers, onPick }: { solvers: SolverInfo[]; onPick: (solver
     const chosen = [...list].slice(0, 20);
     setError('');
     try {
-      const read = await Promise.all(chosen.map(async (f) => readTable(f.name, await f.text())));
-      setFiles(chosen);
+      const read = (await Promise.all(chosen.map(async (f) => tablesIn(f.name, new Uint8Array(await f.arrayBuffer()))))).flat();
+      // A sheet goes on as a CSV file of its own, written as solvers read it.
+      setFiles(read.map((t) => new File([renamed(t.text, {})], t.name)));
       setTables(read);
     } catch (e) {
       setError(message(e));
@@ -193,7 +196,7 @@ function FromFiles({ solvers, onPick }: { solvers: SolverInfo[]; onPick: (solver
     <section aria-label="Start from your files" className="mb-8 rounded-[10px] border-2 border-dashed border-ink p-4" onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); void look(e.dataTransfer.files); }}>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <span className="serif text-[19px]">Or see what your files can answer</span>
-        <label className="flex cursor-pointer items-center gap-1.5 rounded-[4px] text-[13.5px] font-semibold text-brand underline focus-within:outline-2 focus-within:outline-brand"><FileUp size={14} /> {files.length ? 'Choose other tables' : 'Choose tables, or drop them here'}<input type="file" multiple accept=".csv,.txt,.tsv" className="sr-only" onChange={(e) => void look(e.target.files)} /></label>
+        <label className="flex cursor-pointer items-center gap-1.5 rounded-[4px] text-[13.5px] font-semibold text-brand underline focus-within:outline-2 focus-within:outline-brand"><FileUp size={14} /> {files.length ? 'Choose other tables' : 'Choose tables, or drop them here'}<input type="file" multiple accept=".xlsx,.xlsm,.csv,.txt,.tsv" className="sr-only" onChange={(e) => void look(e.target.files)} /></label>
       </div>
       <div role="status" className="text-[13px]">
         {tables.length > 0 && <p className="mt-2 text-ink-2">{tables.map((t) => `${t.name} has ${t.rows.toLocaleString('en-US')} rows and ${t.columns.length} columns`).join('. ')}. {found.length ? 'These solvers know such columns:' : 'No solver here knows these columns. Describe your question above instead.'}</p>}
@@ -672,6 +675,7 @@ function Finished({ run, demo = false }: { run: FullSolve; demo?: boolean }) {
           <div className="min-w-0 space-y-9">
             <p className="max-w-[75ch] text-[15px]">{result.summary}</p>
             {result.questions.length > 0 && <ul className="space-y-2">{result.questions.map((q) => <li key={q} className="border-l-4 border-brand pl-3 text-[14px]">{q}</li>)}</ul>}
+            {!demo && !given && run.status === 'solved' && result.problems && known.state === 'ready' && known.data.some((s) => s.name === run.solver && Object.keys(s.detects ?? {}).length > 0) && <TakeIn solve={run.id} count={result.problems.length} />}
             <SolutionView solver={run.solver} solution={result.solution} outputs={known.state === 'ready' ? known.data.find((s) => s.name === run.solver)?.outputs : undefined} />
             <Compare run={run} demo={demo} />
             {moved && <Moved trials={moved} />}

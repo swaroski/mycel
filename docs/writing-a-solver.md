@@ -80,6 +80,55 @@ by both would pass. The included solvers keep this code in `check.py`.
 A check that could not run has `passed=None`, which never counts as a pass. Set
 `required=False` for one that informs but should not decide.
 
+## Say which results are problems
+
+A solver that finds things wrong can list them under `detects`, by the name of an output table. Each
+row becomes a problem that Mycel follows until it is gone:
+
+```yaml
+detects:
+  missing:
+    department: Finance
+    kind: receipt_missing
+    subject: "{payee}"
+    text: "{payee}: no receipt for the payment of {amount} on {date}"
+    certain: true
+    amount: amount
+    severity: { high: [amount >= 1000], low: [amount < 50] }
+    entities: { payment: transaction, supplier: payee }
+    fix: { any: "Ask {payee} for a copy of the invoice." }
+```
+
+- `kind` and `subject` say what the problem is. A later run that finds the same two has found the
+  same problem, so leave out amounts and dates. Rows that share them are one problem.
+- `only` picks the rows that count, `certain` the ones the files prove. The others are suspected.
+- `opportunity: true` is for what could be better where nothing is wrong.
+- `past: true` is for what happened once and stays in the files. A person closes those.
+- `entities` names the supplier, product or machine, each with the column that holds it. Problems
+  are grouped by these.
+
+`relations` says what the input files tell about what belongs together. It fills the business map:
+
+```yaml
+relations:
+  - { table: transactions, from: { payment: transaction_id }, is: PAID_TO, to: { supplier: payee } }
+```
+
+## Packs
+
+A pack is what one department looks at. It is a YAML file with the solvers to ask, steps for looking
+into each kind of problem, and the solver that compares ways out. The ones that come with Mycel are
+in `python/src/mycel/packs`. It holds no code. To add one:
+
+```bash
+mycel install ./pack.yaml
+mycel uninstall my-pack
+```
+
+The command refuses a pack that names a solver you do not have, or one that reports no problems, and
+one whose name is taken. You can also put the file in a folder called `packs` inside a folder named
+in `MYCEL_SOLVERS`.
+
 ## Files and folders
 
 Set `folder: true` on a dataset that takes a folder of files. Put an example in
@@ -228,7 +277,7 @@ limit makes the answer worse, or when the checker notices fewer than four in fiv
 
 - Add a `bench.py` with `ABOUT`, `cases(quick)`, `run(case)` and
   `summary(rows)`, and compare with a method people already use. Report the
-  cases it loses.
+  cases it loses. `mycel.bench` has `fetched` for public files and `solve_rows` for rows of your own.
 - Test the checker by breaking a correct solution in each way it should catch.
 - Fill in `limitations` with what the solver ignores. Agents read them.
 - Pass `problem.seed` to anything random.

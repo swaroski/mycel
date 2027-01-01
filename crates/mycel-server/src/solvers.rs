@@ -54,7 +54,7 @@ from mycel.package import packages\n\
 paths = [p for p in sys.path if os.path.isdir(p) and not p.startswith(('/usr/', '/lib/'))]\n\
 print(json.dumps({'python': sys.executable, 'prefix': sys.prefix, 'paths': paths, 'home': str(installed_root().parent), 'roots': [str(r) for r in solver_roots()], 'lean': str(lean() or ''), 'rust': str(rust() or ''), 'packages': packages()}))";
 /// Prints the solvers there are. That runs their code, so it happens in the sandbox.
-const LIST: &str = "import json\nfrom mycel.core import listing\nfound = listing()\nprint()\nprint(json.dumps(found))";
+const LIST: &str = "import json\nfrom mycel.core import listing, packs\nfound = {'solvers': listing(), 'packs': [p.model_dump() for p in packs()]}\nprint()\nprint(json.dumps(found))";
 /// How long the solvers may take to load.
 const LOAD: Duration = Duration::from_secs(60);
 const MAX_WRITTEN_BYTES: usize = 5 << 18;
@@ -75,6 +75,14 @@ struct Probe {
     packages: Vec<Value>,
     #[serde(default)]
     solvers: Vec<Value>,
+    #[serde(default)]
+    packs: Vec<Value>,
+}
+
+#[derive(Deserialize)]
+struct Listed {
+    solvers: Vec<Value>,
+    packs: Vec<Value>,
 }
 
 /// A solve on its way: the steps it has finished, and how to end it.
@@ -153,8 +161,8 @@ impl Solvers {
         let _ = tokio::fs::remove_dir_all(&dir).await;
         let listed = listed.map_err(|_| "its solvers took too long to load")?.map_err(|e| e.to_string())?;
         // A solver may print while it loads. The list is the last line.
-        probe.solvers = match String::from_utf8_lossy(&listed.stdout).lines().last().map(serde_json::from_str) {
-            Some(Ok(solvers)) if listed.status.success() => solvers,
+        (probe.solvers, probe.packs) = match String::from_utf8_lossy(&listed.stdout).lines().last().map(serde_json::from_str::<Listed>) {
+            Some(Ok(found)) if listed.status.success() => (found.solvers, found.packs),
             _ => return Err(String::from_utf8_lossy(&listed.stderr).lines().last().unwrap_or("its solvers could not be listed").to_string()),
         };
         for solver in &mut probe.solvers {
@@ -167,6 +175,11 @@ impl Solvers {
 
     fn probe(&self) -> Arc<Probe> {
         held(&self.probe).clone()
+    }
+
+    /// What each department looks at. `Pack` in `mycel/core.py`.
+    pub fn packs(&self) -> Vec<Value> {
+        self.probe().packs.clone()
     }
 
     pub fn list(&self) -> Vec<Value> {
@@ -682,8 +695,13 @@ where
         let row = (status.clone(), result, error, Utc::now().to_rfc3339(), solve.clone());
         if let Err(e) = state.db.run(move |conn| conn.execute("UPDATE solves SET status = ?1, result = ?2, error = ?3, finished_at = ?4 WHERE id = ?5 AND status = 'running'", row)).await {
             tracing::error!(%solve, error = %e, "could not save a solve");
-        } else if let Some(hook) = &state.webhook {
-            hook.send("solve.finished", &solve, &status);
+        } else {
+            if let Some(hook) = &state.webhook {
+                hook.send("solve.finished", &solve, &status);
+            }
+            if status == "solved" {
+                crate::problems::after_solve(&state, &solve).await;
+            }
         }
         held(&solvers.running).remove(&solve);
     });

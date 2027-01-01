@@ -24,24 +24,31 @@ happens until you approve it.
 
 ## Problems it solves
 
-There are 54 solvers.
+There are 61 solvers.
 
 | area | question | solver |
 |---|---|---|
 | Money | Which invoices are unpaid, paid twice or wrong? | `document-audit` |
 | | Why did the cloud bill go up? | `cloud-costs` |
+| | Which ads lose money, and where should the budget go? | `campaign-budget` |
+| | What is missing from our tax records? | `tax-records` |
+| | Which contracts renew soon, and until when can we stop them? | `contract-calendar` |
+| | Which customers are leaving? | `customer-watch` |
+| | What do we sell at a loss, and why? | `profit-finder` |
 | | Which public contracts and projects deserve a question? | `spending-review` |
 | | Which tariff and which energy savings are worth it? | `energy-saver` |
 | | Which price earns the most? | `pricing-optimizer` |
 | | Will our business run out of cash? | `business-simulator` |
 | Operations | How much stock should we hold, and when do we reorder? | `inventory-optimizer` |
 | | Who works which shift? | `workforce-scheduler` |
+| | Who works more than agreed, and where was rest too short? | `hours-review` |
 | | Which lesson goes in which period and room? | `timetable-planner` |
 | | When does each task of a project start, and which quote do we take? | `project-planner` |
 | | How much will we sell in the next months? | `demand-forecaster` |
 | | Which supplier gets which order? | `procurement-optimizer` |
 | | Where does our process wait, and which steps are skipped? | `process-miner` |
 | | When will a machine fail, and when should we replace it? | `failure-predictor` |
+| | Which of our daily figures went wrong, and when? | `metric-watch` |
 | Transport and places | Which vehicle visits which stop? | `vehicle-router` |
 | | Which warehouses do we run, and what does each ship? | `distribution-planner` |
 | | Where should a clinic, school or depot open? | `site-planner` |
@@ -197,6 +204,28 @@ An agent can send the news too. Give it the id of the watch and a schedule, for 
 morning, read yesterday's deliveries from our shop system and pass late ones to this watch".
 Other AIs can use `mycel_tell_watch` over MCP. Under Automations, the history of a watch shows
 how its numbers moved with each piece of news, and lets you try what if on the facts of today.
+
+### Follow problems until they are gone
+
+Under Checkup, drop the Excel or CSV files you have. Mycel shows which questions they can answer, runs those
+checks and keeps what it finds under Problems. Each problem has the rows behind it, the money at
+stake, causes, plans and an owner. You approve a plan and carry it out, or have an agent do it. The problem closes when a later check of
+newer files no longer finds it.
+
+When you approve a plan you can say how much money agents may move for it. The server counts the
+amounts in their calls and refuses the one that would pass the limit. Every change they made outside
+is listed, and an agent can put it back where that is possible. Under Rules you set for each
+department how far agents may go, from nothing to carrying out approved plans.
+
+Your other system gets a `problem.due` message when a date is three days away and when it has passed.
+`mycel install ./pack.yaml` adds the questions of another department to the checkup.
+
+The business map shows which supplier, product or machine is behind several problems. Impact keeps
+what you measured apart from what was only at stake.
+
+Other programs can use `/api/problems`, `/api/impact` and `/api/map`, and other AIs have
+`mycel_list_problems`, `mycel_problem`, `mycel_add_to_problem` and `mycel_track_problems` over MCP.
+[What works and what is missing](docs/business-platform.md) has the details.
 
 ### Let solvers compete
 
@@ -713,7 +742,7 @@ when the runner has the solver package. Name its Python there in `MYCEL_PYTHON`.
 ### §09 solvers
 
 Some problems have an answer a program can check. `python/` holds solvers for
-fifty-four of them, and each run ends in a verdict from separate code that reads
+sixty-one of them, and each run ends in a verdict from separate code that reads
 the input files again. They use no language model.
 
 | solver | measured on | result |
@@ -731,6 +760,13 @@ the input files again. They use no language model.
 | `experiment-analyst` | 5 NIST datasets, 13 published vaccine trials, 2,000 invented experiments | agrees with NIST to 10 digits or more in 4 datasets and refuses to sign off the fifth. It claims a false difference in 4.7% of the experiments, against 28% without its correction. |
 | `spending-review` | 22,640 contracts of the City of Chicago | finds all 200 split purchases and all 200 repeats that were added |
 | `cloud-costs` | 100 invented bills with 400 planted rises | finds 381, with 7 false ones. Comparing each week with the last finds 330, with 300 false ones. |
+| `metric-watch` | 100 invented sets of 12 daily figures, with 400 planted changes | finds 397, with 14 false ones. Comparing each week with the last finds 375, with 901 false ones. |
+| `tax-records` | 60 invented books with 2,625 lost receipts | calls exactly those 2,625 payments undocumented. Taking the first receipt that fits calls 2,841. It finds all 528 wrong taxes and all 37 wrong returns. |
+| `contract-calendar` | 300 invented lists of 60 contracts | names all 4,170 contracts whose notice is due within 60 days, with the right day. A reminder 30 days before the written end comes in time for 677. |
+| `customer-watch` | 60 invented shops, where 2,277 of 12,000 customers left | finds 2,068 of them and wrongly names 114. The rule of nothing for 90 days finds 1,973 and wrongly names 210. |
+| `hours-review` | 80 invented timesheets with 2,000 planted faults | finds all 2,000 and reports no other |
+| `profit-finder` | 60 invented shops with 360 products that lose money | finds all 360 with the right cause. None of them shows in the price list. |
+| `campaign-budget` | 80 invented shops whose true answer to ads is known | its plans reach 80% of the best possible gain, and the usual rule 72%. The real gain lay in the range it gave in 71 of 80 cases. |
 | `code-repair` | 30 faults written into 10 small programs | fixes 20, judged by tests it did not see. Claude Haiku 5.5 alone fixes 28. |
 | `traffic-planner` | 4 public road networks with published solutions | passes every check in all 4, and is within 0.0005% of the best published objective in each |
 | `distribution-planner` | 19 public warehouse problems from OR-Library | the best published cost in all 19 |
@@ -752,9 +788,12 @@ the input files again. They use no language model.
 | `database-optimizer` | 336,776 real flights in SQLite, 14 queries | with 25 MB for indexes the queries take 92% fewer steps. An index for each filter saves 76%. |
 | `accessibility-auditor` | 269 pages published with the right verdict by the W3C's ACT Rules group | decides 259 right. The first run had 247, before the rules were corrected with these pages in view. |
 | `flood-simulator` | 36 worked values from textbooks and manuals | within 0.6% of all of them. It was not compared with a measured flood. |
+| `water-optimizer` | 30 years of flow of the Rio Grande, with an invented reservoir and users | in all 6 cases worth as much as the best plan found by a network flow algorithm |
+| `housing-planner` | 10 public matching problems of up to 1,270 households | houses as many as is possible in all 10. Going down the list without moving anyone does in 2. |
+| `food-rescue` | 12 public orienteering problems for one van | the best published score in 8, and at most 2.4% below it in the other 4 |
 
 The [benchmark results](python/benchmarks/README.md) have the other solvers, most of them tried on
-invented cases, and say which were not measured at all.
+invented cases, and say what was not measured.
 
 ```
 $ cd python && python3 -m venv .venv && .venv/bin/pip install -e '.[all]'

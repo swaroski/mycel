@@ -1,0 +1,78 @@
+{
+  "solver": "urban-heat-analyzer",
+  "version": "1.0.0",
+  "mycel": "0.1.0",
+  "about": "knapsack problems made to be hard, with published best answers (Jooken, Leyman and De Causmaecker, 2022, 400 items each). Every item is a district with one measure, the people in it are the item's value and the cost is its weight. This tests the choice under a budget. It says nothing about how well a measure cools a real city.",
+  "python": "3.10.12",
+  "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+  "quick": false,
+  "model_tokens": 0,
+  "summary": {
+    "solved": "6 of 6",
+    "best_found": "6 of 6",
+    "largest_gap": 0.0,
+    "slowest_seconds": 48.7
+  },
+  "cases": [
+    {
+      "case": "n_400_c_1000000_g_6_f_0.3_eps_0.001_s_100",
+      "status": "solved",
+      "found": 1002974,
+      "published_best": 1002974,
+      "gap": 0.0,
+      "hottest_first": 979512,
+      "proven": true,
+      "seconds": 45.4
+    },
+    {
+      "case": "n_400_c_1000000_g_2_f_0.3_eps_0.1_s_100",
+      "status": "solved",
+      "found": 606228,
+      "published_best": 606228,
+      "gap": 0.0,
+      "hottest_first": 606182,
+      "proven": true,
+      "seconds": 9.6
+    },
+    {
+      "case": "n_400_c_1000000_g_14_f_0.2_eps_0.001_s_100",
+      "status": "solved",
+      "found": 1005209,
+      "published_best": 1005209,
+      "gap": 0.0,
+      "hottest_first": 1000529,
+      "proven": true,
+      "seconds": 7.5
+    },
+    {
+      "case": "n_400_c_1000000_g_10_f_0.1_eps_0_s_100",
+      "status": "solved",
+      "found": 1003939,
+      "published_best": 1003939,
+      "gap": 0.0,
+      "hottest_first": 999693,
+      "proven": true,
+      "seconds": 48.7
+    },
+    {
+      "case": "n_400_c_1000000_g_10_f_0.1_eps_0.01_s_100",
+      "status": "solved",
+      "found": 1003782,
+      "published_best": 1003782,
+      "gap": 0.0,
+      "hottest_first": 997610,
+      "proven": true,
+      "seconds": 37.4
+    },
+    {
+      "case": "n_400_c_1000000_g_2_f_0.2_eps_0.1_s_100",
+      "status": "solved",
+      "found": 604448,
+      "published_best": 604448,
+      "gap": 0.0,
+      "hottest_first": 604448,
+      "proven": true,
+      "seconds": 14.8
+    }
+  ]
+}

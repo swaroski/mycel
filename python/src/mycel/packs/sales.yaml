@@ -1,0 +1,27 @@
+name: sales
+version: 1.0.0
+title: Sales and customers
+about: Customers who go quiet, and what products and customers leave after discounts and returns.
+checks:
+  - { solver: customer-watch, asks: "Which customers have stopped buying, or buy much less?" }
+  - { solver: profit-finder, asks: "What is sold at a loss, and why?" }
+playbooks:
+  customer_quiet:
+    - Look at the last order. Was it late, wrong or partly returned?
+    - See whether an invoice or a complaint of this customer is still open.
+    - Ask the person who knows them before anybody writes to them.
+  customer_buys_less:
+    - Compare what they order now with a year ago. Which products are gone?
+    - See whether their prices or delivery times changed in that quarter.
+  product_loses_money:
+    - Check the cost of one unit against the last invoice of the supplier.
+    - See who gave the discounts, and what was agreed with the customers who got them.
+    - See which other products were on the same orders.
+  comes_back_often:
+    - Read the reasons customers gave.
+    - See whether the returns come from one delivery or one batch.
+  any:
+    - See whether one customer, one person or one month stands out.
+then:
+  product_loses_money: pricing-optimizer
+  sold_below_cost: pricing-optimizer

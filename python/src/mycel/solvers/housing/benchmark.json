@@ -1,0 +1,128 @@
+{
+  "solver": "housing-planner",
+  "version": "1.0.0",
+  "mycel": "0.1.0",
+  "about": "who fits where taken from sparse matrices in the SuiteSparse collection (CC BY 4.0). A row is a household, a column is a home, and an entry says that they fit. Rows without an entry are left out. The most households that can be housed is the structural rank, which the collection publishes. All have the same points, so this tests how many are housed and not the order.",
+  "python": "3.10.12",
+  "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+  "quick": false,
+  "model_tokens": 0,
+  "summary": {
+    "solved": "10 of 10",
+    "best_found": "10 of 10",
+    "largest_gap": 0.0,
+    "slowest_seconds": 8.1
+  },
+  "cases": [
+    {
+      "case": "Pajek/Sandi_sandi",
+      "status": "solved",
+      "households": 314,
+      "homes": 360,
+      "housed": 246,
+      "published_most": 246,
+      "gap": 0.0,
+      "in_order_without_moves": 240,
+      "seconds": 1.2
+    },
+    {
+      "case": "NYPA/Maragal_2",
+      "status": "solved",
+      "households": 536,
+      "homes": 350,
+      "housed": 220,
+      "published_most": 220,
+      "gap": 0.0,
+      "in_order_without_moves": 205,
+      "seconds": 1.5
+    },
+    {
+      "case": "LPnetlib/lp_tuff",
+      "status": "solved",
+      "households": 302,
+      "homes": 628,
+      "housed": 302,
+      "published_most": 302,
+      "gap": 0.0,
+      "in_order_without_moves": 302,
+      "seconds": 1.1
+    },
+    {
+      "case": "LPnetlib/lp_brandy",
+      "status": "solved",
+      "households": 193,
+      "homes": 303,
+      "housed": 193,
+      "published_most": 193,
+      "gap": 0.0,
+      "in_order_without_moves": 187,
+      "seconds": 0.5
+    },
+    {
+      "case": "JGD_G5/IG5-10",
+      "status": "solved",
+      "households": 652,
+      "homes": 976,
+      "housed": 527,
+      "published_most": 527,
+      "gap": 0.0,
+      "in_order_without_moves": 524,
+      "seconds": 3.8
+    },
+    {
+      "case": "JGD_Margulies/cat_ears_4_1",
+      "status": "solved",
+      "households": 377,
+      "homes": 313,
+      "housed": 304,
+      "published_most": 304,
+      "gap": 0.0,
+      "in_order_without_moves": 289,
+      "seconds": 0.8
+    },
+    {
+      "case": "JGD_Margulies/flower_8_1",
+      "status": "solved",
+      "households": 625,
+      "homes": 513,
+      "housed": 497,
+      "published_most": 497,
+      "gap": 0.0,
+      "in_order_without_moves": 459,
+      "seconds": 1.7
+    },
+    {
+      "case": "JGD_SL6/D_10",
+      "status": "solved",
+      "households": 459,
+      "homes": 816,
+      "housed": 455,
+      "published_most": 455,
+      "gap": 0.0,
+      "in_order_without_moves": 455,
+      "seconds": 1.8
+    },
+    {
+      "case": "JGD_SL6/D_7",
+      "status": "solved",
+      "households": 1270,
+      "homes": 971,
+      "housed": 968,
+      "published_most": 968,
+      "gap": 0.0,
+      "in_order_without_moves": 958,
+      "seconds": 8.1
+    },
+    {
+      "case": "Priebel/145bit",
+      "status": "solved",
+      "households": 1002,
+      "homes": 993,
+      "housed": 964,
+      "published_most": 964,
+      "gap": 0.0,
+      "in_order_without_moves": 817,
+      "seconds": 4.8
+    }
+  ]
+}

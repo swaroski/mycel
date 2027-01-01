@@ -1,0 +1,120 @@
+name: tax-records
+version: 1.0.0
+mycel: ">=0.1.0"
+summary: Checks the records behind a tax return. It finds payments without a receipt, sorts expenses by your own rules, works out the sales tax of every sale again, and compares filed returns with the books.
+area: Money
+entry: solver:TaxRecords
+problem_types: [expense_documentation, sales_tax_reconciliation, transaction_categorization, tax_preparation]
+keywords: [tax, taxes, vat, gst, receipt, receipts, expense, expenses, deduction, deductible, accountant, filing, return, sales, categorize, bookkeeping]
+objective: Find what is missing or wrong in the records before the tax return is made
+datasets:
+  transactions:
+    description: Business payments, one row each, tax included. Amounts are positive, and money that came back is negative.
+    columns: [transaction_id, date, payee, amount]
+    optional_columns: [category, note]
+  receipts:
+    required: false
+    description: The receipts and invoices you hold, one row each. `tax` is the sales tax printed on it. Give `transaction_id` where you know the payment.
+    columns: [receipt_id, date, payee, total]
+    optional_columns: [tax, transaction_id]
+  rules:
+    required: false
+    description: Your own rules. A payment whose payee or note contains the words gets the category. The longest match wins.
+    columns: [words, category]
+  sales:
+    required: false
+    description: What you sold, with the tax you charged. `rate` is the percentage that applies to that sale.
+    columns: [sale_id, date, net, tax]
+    optional_columns: [rate]
+  returns:
+    required: false
+    description: Sales tax returns as filed. `tax_due` is the tax on sales and `tax_paid` the tax on purchases that was claimed.
+    columns: [from, to, tax_due]
+    optional_columns: [tax_paid]
+constraints: {}
+outputs:
+  missing:
+    description: Payments that need a receipt and have none. `possible` is a receipt of the same amount under another name.
+    columns: [transaction, date, payee, amount, category, possible]
+  periods:
+    description: Filed returns against the records.
+    columns: [from, to, what, filed, records, difference]
+  tax_errors:
+    description: Sales whose tax is not their rate times their net amount.
+    columns: [sale, date, net, rate, tax, expected, difference]
+  uncategorized:
+    description: Payments that no rule places, or that the rules place in two categories.
+    columns: [transaction, date, payee, amount, why]
+  unused:
+    description: Receipts that belong to no payment in the file.
+    columns: [receipt, date, payee, total]
+  categories:
+    description: Expenses by category, and how much of each has a receipt.
+    columns: [category, payments, amount, documented, share_documented]
+relations:
+  - { table: transactions, from: { payment: transaction_id }, is: PAID_TO, to: { supplier: payee } }
+detects:
+  missing:
+    department: Finance
+    kind: receipt_missing
+    subject: "{payee}"
+    text: "{payee}: no receipt for the payment of {amount} on {date}"
+    certain: true
+    amount: amount
+    severity: { high: [amount >= 1000], low: [amount < 50] }
+    entities: { payment: transaction, supplier: payee }
+    fix: { any: "Ask {payee} for a copy of the invoice, and enter it in the list of receipts." }
+  periods:
+    department: Finance
+    kind: return_differs
+    subject: "{what} {from} to {to}"
+    text: "{what} from {from} to {to}: {filed} was filed, and the records come to {records}"
+    certain: true
+    amount: difference
+    severity: { high: [] }
+    fix: { any: "Take both figures to your accountant and ask whether the return has to be corrected." }
+  tax_errors:
+    department: Finance
+    kind: sales_tax_wrong
+    subject: "{sale}"
+    text: "Sale {sale}: {tax} of tax was charged on {net}, and {rate}% comes to {expected}"
+    certain: true
+    amount: difference
+    entities: { sale: sale }
+    fix: { any: "Check the rate of this sale, and correct the invoice if it is wrong." }
+  uncategorized:
+    department: Finance
+    kind: category_missing
+    subject: "{payee}"
+    text: "{payee}: {why}"
+    certain: true
+    severity: { low: [] }
+    entities: { supplier: payee }
+    fix: { any: "Write a rule for {payee} with the category your accountant uses." }
+  unused:
+    department: Finance
+    kind: receipt_without_payment
+    subject: "{receipt}"
+    text: "Receipt {receipt} from {payee} over {total} belongs to no payment in the file"
+    severity: { low: [] }
+    entities: { receipt: receipt, supplier: payee }
+    fix: { any: "Look for a payment in cash or from a private account. If there is one, enter it." }
+compute: []
+skills: [tables.read]
+strategies:
+  first receipt that fits: Goes down the payments and gives each the first receipt of the same amount.
+  most payments with a receipt: Finds the way to pair receipts and payments that leaves the fewest payments without one.
+verification:
+  - Every pair held against the amounts, days and names in the files, and no receipt used twice
+  - A search by another method for a way to document one more payment
+  - Tax of every sale and the sums of every filed period worked out again in exact decimals
+  - Every category held against the rules again
+metrics: [missing, missing_amount, documented_share, tax_errors, return_difference, uncategorized]
+resources: { memory_mb: 1024, seconds: 120, processors: 1 }
+permissions: { network: false, write_files: false }
+agent_brief: Ask for the list of receipts and for the rules of the accountant. Do not invent categories, and do not say that an expense is deductible or that a filing is right. The report is for the accountant, who decides.
+limitations:
+  - It knows no tax law. Which expenses count, which rate applies and what has to be filed is for an accountant to say.
+  - A receipt fits a payment of exactly the same amount within some days. Tips, part payments and other currencies are listed as missing.
+  - It reads a list of receipts and not the receipts themselves. document-audit reads invoices.
+  - The example is invented.

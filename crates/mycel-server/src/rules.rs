@@ -71,7 +71,7 @@ pub enum Must {
 
 /// A plain decimal as sign, whole digits and fraction digits. Anything else,
 /// such as `1e9` or ` 5`, is not read as a number.
-fn decimal(text: &str) -> Option<(bool, &str, &str)> {
+pub(crate) fn decimal(text: &str) -> Option<(bool, &str, &str)> {
     let (negative, digits) = text.strip_prefix('-').map_or((false, text), |rest| (true, rest));
     let (whole, fraction) = digits.split_once('.').unwrap_or((digits, "0"));
     let plain = |s: &str| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit());
@@ -92,7 +92,7 @@ fn compare(a: &str, b: &str) -> Option<Ordering> {
 }
 
 /// A number, or a number sent as text, as the digits the service will get.
-fn digits(value: &Value) -> Option<String> {
+pub(crate) fn digits(value: &Value) -> Option<String> {
     match value {
         Value::Number(n) => Some(n.to_string()),
         Value::String(s) => Some(s.clone()),

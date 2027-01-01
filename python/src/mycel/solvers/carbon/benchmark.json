@@ -1,0 +1,78 @@
+{
+  "solver": "carbon-optimizer",
+  "version": "1.0.0",
+  "mycel": "0.1.0",
+  "about": "knapsack problems made to be hard, with published best answers (Jooken, Leyman and De Causmaecker, 2022, 400 items each), turned round: every item is a measure that costs its value and saves its weight in tonnes, and what the knapsack leaves out is the cheapest way to the target. This tests the choice for one year. It has no budgets by year and no measures that need others.",
+  "python": "3.10.12",
+  "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+  "quick": false,
+  "model_tokens": 0,
+  "summary": {
+    "solved": "6 of 6",
+    "best_found": "5 of 6",
+    "largest_gap": 5.1e-08,
+    "slowest_seconds": 74.4
+  },
+  "cases": [
+    {
+      "case": "n_400_c_1000000_g_6_f_0.3_eps_0.001_s_100",
+      "status": "solved",
+      "cost": 53547527.0,
+      "published_best": 53547527,
+      "gap": 0.0,
+      "cheapest_tonne_first": 53552381.0,
+      "proven": true,
+      "seconds": 67.8
+    },
+    {
+      "case": "n_400_c_1000000_g_2_f_0.3_eps_0.1_s_100",
+      "status": "solved",
+      "cost": 167413690.0,
+      "published_best": 167413690,
+      "gap": 0.0,
+      "cheapest_tonne_first": 167415366.0,
+      "proven": true,
+      "seconds": 34.9
+    },
+    {
+      "case": "n_400_c_1000000_g_14_f_0.2_eps_0.001_s_100",
+      "status": "solved",
+      "cost": 23323774.0,
+      "published_best": 23323774,
+      "gap": 0.0,
+      "cheapest_tonne_first": 23327666.0,
+      "proven": true,
+      "seconds": 18.4
+    },
+    {
+      "case": "n_400_c_1000000_g_10_f_0.1_eps_0_s_100",
+      "status": "solved",
+      "cost": 38938188.0,
+      "published_best": 38938186,
+      "gap": 5.1e-08,
+      "cheapest_tonne_first": 38950783.0,
+      "proven": false,
+      "seconds": 74.4
+    },
+    {
+      "case": "n_400_c_1000000_g_10_f_0.1_eps_0.01_s_100",
+      "status": "solved",
+      "cost": 42537972.0,
+      "published_best": 42537972,
+      "gap": 0.0,
+      "cheapest_tonne_first": 42542018.0,
+      "proven": true,
+      "seconds": 37.7
+    },
+    {
+      "case": "n_400_c_1000000_g_2_f_0.2_eps_0.1_s_100",
+      "status": "solved",
+      "cost": 191415325.0,
+      "published_best": 191415325,
+      "gap": 0.0,
+      "cheapest_tonne_first": 191416358.0,
+      "proven": true,
+      "seconds": 63.2
+    }
+  ]
+}

@@ -73,3 +73,13 @@ def test_a_rust_program_is_built_and_run(tmp_path):
     assert compute.execute([program], tmp_path, 5, "1 2 39") == (0, "42\n")
     with pytest.raises(ValueError, match="does not compile"):
         compute.build("fn main() { x }", tmp_path)
+
+
+def test_small_costs_are_not_rounded_away():
+    # HiGHS stops within 1e-6 of the best, which is most of what is at stake here.
+    m = compute.LinearModel()
+    x = [m.var(cost=-c * 1e-8) for c in (60, 50, 40, 31)]
+    m.add(dict(zip(x, (5, 4, 3, 2.4))), high=7)
+    for found in (m.solve("highs"), m.solve_in_turn(10)):
+        assert found.status == "optimal" and found.values == [0, 1, 1, 0]
+        assert found.objective == pytest.approx(-90e-8) and found.bound == pytest.approx(-90e-8)

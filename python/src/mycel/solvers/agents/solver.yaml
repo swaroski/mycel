@@ -37,6 +37,15 @@ outputs:
   signs:
     description: How often each problem appears in failed and in passed runs.
     columns: [sign, failed_with, failed_runs, passed_with, passed_runs, p, p_adjusted]
+detects:
+  problems:
+    department: Technology
+    past: true
+    kind: "{problem}"
+    subject: "{run}"
+    text: "{run}, {tool}: {detail}"
+    severity: { high: [problem == ended_on_an_error] }
+    entities: { agent run: run, tool: tool }
 compute: []
 skills: [tables.read]
 strategies:

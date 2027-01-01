@@ -1,0 +1,24 @@
+name: finance
+version: 1.0.0
+title: Finance
+about: Invoices, payments and purchases.
+checks:
+  - { solver: document-audit, asks: "Are invoices paid twice, wrong or still open?" }
+  - { solver: spending-review, asks: "Are purchases split, repeated or over plan?" }
+playbooks:
+  possible_duplicate_payment:
+    - Compare the two payments on the bank statement, with their references.
+    - See who entered each of them, and when.
+    - Look for other payments to the same supplier that came in pairs.
+  price_above_contract:
+    - Find the contract that was in force on the day of the invoice.
+    - Look at the other invoices of this supplier for the same item.
+  split:
+    - Read what was bought each time. Were these parts of one job?
+    - Ask the buyer which limit they worked with.
+  any:
+    - Look at the quoted lines in the files first.
+    - Look for the same pattern with the same supplier in other months.
+    - Find out which step of entering or approving let it through.
+then:
+  over_cost: project-planner

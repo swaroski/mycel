@@ -160,6 +160,16 @@ class LinearModel:
             return self._highs(seconds, gap)
         return {"cpsat": self._cpsat, "scip": self._scip, "z3": self._z3}[engine](seconds, seed, gap)
 
+    def solve_in_turn(self, seconds: float) -> Outcome:
+        """HiGHS, and SCIP for the second half of the time if HiGHS has not finished and SCIP is installed."""
+        if not (any(self.integer) and available("scip")):
+            return self.solve("highs", seconds)
+        first = self.solve("highs", seconds / 2)
+        if first.status in ("optimal", "infeasible"):
+            return first
+        other = self.solve("scip", seconds / 2)
+        return first if first.values and (other.objective is None or other.objective > first.objective) else other  # type: ignore[operator]
+
     def _highs(self, seconds: float, gap: float) -> Outcome:
         import numpy as np
         from scipy.optimize import Bounds, LinearConstraint, milp
@@ -172,8 +182,13 @@ class LinearModel:
             at.append(len(columns))
         matrix = csr_matrix((values, columns, at), shape=(len(self.rows), len(self.cost)))
         limits = LinearConstraint(matrix, [r[1] for r in self.rows], [r[2] for r in self.rows])
+        cost = np.array(self.cost, dtype=float)
+        # HiGHS also stops within 1e-6 of the best, and SciPy cannot change that. Small costs are
+        # made larger, or a plan that is not the best would count as proven.
+        most = float(np.abs(cost).max(initial=0.0))
+        scale = 1000 / most if any(self.integer) and 0 < most < 1000 else 1.0
         found = milp(
-            np.array(self.cost, dtype=float),
+            cost * scale,
             integrality=np.array(self.integer, dtype=int),
             bounds=Bounds(self.low, self.high),
             constraints=limits if self.rows else None,
@@ -185,7 +200,7 @@ class LinearModel:
             return Outcome("unknown")
         x = [float(round(v)) if whole else float(v) for v, whole in zip(found.x, self.integer)]
         objective = sum(c * v for c, v in zip(self.cost, x))
-        return Outcome("optimal" if found.status == 0 else "feasible", objective, found.mip_dual_bound, x)
+        return Outcome("optimal" if found.status == 0 else "feasible", objective, None if found.mip_dual_bound is None else found.mip_dual_bound / scale, x)
 
     def _cpsat(self, seconds: float, seed: int, gap: float) -> Outcome:
         from ortools.sat.python import cp_model

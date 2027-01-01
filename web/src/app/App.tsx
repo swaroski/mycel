@@ -2,7 +2,7 @@ import {
   Activity as ActivityIcon, BarChart3, Bot, CalendarClock, Check, ChevronsUpDown, Database, FilePenLine, FileText, FlaskConical, FolderKanban,
   Globe, HeartPulse, Home as HomeIcon, Inbox as InboxIcon, LayoutDashboard, ListChecks, PanelLeft, Plug, Puzzle, Search,
   Settings as SettingsIcon, ShieldCheck, Sigma, TrendingUp, Users, type LucideIcon,
-  Scale,
+  Scale, CircleAlert, Coins, Stethoscope, Waypoints,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { NavLink, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
@@ -18,6 +18,9 @@ import { Activity, Artifacts, Connections, Evaluations, Learning, Memory, Securi
 import { Dashboard, External, Fleet, Healing } from './Ops';
 import { SolveRun, Solvers } from './Solve';
 import { ChangeOne, Changes } from './Changes';
+import { BusinessMap, Impact } from './Business';
+import { Checkup } from './Checkup';
+import { ProblemOne, Problems } from './Problems';
 import { FlowBuilder } from './Flow';
 import { Rules } from './Rules';
 import { SolverEditor } from './Write';
@@ -28,6 +31,10 @@ const NAV: [section: string, items: NavItem[]][] = [
     ['Home', '', HomeIcon, 'h'],
     ['Dashboard', 'dashboard', LayoutDashboard, 'd'],
     ['Inbox', 'inbox', InboxIcon, 'i'],
+    ['Checkup', 'checkup', Stethoscope, '1'],
+    ['Problems', 'problems', CircleAlert, 'q'],
+    ['Business map', 'map', Waypoints, 'j'],
+    ['Impact', 'impact', Coins, 'z'],
   ]],
   ['Work', [
     ['Work', 'work', ListChecks, 'w'],
@@ -379,6 +386,12 @@ function Shell() {
             <Route path="solve" element={<Solvers />} />
             <Route path="solve/build" element={<FlowBuilder />} />
             <Route path="solve/write" element={<SolverEditor />} />
+            <Route path="checkup" element={<Checkup />} />
+            <Route path="map" element={<BusinessMap />} />
+            <Route path="map/:id" element={<BusinessMap />} />
+            <Route path="impact" element={<Impact />} />
+            <Route path="problems" element={<Problems />} />
+            <Route path="problems/:id" element={<ProblemOne />} />
             <Route path="changes" element={<Changes />} />
             <Route path="changes/:id" element={<ChangeOne />} />
             <Route path="solve/:id" element={<SolveRun />} />

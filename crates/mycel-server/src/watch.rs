@@ -42,6 +42,7 @@ pub async fn create(state: &AppState, solve: &str, name: &str) -> Result<Value, 
         tx.commit()
     };
     state.db.run(both).await.map_err(|e| e.to_string())?;
+    crate::problems::watched_solve(state, solve).await;
     Ok(json!({ "path": format!("/hooks/watch/{id}"), "id": id, "token": token }))
 }
 

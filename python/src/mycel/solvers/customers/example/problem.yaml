@@ -1,0 +1,4 @@
+solver: customer-watch
+objective: Find the customers of an invented furniture supplier who are leaving
+datasets:
+  orders: orders.csv

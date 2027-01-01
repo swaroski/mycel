@@ -1,0 +1,79 @@
+name: metric-watch
+version: 1.0.0
+mycel: ">=0.1.0"
+summary: Watches the daily figures of a business, such as orders, refunds or ad spend, and finds which of them changed suddenly, since when, and which broke a limit or are about to.
+area: Operations
+entry: solver:MetricWatch
+problem_types: [anomaly_detection, kpi_monitoring, change_detection, threshold_monitoring]
+keywords: [metric, metrics, kpi, anomaly, alert, sudden, drop, fell, rise, threshold, limit, conversion, churn, orders, refunds, leads, daily, monitor, trend]
+objective: Find which daily figures changed suddenly or broke a limit
+datasets:
+  readings:
+    description: One row per day and figure. Use group to keep shops, campaigns or regions apart. Include at least two weeks from before the change.
+    columns: [date, metric, value]
+    optional_columns: [group]
+  goals:
+    required: false
+    description: One row per figure. good is up or down and says which way is better. low and high are its limits. worth is the money one unit more or less is worth.
+    columns: [metric]
+    optional_columns: [good, low, high, worth]
+constraints: {}
+outputs:
+  changes:
+    description: Every sudden change. `extra` is how much more or less it came to in all.
+    columns: [metric, group, direction, effect, from, to, over, before, after, change, extra, money]
+  limits:
+    description: The limits that are broken on the last day, or will be if the last weeks go on.
+    columns: [metric, group, state, side, limit, value, day]
+  gaps:
+    description: Days without a value between others.
+    columns: [metric, group, first, last, days]
+detects:
+  changes:
+    department: Operations
+    kind: "{metric}_{direction}"
+    subject: "{metric} {group}"
+    text: "{metric} {group} {direction} from {before} to {after} a day on {from}"
+    only: [over == False, effect != better]
+    certain: [effect == worse]
+    severity: { high: [effect == worse, change_size >= 0.5] }
+    amount: money
+    entities: { metric: metric, group: group }
+  limits:
+    department: Operations
+    kind: "{side}_limit"
+    subject: "{metric} {group}"
+    text: "{metric} {group} is at {value}, and the limit is {limit} ({state} on {day})"
+    certain: [state == broken]
+    severity: { high: [state == broken] }
+    due: day
+    entities: { metric: metric, group: group }
+  gaps:
+    department: Operations
+    kind: days_missing
+    subject: "{metric} {group}"
+    text: "{metric} {group} has no value on {days} days from {first} to {last}"
+    past: true
+    severity: { low: [] }
+    entities: { metric: metric, group: group }
+    fix: { any: "Send the missing days again from the system that counts them." }
+compute: []
+skills: [tables.read, anomalies.shifts]
+strategies:
+  the last week against the one before: The usual look at a dashboard.
+  days together against the weeks before them: Holds the mean of one, three and seven days against the four weeks before, with weekdays, trend and noise taken into account, in both directions.
+verification:
+  - What was usual and what came after worked out again from the file for every change
+  - A search by another method for weeks that lie far outside the month before them, so that no large change is left out
+  - Every limit compared again with the file, and every trend fitted again
+  - Every missing day looked for again
+metrics: [changes, worse, limits_broken, limits_near, figures]
+resources: { memory_mb: 1024, seconds: 120, processors: 1 }
+permissions: { network: false, write_files: false }
+agent_brief: Send daily values and keep campaigns, shops or regions apart with group. Ask which way is better and what the limits are, because without them a change can only be called suspected. A change says when to look and where, and never why. Look for what else happened on that day.
+limitations:
+  - The first 14 days only show what is usual. A change in them cannot be seen.
+  - It takes one value a day. Weekly and monthly figures are refused.
+  - A slow drift is only reported when it is about to break a limit.
+  - Holidays look like sudden changes, because it does not know the calendar.
+  - The example is invented.

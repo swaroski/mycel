@@ -14,6 +14,7 @@ from mycel.skills import tables
 from .check import check
 
 MOST = 400  # pairs of a programme and a place
+GRID = 2000  # the same with the pairs that cannot be, which take memory too
 WORLDS, SEARCHED = 2000, 40  # draws of the effects, and how many of them get a best plan of their own
 
 
@@ -63,6 +64,8 @@ class Data:
         if ask:
             raise NeedsInput(ask[:6])
         self.pairs = [(w, p) for w, r in enumerate(self.work) for p, q in enumerate(self.places) if r["programme"] not in (q["without"] or [])]
+        if len(self.work) * len(self.places) > GRID:
+            raise TooLarge(f"{len(self.work)} programmes in {len(self.places)} places are too many for one plan. Split them, for example by region.")
         if len(self.pairs) > MOST:
             raise TooLarge(f"There are {len(self.pairs)} pairs of a programme and a place, and this solver takes {MOST}. Leave out programmes that others beat in every way.")
         self.params, self.seed = params, problem.seed

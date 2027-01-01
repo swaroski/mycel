@@ -1,0 +1,16 @@
+name: supply-chain
+version: 1.0.0
+title: Supply chain
+about: Stock, orders and suppliers.
+checks:
+  - { solver: inventory-optimizer, asks: "What runs out, and what should be ordered today?" }
+playbooks:
+  below_reorder_point:
+    - Compare the last weeks of sales with the forecast. Did demand jump?
+    - Compare how long the last deliveries took with the lead time that was promised.
+    - See which ads and offers promote the product right now.
+    - See which customers' orders wait for it.
+  any:
+    - See whether the same supplier is behind other late or short products.
+then:
+  below_reorder_point: procurement-optimizer

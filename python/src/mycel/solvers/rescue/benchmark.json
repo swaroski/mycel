@@ -1,0 +1,163 @@
+{
+  "solver": "food-rescue",
+  "version": "1.0.0",
+  "mycel": "0.1.0",
+  "about": "the orienteering problems of Tsiligirides (1984), as kept by KU Leuven, with the best scores in the table of a thesis at TalTech. One van collects as much as it can on the way to one charity within a time limit. A point is a donation and its score the weight. Driving takes whole minutes and is rounded up, so a published score can lie just out of reach. Shares between charities and more than one van are not tested.",
+  "python": "3.10.12",
+  "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+  "quick": false,
+  "model_tokens": 0,
+  "summary": {
+    "solved": "12 of 12",
+    "best_found": "8 of 12",
+    "largest_gap": 0.0244,
+    "slowest_seconds": 40.9,
+    "within_the_limit": "12 of 12"
+  },
+  "cases": [
+    {
+      "case": "set 1, limit 15",
+      "status": "solved",
+      "points": 30,
+      "found": 45.0,
+      "published_best": 45,
+      "gap": 0.0,
+      "length": 14.26,
+      "limit": 15,
+      "one_at_a_time": 10.0,
+      "seconds": 7.6
+    },
+    {
+      "case": "set 1, limit 35",
+      "status": "solved",
+      "points": 30,
+      "found": 135.0,
+      "published_best": 135,
+      "gap": 0.0,
+      "length": 34.08,
+      "limit": 35,
+      "one_at_a_time": 25.0,
+      "seconds": 40.2
+    },
+    {
+      "case": "set 1, limit 55",
+      "status": "solved",
+      "points": 30,
+      "found": 200.0,
+      "published_best": 205,
+      "gap": 0.0244,
+      "length": 52.72,
+      "limit": 55,
+      "one_at_a_time": 40.0,
+      "seconds": 40.9
+    },
+    {
+      "case": "set 1, limit 73",
+      "status": "solved",
+      "points": 30,
+      "found": 265.0,
+      "published_best": 265,
+      "gap": 0.0,
+      "length": 71.07,
+      "limit": 73,
+      "one_at_a_time": 50.0,
+      "seconds": 40.2
+    },
+    {
+      "case": "set 2, limit 15",
+      "status": "solved",
+      "points": 19,
+      "found": 120.0,
+      "published_best": 120,
+      "gap": 0.0,
+      "length": 14.25,
+      "limit": 15,
+      "one_at_a_time": 30.0,
+      "seconds": 10.1
+    },
+    {
+      "case": "set 2, limit 27",
+      "status": "solved",
+      "points": 19,
+      "found": 230.0,
+      "published_best": 230,
+      "gap": 0.0,
+      "length": 24.13,
+      "limit": 27,
+      "one_at_a_time": 50.0,
+      "seconds": 38.6
+    },
+    {
+      "case": "set 2, limit 38",
+      "status": "solved",
+      "points": 19,
+      "found": 355.0,
+      "published_best": 360,
+      "gap": 0.0139,
+      "length": 37.62,
+      "limit": 38,
+      "one_at_a_time": 65.0,
+      "seconds": 38.9
+    },
+    {
+      "case": "set 3, limit 20",
+      "status": "solved",
+      "points": 31,
+      "found": 200.0,
+      "published_best": 200,
+      "gap": 0.0,
+      "length": 19.79,
+      "limit": 20,
+      "one_at_a_time": 70.0,
+      "seconds": 39.2
+    },
+    {
+      "case": "set 3, limit 40",
+      "status": "solved",
+      "points": 31,
+      "found": 430.0,
+      "published_best": 430,
+      "gap": 0.0,
+      "length": 38.88,
+      "limit": 40,
+      "one_at_a_time": 110.0,
+      "seconds": 40.2
+    },
+    {
+      "case": "set 3, limit 60",
+      "status": "solved",
+      "points": 31,
+      "found": 570.0,
+      "published_best": 580,
+      "gap": 0.0172,
+      "length": 57.8,
+      "limit": 60,
+      "one_at_a_time": 120.0,
+      "seconds": 39.9
+    },
+    {
+      "case": "set 3, limit 80",
+      "status": "solved",
+      "points": 31,
+      "found": 700.0,
+      "published_best": 710,
+      "gap": 0.0141,
+      "length": 78.63,
+      "limit": 80,
+      "one_at_a_time": 150.0,
+      "seconds": 40.4
+    },
+    {
+      "case": "set 3, limit 100",
+      "status": "solved",
+      "points": 31,
+      "found": 800.0,
+      "published_best": 800,
+      "gap": 0.0,
+      "length": 97.14,
+      "limit": 100,
+      "one_at_a_time": 220.0,
+      "seconds": 38.5
+    }
+  ]
+}

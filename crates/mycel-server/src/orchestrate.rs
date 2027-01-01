@@ -23,6 +23,7 @@ use serde_json::json;
 use tokio::task::JoinSet;
 use uuid::Uuid;
 
+use crate::bounds::{Bounds, Say};
 use crate::agents::{self, Agent, agent_id};
 use crate::authz::{Held, WARRANT};
 use crate::provider::{Call, GIVEN, MAX_TASKS, Next, transcript};
@@ -143,6 +144,9 @@ pub async fn submit_in(state: &Arc<AppState>, project: Option<String>, mut reque
 /// made for them. New agents get new grants, and every call is decided anew.
 pub async fn resume(state: &Arc<AppState>, id: &str) -> Result<(), String> {
     state.ensure_running().map_err(|e| e.to_string())?;
+    if !crate::problems::may_go_on(state, id).await.map_err(|e| e.to_string())? {
+        return Err("the plan it was carrying out is no longer under way".into());
+    }
     let ws = id.to_string();
     let kept: Option<String> = state
         .db
@@ -278,6 +282,8 @@ pub struct ObjectiveRequest {
     pub tools: Option<Vec<String>>,
     /// The installed agent it was given to, as it was then.
     pub agent: Option<Persona>,
+    /// What it may change outside, when that is narrower than the rules.
+    pub bounds: Option<Bounds>,
     /// It was interrupted before, and goes on from what its events say.
     #[serde(skip)]
     pub continued: bool,
@@ -909,11 +915,23 @@ async fn do_task(swarm: &Swarm, me: &Agent, held: &mut Held, planned: &Planned) 
             calls.push((call, REFUSED.into()));
             continue;
         }
+        let beyond = match &swarm.req.bounds {
+            None => false,
+            Some(bounds) => match bounds.judge(st, capability, input).await? {
+                Say::Refuse(why) => {
+                    st.emit(ws, "money.refused", json!({ "agent": who, "task_id": task_id, "command": call, "why": why })).await?;
+                    calls.push((call, format!("[error] {why}. Leave it to a person")));
+                    continue;
+                }
+                said => said == Say::Ask,
+            },
+        };
         // Without a sandbox a command runs as the server user, so a person sees it first.
         let unsandboxed = matches!(capability, SHELL_EXEC | SOLVER_RUN) && matches!(st.sandbox, tool::Sandbox::None);
         let ask = outcome == Outcome::RequireApproval
             || swarm.req.require_approval
             || unsandboxed
+            || beyond
             || leaves_after_reading(named, known_read || has_read(&calls), capability, input);
         needs_approval |= ask;
 
@@ -933,6 +951,13 @@ async fn do_task(swarm: &Swarm, me: &Agent, held: &mut Held, planned: &Planned) 
                 calls.push((call, REFUSED.into()));
                 continue;
             }
+        }
+        if let Some(bounds) = &swarm.req.bounds
+            && let Some(why) = bounds.reserve(st, ws, capability, input).await?
+        {
+            st.emit(ws, "money.refused", json!({ "agent": who, "task_id": task_id, "command": call, "why": why })).await?;
+            calls.push((call, format!("[error] {why}. Leave it to a person")));
+            continue;
         }
         let (output, provider, ok) = execute(swarm, me, held, tool.as_ref(), &action, input).await?;
         let executed = json!({ "agent": who, "task_id": task_id, "provider": provider.as_str(), "command": call, "output": output, "ok": ok });

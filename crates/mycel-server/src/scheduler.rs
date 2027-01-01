@@ -10,10 +10,17 @@ use crate::orchestrate;
 use crate::state::AppState;
 
 const TICK: Duration = Duration::from_secs(5);
+/// How many ticks lie between two looks at the dates of open problems: ten minutes.
+const DATES: u32 = 120;
 
 pub fn spawn(state: Arc<AppState>) {
     tokio::spawn(async move {
-        loop {
+        for n in 0u32.. {
+            if n % DATES == 0
+                && let Err(e) = crate::problems::remind(&state).await
+            {
+                tracing::warn!(error = %e, "could not look at the dates of problems");
+            }
             if let Err(e) = tick(&state).await {
                 tracing::warn!(error = %e, "automation tick failed");
             }

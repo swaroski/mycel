@@ -1,0 +1,15 @@
+name: technology
+version: 1.0.0
+title: Technology
+about: Cloud bills, access to systems, and agents.
+checks:
+  - { solver: cloud-costs, asks: "Why did the cloud bill go up?" }
+  - { solver: agent-review, asks: "Which AI agents fail, loop or cost too much?" }
+playbooks:
+  cost_rise:
+    - List what was deployed or changed on the day the rise began.
+    - Compare the traffic of that week with the week before.
+    - See whether something for a test was left running.
+  any:
+    - Look for the change that came just before it.
+then: {}

@@ -4,7 +4,9 @@ import assert from 'node:assert/strict';
 import { parseCsv } from './csv.ts';
 import { csv, metricText, title } from './solve.ts';
 import { approvalAsk, approvalTitle, buildSwarm, checks, describe } from './swarm.ts';
-import { matches, readTable } from './match.ts';
+import { matches, readTable, renamed } from './match.ts';
+import { tablesIn } from './files.ts';
+import { readFileSync } from 'node:fs';
 
 const A = 'spiffe://mycel.workspace/agents/';
 const ev = (seq: number, kind: string, payload: unknown) => ({ seq, kind, payload, created_at: '2026-12-21T00:00:00Z' });
@@ -90,6 +92,20 @@ console.log('swarm reducer: ok');
   const sales = readTable('export.csv', '\uFEFFDate;SKU;Quantity\n2027-01-01;a;3\n\n');
   assert.deepEqual(sales, { name: 'export.csv', columns: ['date', 'sku', 'quantity'], rows: 1 });
   assert.deepEqual(readTable('q.csv', '"a, b",On hand\n').columns, ['a,_b', 'on_hand']);
+  assert.equal(renamed('\uFEFFOrder Date;Date;Who\r\n2027-01-01;x;"Bell, ""Farm"""\r\n\r\n', { order_date: 'date' }), 'date,other date,who\n2027-01-01,x,"Bell, ""Farm"""\n');
+  const euro = (cells: string[]) => renamed('a;b\n' + cells.map((c) => c + ';x').join('\n'), {}).trim().split('\n').slice(1).map((l) => l.slice(0, -2));
+  assert.deepEqual(euro(['1.894,00', '12', '-3,5']), ['1894.00', '12', '-3.5']);
+  assert.deepEqual(euro(['18.02.2026', '1.3.2026']), ['2026-02-18', '2026-03-01']);
+  assert.deepEqual(euro(['02/18/2026', '03/04/2026']), ['2026-02-18', '2026-03-04']);
+  // These can be read two ways, so they stay and the solver asks.
+  assert.deepEqual(euro(['03/04/2026']), ['03/04/2026']);
+  assert.deepEqual(euro(['1.894', '2.100']), ['1.894', '2.100']);
+  assert.deepEqual(euro(['"1,894"']), ['"1,894"']);
+  // A workbook with a title above the table, dates, an empty row and a sheet that is no table.
+  const sheets = await tablesIn('books.xlsx', readFileSync(new URL('check.xlsx', import.meta.url)));
+  assert.deepEqual(sheets.map((t) => [t.name, t.columns, t.rows]), [['books-Receipts & more.csv', ['receipt_id', 'date', 'vendor', 'total', 'paid_at', 'ok'], 2], ['books-Payments.csv', ['payee', 'amount'], 1]]);
+  assert.equal(sheets[0].text, 'Receipt ID,Date,Vendor,Total,Paid at,Ok\nR1,2026-02-18,"Bell, ""Farm"" & Söhne",0.3,2026-02-18 09:30:00,true\n7,2026-03-01,,1894,,false\n');
+  assert.equal((await tablesIn('old.csv', Uint8Array.from([0x61, 0x2c, 0xfc, 0x0a])))[0].columns[1], 'ü');
   const inventory = readTable('stock.csv', 'sku,on hand,unit-cost,lead_time_days\n');
   const [first, second] = matches([inventory, sales], all);
   assert.deepEqual([first.solver, first.files, first.lacks], ['stock', { sales: 'export.csv', inventory: 'stock.csv' }, []]);

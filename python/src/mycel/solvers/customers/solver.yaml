@@ -1,0 +1,60 @@
+name: customer-watch
+version: 1.0.0
+mycel: ">=0.1.0"
+summary: Finds customers who have stopped buying, each measured against their own rhythm, and customers who buy much less than before. It says what each is worth in a year, and shows how well the same method did a few months ago.
+area: Money
+entry: solver:CustomerWatch
+problem_types: [churn_detection, customer_retention, account_health, lost_customers]
+keywords: [customer, customers, churn, retention, lost, leaving, loyal, sales, account, crm, repeat, orders, inactive, win back]
+objective: Find the customers who are leaving, the most valuable first
+datasets:
+  orders:
+    description: Every order with its customer. A year or more is best. Orders of one customer on one day count as one, and returns are negative.
+    columns: [date, customer, amount]
+constraints: {}
+outputs:
+  quiet:
+    description: Customers who have been silent for longer than their own rhythm explains. `longer_than` is the share of all pauses, each held against the rhythm of its customer, that were shorter.
+    columns: [customer, last_order, silent_days, usual_gap, longer_than, orders, yearly]
+  less:
+    description: Customers who still buy, and for much less than in the quarters before. Amounts are for 90 days.
+    columns: [customer, before, now, change, yearly]
+  test:
+    description: The same method used on the orders up to an earlier day, and what those customers did after it.
+    columns: [group, customers, bought_nothing_since, share]
+detects:
+  quiet:
+    department: Sales
+    kind: customer_quiet
+    subject: "{customer}"
+    text: "{customer} has not ordered for {silent_days} days, and usually does every {usual_gap}"
+    amount: yearly
+    severity: { high: [rank <= 5] }
+    entities: { customer: customer }
+    fix: { any: "Call {customer} and ask what changed." }
+  less:
+    department: Sales
+    kind: customer_buys_less
+    subject: "{customer}"
+    text: "{customer} bought for {now} in 90 days, and for {before} before"
+    amount: yearly
+    entities: { customer: customer }
+    fix: { any: "Look at what {customer} no longer orders, and ask about that." }
+compute: []
+skills: [tables.read]
+strategies:
+  nothing for 90 days: The usual list of inactive customers.
+  silence against each customer's own rhythm: Compares how long a customer has been silent with their usual pause, and that with all pauses of all customers who came back.
+verification:
+  - Rhythm, silence and yearly value of every customer worked out again from the file
+  - Every customer with enough orders is listed or has been silent for no longer than their rhythm explains
+  - The same method on the orders up to an earlier day, held against what the customers did after it
+metrics: [quiet, quiet_yearly, less, less_yearly, customers, too_few_orders]
+resources: { memory_mb: 1024, seconds: 120, processors: 1 }
+permissions: { network: false, write_files: false }
+agent_brief: Give it every order and not a list of totals. A quiet customer is a suspicion, so say "has been quiet for longer than usual" and never "has left". Look at the test table before you say how reliable the list is. Do not guess at reasons that have to do with who the customer is.
+limitations:
+  - A customer needs four days with orders before their rhythm is known. The others are counted and not judged.
+  - It does not know seasons. Customers who buy only at Christmas look quiet in summer.
+  - It says who went quiet and not why.
+  - The example is invented.

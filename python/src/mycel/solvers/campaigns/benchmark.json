@@ -1,0 +1,76 @@
+{
+  "solver": "campaign-budget",
+  "version": "1.0.0",
+  "mycel": "0.1.0",
+  "about": "Invented shops with 8 campaigns over 26 weeks, whose true answer to spend is known. Each plan is paid out on the true curves. No real ad account was used.",
+  "python": "3.10.12",
+  "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+  "quick": false,
+  "model_tokens": 0,
+  "summary": {
+    "shops_that_pass_every_check": "80 of 80",
+    "share_of_the_best_gain": 0.801,
+    "share_by_the_usual_rule": 0.723,
+    "told_gain_for_each_real_one": 1.145,
+    "called_worth_it_and_was": "77 of 77",
+    "gain_in_its_range": "71 of 80"
+  },
+  "cases": [
+    {
+      "case": "lively",
+      "shops": 20,
+      "pass_every_check": 20,
+      "gain": 24246.0,
+      "rule_gain": 18414.0,
+      "best_gain": 26486.0,
+      "told_gain": 25493.0,
+      "better_than_now": 20,
+      "called_worth_it": 19,
+      "worth_it_and_true": 19,
+      "in_range": 19,
+      "seconds": 2.9
+    },
+    {
+      "case": "steady",
+      "shops": 20,
+      "pass_every_check": 20,
+      "gain": 19572.0,
+      "rule_gain": 18451.0,
+      "best_gain": 26019.0,
+      "told_gain": 22567.0,
+      "better_than_now": 20,
+      "called_worth_it": 20,
+      "worth_it_and_true": 20,
+      "in_range": 17,
+      "seconds": 2.8
+    },
+    {
+      "case": "noisy",
+      "shops": 20,
+      "pass_every_check": 20,
+      "gain": 22517.0,
+      "rule_gain": 22449.0,
+      "best_gain": 28580.0,
+      "told_gain": 26814.0,
+      "better_than_now": 20,
+      "called_worth_it": 20,
+      "worth_it_and_true": 20,
+      "in_range": 17,
+      "seconds": 2.9
+    },
+    {
+      "case": "few orders",
+      "shops": 20,
+      "pass_every_check": 20,
+      "gain": 17211.0,
+      "rule_gain": 16110.0,
+      "best_gain": 23201.0,
+      "told_gain": 20817.0,
+      "better_than_now": 19,
+      "called_worth_it": 18,
+      "worth_it_and_true": 18,
+      "in_range": 18,
+      "seconds": 2.0
+    }
+  ]
+}

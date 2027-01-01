@@ -7,6 +7,7 @@ one holds. A result is `solved` only when every required check passed.
 
 from __future__ import annotations
 
+import csv
 import hashlib
 import importlib.util
 import json
@@ -28,6 +29,7 @@ from . import __version__
 from .compute import ENGINES, PROGRAMS, require
 
 BUILTIN = Path(__file__).parent / "solvers"
+_CONDITION = re.compile(r"^([a-z_][a-z0-9_]*) (==|!=|>=|<=|>|<|in) (.+)$")
 _CONSTRAINT = re.compile(r"^\s*([a-z][a-z0-9_]*)\s*(>=|<=|==)\s*(-?\d+(?:\.\d+)?)\s*(%?)\s*$")
 
 
@@ -168,6 +170,39 @@ class Candidate(Strict):
         return bool(required) and all(c.passed for c in required)
 
 
+Severity = Literal["low", "medium", "high", "critical"]
+
+
+class Detected(Strict):
+    """Something in a checked answer that somebody has to deal with. `kind` and
+    `subject` together say which one it is, so a later run finds the same one again."""
+
+    kind: str
+    subject: str
+    text: str
+    department: str
+    certainty: Literal["confirmed", "suspected", "opportunity"]
+    severity: Severity = "medium"
+    amount: float | None = None
+    due: str | None = None
+    fix: str | None = None
+    # It happened once and stays in the files, so finding it again says nothing about the fix.
+    past: bool = False
+    entities: list[dict[str, str]] = Field(default_factory=list)
+    evidence: list[dict[str, Any]] = Field(default_factory=list)
+    rows: int = 1
+
+
+class Related(Strict):
+    """Two things that a row of an input file connects, such as an invoice and its supplier."""
+
+    subject: dict[str, str]
+    relation: str
+    object: dict[str, str]
+    table: str
+    line: int
+
+
 Status = Literal["solved", "unverified", "infeasible", "needs_input", "too_large"]
 
 
@@ -180,6 +215,8 @@ class Result(Strict):
     baseline: dict[str, Any] = Field(default_factory=dict)
     verification: list[Check] = Field(default_factory=list)
     findings: list[Finding] = Field(default_factory=list)
+    problems: list[Detected] = Field(default_factory=list)
+    relations: list[Related] = Field(default_factory=list)
     alternatives: list[Candidate] = Field(default_factory=list)
     questions: list[str] = Field(default_factory=list)
     record: dict[str, Any] = Field(default_factory=dict)
@@ -229,6 +266,122 @@ class OutputSpec(Strict):
     columns: list[str] = Field(default_factory=list, description="Left out when they are those of the file it came from")
 
 
+class Detects(Strict):
+    """Which rows of an output table are problems for somebody to deal with. Texts can
+    name columns, as in `{service} costs more`. A condition is `column == value`, with
+    `==`, `!=`, `<`, `>`, `<=`, `>=` or `in`, and the value can be a field of the answer."""
+
+    department: str = Field(min_length=1, max_length=40)
+    kind: str
+    subject: str = Field(description="What it is about, the same in every run")
+    text: str
+    only: list[str] = Field(default_factory=list, description="Every one has to hold, or the row is no problem")
+    certain: bool | list[str] = Field(True, description="The conditions under which a problem is confirmed and no mere suspicion, or true or false for all")
+    opportunity: bool = Field(False, description="Something to gain, and nothing that went wrong")
+    past: bool = Field(False, description="It happened once and stays in the files, such as a step that was skipped. Finding it again then does not mean that the fix failed")
+    severity: dict[Severity, list[str]] = Field(default_factory=dict, description="When a problem is not of medium severity. The worst that holds counts")
+    amount: str | None = Field(None, description="The column with the money at stake")
+    due: str | None = Field(None, description="The column with the day by which it has to be dealt with")
+    entities: dict[str, str] = Field(default_factory=dict, description="What is affected, as its type and column")
+    fix: dict[str, str] = Field(default_factory=dict, description="What usually solves it, by kind, or under `any`")
+
+    @field_validator("only", "certain", "severity")
+    @classmethod
+    def _readable(cls, given: Any) -> Any:
+        for text in [c for group in given.values() for c in group] if isinstance(given, dict) else given if isinstance(given, list) else []:
+            if not _CONDITION.match(text):
+                raise ValueError(f"{text!r} is not a condition such as `amount > 100`")
+        return given
+
+
+class Relation(Strict):
+    """What a row of an input table connects: `{invoice: invoice_id}` is an invoice
+    whose name is in the column invoice_id."""
+
+    model_config = ConfigDict(extra="forbid", populate_by_name=True)
+
+    table: str
+    from_: dict[str, str] = Field(alias="from", min_length=1, max_length=1)
+    is_: str = Field(alias="is", pattern=r"^[A-Z][A-Z_]{1,30}$")
+    to: dict[str, str] = Field(min_length=1, max_length=1)
+
+
+MOST_RELATIONS = 5000
+
+
+def relate(manifest: Manifest, problem: Problem) -> list[Related]:
+    """What the input tables say about what belongs together, each pair once with the
+    line that says so first."""
+    found: dict[tuple[str, ...], Related] = {}
+    for table in dict.fromkeys(r.table for r in manifest.relations):
+        path = problem.datasets.get(table)
+        if not path or not Path(path).is_file():
+            continue
+        with open(path, newline="", encoding="utf-8-sig") as file:
+            reader = csv.DictReader(file)
+            reader.fieldnames = [h.strip().lower() for h in reader.fieldnames or []]
+            for row in reader:
+                for r in manifest.relations:
+                    (a, this), (b, that) = next(iter(r.from_.items())), next(iter(r.to.items()))
+                    one, other = (row.get(this) or "").strip(), (row.get(that) or "").strip()
+                    if r.table == table and one and other and (key := (a, one, r.is_, b, other)) not in found and len(found) < MOST_RELATIONS:
+                        found[key] = Related(subject={"type": a, "name": one}, relation=r.is_, object={"type": b, "name": other}, table=table, line=reader.line_num)
+    return list(found.values())
+
+
+class _Row(dict):  # type: ignore[type-arg]
+    def __missing__(self, column: str) -> str:
+        return ""
+
+
+def _holds(conditions: list[str], row: dict[str, Any], solution: dict[str, Any]) -> bool:
+    for text in conditions:
+        column, op, wanted = _CONDITION.match(text).groups()  # type: ignore[union-attr]
+        value: Any = row.get(column)
+        if value is None:
+            return False
+        if op == "in":
+            if str(value) not in [w.strip() for w in wanted.split(",")]:
+                return False
+            continue
+        other: Any = solution[wanted] if isinstance(solution.get(wanted), (str, int, float)) else wanted
+        try:
+            value, other = float(value), float(other)
+        except ValueError:
+            value, other = str(value), str(other)
+        if not {"==": value == other, "!=": value != other, ">=": value >= other, "<=": value <= other, ">": value > other, "<": value < other}[op]:
+            return False
+    return True
+
+
+def detect(manifest: Manifest, solution: dict[str, Any]) -> list[Detected]:
+    """The problems in a checked answer, as the manifest says under `detects`. Rows
+    of one kind about one subject are one problem."""
+    found: dict[tuple[str, str], Detected] = {}
+    for table, d in manifest.detects.items():
+        for row in solution.get(table) or []:
+            if not _holds(d.only, row, solution):
+                continue
+            named = _Row({k: f"{v:,.2f}" if isinstance(v, float) else v for k, v in row.items()})
+            kind, subject = d.kind.format_map(named).strip(), d.subject.format_map(named).strip()
+            amount = abs(float(row[d.amount])) if d.amount and row.get(d.amount) not in (None, "") else None
+            if same := found.get((kind, subject)):
+                same.rows += 1
+                same.amount = round((same.amount or 0) + amount, 2) if amount is not None else same.amount
+                if len(same.evidence) < 50:
+                    same.evidence.append({"table": table, "row": row})
+                continue
+            certainty = "opportunity" if d.opportunity else "confirmed" if d.certain is True or (d.certain and _holds(d.certain, row, solution)) else "suspected"
+            severity = next((s for s in ("critical", "high", "medium", "low") if s in d.severity and _holds(d.severity[s], row, solution)), "medium")
+            fix = d.fix.get(kind, d.fix.get("any"))
+            found[kind, subject] = Detected(
+                kind=kind, subject=subject, text=" ".join(d.text.format_map(named).split()), department=d.department, certainty=certainty, severity=severity, past=d.past,
+                amount=None if amount is None else round(amount, 2), due=str(row[d.due]) if d.due and row.get(d.due) else None, fix=fix and fix.format_map(named),
+                entities=[{"type": t, "name": str(row[c])} for t, c in d.entities.items() if row.get(c) not in (None, "")], evidence=[{"table": table, "row": row}],
+            )
+    return sorted(found.values(), key=lambda p: -(p.amount or 0))
+
+
 class Requirement(Strict):
     """Another solver that this one uses, and where to get it if it is not there."""
 
@@ -260,6 +413,8 @@ class Manifest(Strict):
     constraints: dict[str, str] = Field(default_factory=dict, description="Limits that no answer may break")
     preferences: dict[str, str] = Field(default_factory=dict, description="What it tries for and gives up where it has to")
     outputs: dict[str, OutputSpec] = Field(default_factory=dict)
+    detects: dict[str, Detects] = Field(default_factory=dict, description="The output tables whose rows are problems to deal with")
+    relations: list[Relation] = Field(default_factory=list, description="What the input tables say about what belongs together")
     answer: DatasetSpec | None = Field(None, description="The table of an answer from elsewhere, for a solver that can check one")
     compute: list[str] = Field(default_factory=list)
     optional_compute: list[str] = Field(default_factory=list)
@@ -421,6 +576,51 @@ def described(folder: Path, manifest: Manifest, wrong: str | None = None) -> dic
 def listing() -> list[dict[str, Any]]:
     """Every solver, as `described` tells it."""
     return [described(*row) for row in _read()]
+
+
+class Look(Strict):
+    """One question a pack asks of the files."""
+
+    solver: str
+    asks: str
+
+
+class Pack(Strict):
+    """What a department looks at, in `packs/<name>.yaml`: which solvers find its
+    problems, how to look into each kind, and which solver works out what to do."""
+
+    name: str = Field(pattern=r"^[a-z][a-z0-9-]{1,60}$")
+    version: str = Field(pattern=r"^\d+\.\d+\.\d+$")
+    title: str
+    about: str
+    checks: list[Look] = Field(min_length=1)
+    playbooks: dict[str, list[str]] = Field(default_factory=dict, description="Steps for each kind of problem, and under `any` for all others")
+    then: dict[str, str] = Field(default_factory=dict, description="For a kind of problem, the solver that compares ways out")
+
+
+def read_pack(file: Path) -> Pack:
+    try:
+        return Pack(**yaml.safe_load(file.read_text("utf-8")))
+    except (UnicodeDecodeError, ValueError, TypeError, yaml.YAMLError) as e:
+        raise ValueError(f"{file} is not a valid pack: {e}") from None
+
+
+def packs() -> list[Pack]:
+    """The packs that come with mycel, then those in the `packs` folder of each
+    place solvers are kept. A name that is taken is left out, like one that
+    cannot be read, so that an added pack never changes or hides the others."""
+    found: dict[str, Pack] = {}
+    for folder in [BUILTIN.parent, *solver_roots()]:
+        for file in sorted((folder / "packs").glob("*.yaml")):
+            try:
+                pack = read_pack(file)
+            except (OSError, ValueError) as e:
+                if folder == BUILTIN.parent:
+                    raise
+                print(f"{e}. It was left out", file=sys.stderr)
+                continue
+            found.setdefault(pack.name, pack)
+    return list(found.values())
 
 
 def digest(value: Any) -> str:
@@ -653,6 +853,8 @@ class Solver(ABC):
             baseline={"name": baseline.name, **baseline.metrics},
             verification=best.checks,
             findings=findings,
+            problems=detect(self.manifest, best.solution) if good else [],
+            relations=relate(self.manifest, problem) if good else [],
             alternatives=[c for c in tried if c is not best],
         )
         result.record["score"] = best.score

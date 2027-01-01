@@ -1,0 +1,119 @@
+name: contract-calendar
+version: 1.0.0
+mycel: ">=0.1.0"
+summary: Works out the last day to give notice for every contract, and finds the ones that are about to renew or end, that are still paid after their end, that two suppliers cover at once, or that lack the signed document.
+area: Money
+entry: solver:ContractCalendar
+problem_types: [contract_renewal, obligation_tracking, compliance_calendar, subscription_review]
+keywords: [contract, contracts, renewal, renew, notice, cancel, cancellation, subscription, lease, licence, license, expiry, deadline, agreement, obligation, calendar]
+objective: Find the contracts that need a decision before a date passes
+datasets:
+  contracts:
+    description: One row per contract. `renews_months` is how long it goes on each time nobody gives notice, and is empty when it simply ends. `notice_days` is how long before the end notice has to arrive. `value` is what it costs in a year, `covers` what it is for, and `document` where the signed copy is.
+    columns: [contract, party, end]
+    optional_columns: [start, renews_months, notice_days, value, covers, document]
+  payments:
+    required: false
+    description: What was paid to these parties. Name the contract where you know it.
+    columns: [date, party, amount]
+    optional_columns: [contract]
+constraints: {}
+outputs:
+  notice:
+    description: Contracts that renew by themselves, with the last day to stop that. `cost` is what the next term costs.
+    columns: [contract, party, notice_by, days_left, renews_on, renews_until, cost]
+  missed:
+    description: Contracts whose last day to give notice has passed. They renew, and `next_notice_by` is the next chance.
+    columns: [contract, party, notice_by, renews_on, renews_until, cost, next_notice_by]
+  ending:
+    description: Contracts that end soon and do not renew.
+    columns: [contract, party, ends, days_left, value]
+  paid_after:
+    description: Payments made after a contract had ended.
+    columns: [contract, party, ended, payments, amount, last]
+  doubled:
+    description: Running contracts of two parties for the same thing. `cheaper` is what the cheaper one costs in a year.
+    columns: [covers, contract, party, other, other_party, cheaper]
+  no_document:
+    description: Running contracts without a signed copy.
+    columns: [contract, party]
+relations:
+  - { table: contracts, from: { contract: contract }, is: AGREED_WITH, to: { supplier: party } }
+detects:
+  notice:
+    department: Contracts
+    kind: notice_due
+    subject: "{contract}"
+    text: "{contract} with {party} renews on {renews_on} unless notice arrives by {notice_by}"
+    certain: true
+    due: notice_by
+    amount: cost
+    severity: { high: [days_left <= 14] }
+    entities: { contract: contract, supplier: party }
+    fix: { any: "Decide whether {contract} should go on. If not, send the notice so that it arrives by {notice_by}." }
+  missed:
+    department: Contracts
+    kind: notice_missed
+    subject: "{contract}"
+    text: "{contract} with {party} will renew until {renews_until}. Notice was due by {notice_by}"
+    certain: true
+    amount: cost
+    severity: { low: [] }
+    entities: { contract: contract, supplier: party }
+    fix: { any: "Ask {party} whether it lets you out early or changes the terms. The next notice is due by {next_notice_by}." }
+  ending:
+    department: Contracts
+    kind: contract_ends
+    subject: "{contract}"
+    text: "{contract} with {party} ends on {ends} and does not renew"
+    certain: true
+    due: ends
+    severity: { high: [days_left <= 14] }
+    entities: { contract: contract, supplier: party }
+    fix: { any: "Ask who uses {contract}, and agree a new one or a replacement before {ends}." }
+  paid_after:
+    department: Contracts
+    kind: paid_after_end
+    subject: "{contract}"
+    text: "{contract} with {party} ended on {ended}, and {amount} was paid after that"
+    certain: true
+    amount: amount
+    severity: { high: [amount >= 1000] }
+    entities: { contract: contract, supplier: party }
+    fix: { any: "Ask {party} what the payments are for. If there is no newer contract, stop them and ask for the money back." }
+  doubled:
+    department: Contracts
+    kind: covered_twice
+    subject: "{covers}"
+    text: "{covers} is covered by {contract} with {party} and by {other} with {other_party}"
+    amount: cheaper
+    entities: { contract: contract, supplier: party }
+    fix: { any: "Ask who uses each of the two, and give notice for the one nobody needs." }
+  no_document:
+    department: Contracts
+    kind: document_missing
+    subject: "{contract}"
+    text: "There is no signed copy of {contract} with {party}"
+    certain: true
+    severity: { low: [] }
+    entities: { contract: contract, supplier: party }
+    fix: { any: "Ask {party} for the signed copy." }
+compute: []
+skills: [tables.read]
+strategies:
+  the end dates: A reminder for each end date that lies ahead, as in most calendars.
+  notice dates of the running term: Moves every contract on to the term it is in now, and counts the notice period back from its end.
+verification:
+  - The running term and the last day for notice of every contract found again by counting months another way
+  - Every contract of the file is in the right list or needs nothing
+  - Payments after the end added up again in exact decimals
+  - Every pair of running contracts for one thing looked for again
+metrics: [notice_due, notice_missed, ending, paid_after, doubled, no_document, contracts]
+resources: { memory_mb: 512, seconds: 60, processors: 1 }
+permissions: { network: false, write_files: false }
+agent_brief: Ask for the end of the first term, how long it renews for and the notice period, all as the contract says them. Do not guess a notice period. The dates follow from the table and say nothing about what the contract text means.
+limitations:
+  - It reads a table of contracts and not their text. Whether a clause is valid, and how notice has to be given, is for a lawyer to say.
+  - Notice periods are counted in days. Ones like "three months to the end of a quarter" have to be turned into days first.
+  - Two contracts count as covering the same thing only when `covers` is the same word for word.
+  - The example is invented.

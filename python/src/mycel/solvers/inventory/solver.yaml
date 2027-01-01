@@ -29,6 +29,17 @@ outputs:
   policies:
     description: What to order now, and when to order again.
     columns: [sku, location, reorder_point, order_up_to, order_now, weekly_forecast, safety_stock, expected_service]
+relations:
+  - { table: inventory, from: { supplier: supplier }, is: SUPPLIES, to: { product: sku } }
+detects:
+  policies:
+    department: Supply chain
+    kind: below_reorder_point
+    subject: "{sku} {location}"
+    text: "{sku} is at or below its reorder point of {reorder_point}. Order {order_now}"
+    only: [order_now > 0]
+    entities: { product: sku, warehouse: location }
+    fix: { any: "Order {order_now} of {sku}." }
 compute: [highs]
 optional_compute: [cpsat, scip, z3]
 skills: [tables.read, forecasting.outlook, statistics.bootstrap_interval]

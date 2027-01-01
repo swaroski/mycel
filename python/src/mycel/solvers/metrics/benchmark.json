@@ -1,0 +1,80 @@
+{
+  "solver": "metric-watch",
+  "version": "1.0.0",
+  "mycel": "0.1.0",
+  "about": "Invented figures of a shop over 120 days, twelve to a set, with weekends, noise and slow growth. Four of each twelve change on a known day. No company's real figures were used.",
+  "python": "3.10.12",
+  "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+  "quick": false,
+  "model_tokens": 0,
+  "summary": {
+    "sets_that_pass_every_check": "100 of 100",
+    "changes_found": "397 of 400",
+    "false_finds": 14,
+    "first_day_within_2": "319 of 397",
+    "last_week_rule_found": "375 of 400",
+    "last_week_rule_false_finds": 901
+  },
+  "cases": [
+    {
+      "case": "large",
+      "sets": 20,
+      "changes": 80,
+      "sets_checked": 20,
+      "found": 80,
+      "first_day_within_2": 79,
+      "false_finds": 0,
+      "week_rule_found": 80,
+      "week_rule_false": 0,
+      "seconds": 3.7
+    },
+    {
+      "case": "small",
+      "sets": 20,
+      "changes": 80,
+      "sets_checked": 20,
+      "found": 80,
+      "first_day_within_2": 58,
+      "false_finds": 0,
+      "week_rule_found": 55,
+      "week_rule_false": 0,
+      "seconds": 3.7
+    },
+    {
+      "case": "noisy",
+      "sets": 20,
+      "changes": 80,
+      "sets_checked": 20,
+      "found": 78,
+      "first_day_within_2": 51,
+      "false_finds": 13,
+      "week_rule_found": 80,
+      "week_rule_false": 249,
+      "seconds": 3.9
+    },
+    {
+      "case": "counts",
+      "sets": 20,
+      "changes": 80,
+      "sets_checked": 20,
+      "found": 79,
+      "first_day_within_2": 51,
+      "false_finds": 1,
+      "week_rule_found": 80,
+      "week_rule_false": 565,
+      "seconds": 3.3
+    },
+    {
+      "case": "short",
+      "sets": 20,
+      "changes": 80,
+      "sets_checked": 20,
+      "found": 80,
+      "first_day_within_2": 80,
+      "false_finds": 0,
+      "week_rule_found": 80,
+      "week_rule_false": 87,
+      "seconds": 2.7
+    }
+  ]
+}

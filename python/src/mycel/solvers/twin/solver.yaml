@@ -35,6 +35,15 @@ outputs:
   constants:
     description: The constants with their ranges.
     columns: [constant, value, low, high, fitted, settled]
+detects:
+  alarms:
+    department: Operations
+    kind: "limit_{limit}"
+    subject: "{quantity}"
+    text: "{quantity} is foretold to cross its {limit} limit of {at} at time {time}"
+    certain: false
+    severity: { high: [time >= 0] }
+    entities: { quantity: quantity }
 compute: [scipy]
 skills: [tables.read, formulas.read, formulas.allowed]
 strategies:

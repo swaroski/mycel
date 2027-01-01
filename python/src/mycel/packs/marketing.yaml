@@ -1,0 +1,19 @@
+name: marketing
+version: 1.0.0
+title: Marketing
+about: Campaigns, what they cost and what they bring.
+checks:
+  - { solver: campaign-budget, asks: "Which ads lose money, and where should the budget go?" }
+  - { solver: metric-watch, asks: "Which daily figures changed suddenly, or broke a limit?" }
+playbooks:
+  campaign_loses_money:
+    - See on which day the cost of a conversion began to rise.
+    - See whether the page, the price or the stock of the product changed then.
+    - Compare with the other campaigns. Did all of them get dearer?
+  ad_without_stock:
+    - Find out when the product can be delivered again.
+    - See which other ads and mails promote it.
+  any:
+    - Look for what else changed on the day the figure changed.
+then:
+  campaign_loses_money: campaign-budget

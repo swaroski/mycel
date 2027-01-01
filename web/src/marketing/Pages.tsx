@@ -8,6 +8,7 @@ import { Button, DemoNote } from '../components/ui';
 import { Boundaries, EXAMPLES, H2, Packs, Section } from './HomeSections';
 import { REPO } from './Layout';
 import Scene, { SCENARIOS } from './Scene';
+import { SolversPage } from './Solvers';
 
 function useTitle(title: string) {
   useEffect(() => {
@@ -621,6 +622,7 @@ export default function Pages() {
   return (
     <Routes>
       <Route path="product" element={<Product />} />
+      <Route path="solvers" element={<SolversPage />} />
       <Route path="solutions" element={<SolutionIndex />} />
       <Route path="solutions/:slug" element={<Solution />} />
       <Route path="developers" element={<Developers />} />

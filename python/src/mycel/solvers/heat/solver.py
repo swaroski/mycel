@@ -64,7 +64,7 @@ class UrbanHeatAnalyzer(Solver):
     def _solve(d: Data, seconds: float, budget: float, weight: float, aim: str = "relief") -> tuple[compute.Outcome, dict[tuple[str, str], int]]:
         """The units of each measure in each district. Other aims want the least heat left in the
         `hottest` district, or the least `cost` that keeps the limit on it."""
-        m, tiny = compute.LinearModel(), 1e-6 / max(1.0, budget)
+        m, tiny = compute.LinearModel(), 1e-9 / max(1.0, budget)
         x = {k: m.var(0, most, {"relief": cost * tiny, "cost": cost, "hottest": 0}[aim]) for k, (cost, _, most) in d.options.items()}
         worst = m.var(0, math.inf, 1, False) if aim == "hottest" else None
         everyone = sum(r["people"] + (weight - 1) * r["vulnerable"] for r in d.districts) or 1.0
@@ -80,7 +80,7 @@ class UrbanHeatAnalyzer(Solver):
                 m.add({**cooled, felt: -1}, 0)
         if aim != "cost":
             m.add({v: d.options[k][0] for k, v in x.items()}, high=budget)
-        found = m.solve("highs", seconds)
+        found = m.solve_in_turn(seconds)
         return found, {k: int(found.values[v]) for k, v in x.items() if found.values and found.values[v] > 0.5}
 
     @staticmethod

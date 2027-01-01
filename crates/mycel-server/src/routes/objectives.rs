@@ -194,6 +194,7 @@ pub async fn create(
         one_agent: body.one_agent,
         tools,
         agent,
+        bounds: None,
         continued: false,
     };
     match orchestrate::submit_in(&state, project, request).await {

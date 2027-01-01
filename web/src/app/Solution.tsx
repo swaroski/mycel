@@ -9,7 +9,7 @@ type Row = Record<string, unknown>;
 const heading = 'serif text-[18px]';
 const rowsOf = (v: unknown): Row[] => (Array.isArray(v) && v.length > 0 && v.every((r) => r && typeof r === 'object' && !Array.isArray(r)) ? (v as Row[]) : []);
 
-function save(name: string, rows: Row[]) {
+export function save(name: string, rows: Row[]) {
   const url = URL.createObjectURL(new Blob([csv(rows)], { type: 'text/csv' }));
   const a = Object.assign(document.createElement('a'), { href: url, download: `${name}.csv` });
   a.click();
@@ -705,7 +705,34 @@ function Questions({ solution }: { solution: Row }) {
 }
 
 /** One line per day, with the days that cost more shaded. */
-function Daily({ service, points, rises }: { service: string; points: { day: string; cost: number }[]; rises: Row[] }) {
+const EFFECTS: Record<string, string> = { worse: 'for the worse', better: 'for the better', unknown: 'good or bad is not known' };
+
+function Figures({ solution }: { solution: Row }) {
+  const changes = rowsOf(solution.changes), limits = rowsOf(solution.limits), gaps = rowsOf(solution.gaps);
+  const called = (r: Row) => [r.metric, r.group].filter(Boolean).join(', ');
+  const chart = (solution.chart ?? []) as { metric: string; group: string; start: string; values: number[] }[];
+  const day = (start: string, i: number) => new Date(Date.parse(start) + i * 86_400_000).toISOString().slice(0, 10);
+  return (
+    <>
+      <Section name="What changed suddenly" rows={changes.map((r) => Object.fromEntries(Object.entries(r).filter(([k]) => !['compared_with', 'change_size'].includes(k))))} about="Each is compared with the same weekdays in the weeks before it.">
+        {changes.length === 0 && <p className="py-3 text-[13.5px]">No figure changed suddenly.</p>}
+        <ul>
+          {changes.slice(0, 30).map((r) => (
+            <li key={`${called(r)}|${r.from}`} className="border-b border-line py-3 last:border-0">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-4"><b className="font-semibold">{called(r)} {String(r.direction)} <span className={'ml-1 ' + wash}>{r.over ? 'over' : 'still lasts'}</span></b>{r.change != null && <span className="num serif text-[16px]">{Number(r.change) > 0 ? '+' : ''}{Math.round(Number(r.change) * 100)}%</span>}</div>
+              <p className="mt-0.5 text-[13.5px]"><span className="num">{metricText('v', r.before)}</span> a day before, <span className="num">{metricText('v', r.after)}</span> {r.over ? `from ${r.from} to ${r.to}` : `since ${r.from}`}, {EFFECTS[String(r.effect)]}{r.money ? <>. Worth <span className="num">{metricText('v', r.money)}</span> so far</> : ''}.</p>
+            </li>
+          ))}
+        </ul>
+      </Section>
+      {limits.length > 0 && <Section name="Limits" rows={limits}><Table rows={limits.map((r) => ({ figure: called(r), state: r.state === 'near' ? 'will be broken' : 'broken', limit: `${r.side === 'low' ? 'at least' : 'at most'} ${r.limit}`, now: r.value, day: r.day }))} /></Section>}
+      {chart.length > 0 && <Section name="Day by day" about="The shaded days are the changes. Each figure has a scale of its own.">{chart.map((c) => <Daily key={called(c as unknown as Row)} service={called(c as unknown as Row)} what="Value" points={c.values.map((cost, i) => ({ day: day(c.start, i), cost }))} rises={changes.filter((r) => r.metric === c.metric && r.group === c.group)} />)}</Section>}
+      {gaps.length > 0 && <Section name="Days without a value" rows={gaps}><Table rows={gaps} /></Section>}
+    </>
+  );
+}
+
+function Daily({ service, points, rises, what = 'Cost' }: { what?: string; service: string; points: { day: string; cost: number }[]; rises: Row[] }) {
   const [w, h] = [640, 150];
   const top = Math.max(...points.map((p) => p.cost), 1e-9);
   const x = (i: number) => 8 + (i / Math.max(1, points.length - 1)) * (w - 16);
@@ -714,7 +741,7 @@ function Daily({ service, points, rises }: { service: string; points: { day: str
   return (
     <figure className="mt-3">
       <figcaption className="text-[13px] font-semibold">{service}</figcaption>
-      <svg viewBox={`0 0 ${w} ${h}`} className="mt-1 w-full rounded-[8px] border-[1.5px] border-ink bg-surface" role="img" aria-label={`Cost of ${service} by day, at most ${metricText('v', top)}. The table of rises has the numbers.`}>
+      <svg viewBox={`0 0 ${w} ${h}`} className="mt-1 w-full rounded-[8px] border-[1.5px] border-ink bg-surface" role="img" aria-label={`${what} of ${service} by day, at most ${metricText('v', top)}. The list above has the numbers.`}>
         {rises.map((r) => <rect key={String(r.from)} x={x(Math.max(0, at(r.from) - 0.5))} width={Math.max(4, x(at(r.to) + 0.5) - x(at(r.from) - 0.5))} y={0} height={h} className="fill-lilac-wash" />)}
         <line x1={8} x2={w - 8} y1={y(0)} y2={y(0)} className="stroke-line-2" />
         <polyline points={points.map((p, i) => `${x(i).toFixed(1)},${y(p.cost).toFixed(1)}`).join(' ')} fill="none" strokeLinejoin="round" strokeWidth={2} className="stroke-brand" />
@@ -867,6 +894,7 @@ export function SolutionView({ solver, solution, outputs = {} }: { solver: strin
   if (solver === 'hypothesis-finder' && Array.isArray(solution.hypotheses)) return <Hypotheses solution={solution} />;
   if (solver === 'agent-review' && Array.isArray(solution.problems)) return <AgentProblems solution={solution} />;
   if (solver === 'spending-review' && Array.isArray(solution.questions)) return <Questions solution={solution} />;
+  if (solver === 'metric-watch' && Array.isArray(solution.changes)) return <Figures solution={solution} />;
   if (solver === 'cloud-costs' && Array.isArray(solution.rises)) return <Bill solution={solution} />;
   if (solver === 'code-repair' && Array.isArray(solution.failing)) return <Fix solution={solution} />;
   if (solver === 'literature-finder' && Array.isArray(solution.studies)) return <Papers solution={solution} />;

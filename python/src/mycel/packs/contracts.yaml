@@ -1,0 +1,20 @@
+name: contracts
+version: 1.0.0
+title: Contracts and deadlines
+about: Notice dates, renewals and missing documents. It reads dates from your list and gives no legal advice.
+checks:
+  - { solver: contract-calendar, asks: "Which contracts renew or end soon, and which are paid after their end?" }
+playbooks:
+  notice_due:
+    - Ask the people who use it whether it is still needed.
+    - Read in the contract how notice has to be given, and to which address.
+    - Get another offer before you decide.
+  paid_after_end:
+    - Look for a newer contract or an email that extended the old one.
+    - See who approves these payments.
+  covered_twice:
+    - Count who used each of the two in the last month.
+  any:
+    - Compare the dates in the list with the signed contract.
+    - Have somebody who knows the law read any clause you are not sure of.
+then: {}

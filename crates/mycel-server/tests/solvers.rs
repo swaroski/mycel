@@ -825,3 +825,144 @@ async fn a_watched_roster_is_replanned_when_somebody_falls_ill() {
     assert_eq!(http.get(format!("{base}/api/watches/{id}/history")).send().await.unwrap().status(), 409);
     let _ = std::fs::remove_dir_all(format!("{file}-solves"));
 }
+
+/// Scenario A of the plan: a payment made twice is found, explained, approved,
+/// put right and proved gone by the next month's files.
+#[tokio::test]
+#[ignore = "needs MYCEL_TEST_PYTHON"]
+async fn a_problem_is_followed_from_the_finding_to_the_proof() {
+    let state = server("cat nothing.txt").await;
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let base = format!("http://{}", listener.local_addr().unwrap());
+    let app = routes::router(state.clone()).merge(routes::federation(state.clone()));
+    tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+    let http = reqwest::Client::new();
+    let post = |path: String, body: Value| {
+        let call = http.post(format!("{base}{path}")).json(&body);
+        async move {
+            let answer = call.send().await.unwrap();
+            (answer.status().as_u16(), answer.text().await.unwrap())
+        }
+    };
+    let read = |path: String| {
+        let call = http.get(format!("{base}{path}"));
+        async move { call.send().await.unwrap().json::<Value>().await.unwrap() }
+    };
+    let invoices = "invoice_id,vendor,date,due_date,total\nA-1,Acme Ltd,2025-01-01,2025-01-31,100.00\nA-2,Birch Ltd,2025-01-02,2025-02-01,250.00\n";
+    let twice = "payment_id,date,payee,amount,reference\nP1,2025-01-20,Acme Ltd,100.00,A-1\nP2,2025-01-21,Birch Ltd,250.00,A-2\nP3,2025-01-28,Birch Ltd,250.00,A-2\n";
+    let audit = |payments: String| {
+        let encode = |text: &str| base64::engine::general_purpose::STANDARD.encode(text);
+        let body = json!({ "solver": "document-audit", "problem": { "objective": "find what is wrong", "datasets": { "invoices": "invoices.csv", "payments": "payments.csv" } }, "files": [{ "name": "invoices.csv", "content": encode(invoices) }, { "name": "payments.csv", "content": encode(&payments) }] });
+        let (state, call) = (state.clone(), post("/api/solves".into(), body));
+        async move {
+            let id = serde_json::from_str::<Value>(&call.await.1).unwrap()["id"].as_str().unwrap().to_string();
+            assert_eq!(finished(&state, &id).await["status"], "solved");
+            id
+        }
+    };
+
+    let first = audit(twice.into()).await;
+    assert!(read("/api/problems".into()).await["problems"].as_array().unwrap().is_empty(), "nothing is taken in unasked");
+    let (status, counts) = post(format!("/api/solves/{first}/problems"), json!({})).await;
+    assert_eq!((status, counts.contains("\"new\":1")), (200, true), "{counts}");
+    assert!(post(format!("/api/solves/{first}/problems"), json!({})).await.1.contains("\"again\":0"), "the same run is not counted twice");
+    let all = read("/api/problems".into()).await;
+    assert_eq!((&all["problems"][0]["kind"], &all["problems"][0]["state"], &all["exposure"]), (&json!("possible_duplicate_payment"), &json!("DETECTED"), &json!({ "confirmed": 0.0, "suspected": 250.0, "opportunity": 0.0 })), "{all}");
+    let id = all["problems"][0]["id"].as_str().unwrap().to_string();
+
+    // An agent proposes over MCP, and can neither approve nor close.
+    let mcp = |arguments: Value| post("/mcp".into(), json!({ "jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": { "name": "mycel_add_to_problem", "arguments": arguments } }));
+    let said = mcp(json!({ "id": id, "act": "cause", "text": "The invoice was paid again in the next payment run", "because": "P2 and P3 are a week apart with the same reference" })).await.1;
+    assert!(said.contains("version") && !said.contains("\"isError\":true"), "{said}");
+    for act in [json!({ "id": id, "act": "approve" }), json!({ "id": id, "act": "confirm", "saw": "I checked it and it is gone" }), json!({ "id": id, "act": "dismiss", "why": "not needed" })] {
+        assert!(mcp(act).await.1.contains("for a person"));
+    }
+
+    let act = |act: Value| {
+        let (view, path) = (read(format!("/api/problems/{id}")), format!("/api/problems/{id}"));
+        let post = &post;
+        async move { post(path, json!({ "version": view.await["version"], "do": act })).await }
+    };
+    assert_eq!(post(format!("/api/problems/{id}"), json!({ "version": 1, "do": { "act": "investigate" } })).await.0, 409, "nobody acts on an old view");
+    assert_eq!(act(json!({ "act": "done", "note": "it is paid back" })).await.0, 400, "nothing is done before it is approved");
+    for step in [json!({ "act": "triage", "owner": "Ana" }), json!({ "act": "investigate" }), json!({ "act": "judge", "cause": 0, "verdict": "supported", "why": "Both runs list the invoice" }), json!({ "act": "choose", "plan": 0 }), json!({ "act": "approve" }), json!({ "act": "done", "note": "Birch Ltd paid 250.00 back" })] {
+        let (status, why) = act(step.clone()).await;
+        assert_eq!(status, 200, "{step}: {why}");
+    }
+
+    // An agent carries out what was approved, once at a time. It leaves the verdict to a person.
+    let begin = format!("/api/problems/{id}/carry-out");
+    assert_eq!(post(begin.clone(), json!({ "version": read(format!("/api/problems/{id}")).await["version"] })).await.0, 400, "it is done, so there is nothing to carry out");
+
+    // The files of before prove nothing. Newer ones without the payment do.
+    let same = audit(twice.into()).await;
+    post(format!("/api/solves/{same}/problems"), json!({})).await;
+    assert_eq!(read(format!("/api/problems/{id}")).await["state"], "REOPENED", "it is still there, so the fix did not work");
+    for step in [json!({ "act": "choose", "plan": 0 }), json!({ "act": "approve" })] {
+        assert_eq!(act(step).await.0, 200);
+    }
+    let version = read(format!("/api/problems/{id}")).await["version"].clone();
+    let (first, second) = tokio::join!(post(begin.clone(), json!({ "version": version })), post(begin.clone(), json!({ "version": version })));
+    let mut both = [first.0, second.0];
+    both.sort();
+    assert!(both[0] == 202 && both[1] >= 400, "two clicks start it once: {both:?}");
+    let now = read(format!("/api/problems/{id}")).await;
+    assert_eq!((now["carried"].as_array().unwrap().len(), now["work"].as_array().unwrap().iter().filter(|w| w["for"] == "plan").count(), &now["state"]), (1, 1, &json!("EXECUTING")), "{now}");
+    assert_eq!(act(json!({ "act": "done", "note": "Now they really did" })).await.0, 200);
+    let newer = audit(format!("{twice}P4,2025-02-03,Birch Ltd,-250.00,A-2\n")).await;
+    let (_, counts) = post(format!("/api/solves/{newer}/problems"), json!({})).await;
+    let end = read(format!("/api/problems/{id}")).await;
+    assert_eq!((&end["state"], &end["proof"]["how"], &end["proof"]["solve"]), (&json!("RESOLVED"), &json!("run"), &json!(newer)), "{counts} {end}");
+    let log: Vec<String> = end["history"].as_array().unwrap().iter().map(|s| s["to"].as_str().unwrap().to_string()).collect();
+    assert_eq!(log, ["DETECTED", "TRIAGED", "INVESTIGATING", "ROOT_CAUSE_IDENTIFIED", "SOLUTIONS_GENERATED", "AWAITING_APPROVAL", "EXECUTING", "VERIFYING", "REOPENED", "SOLUTIONS_GENERATED", "AWAITING_APPROVAL", "EXECUTING", "VERIFYING", "RESOLVED"]);
+
+    // What it brought is measured once, and the map shows who is behind the problems.
+    let gain = json!({ "act": "gain", "kind": "recovered", "amount": 250, "measured": "Bank statement of February", "from": "2025-02-01", "until": "2025-02-28" });
+    assert_eq!((act(gain.clone()).await.0, act(gain).await.0), (200, 400));
+    let impact = read("/api/impact".into()).await;
+    assert_eq!((&impact["measured"]["net"], &impact["no_longer_at_stake"]["proved_by_a_check"], &impact["proved"], &impact["came_back"]), (&json!(250.0), &json!(250.0), &json!(1), &json!(1)), "{impact}");
+    let months = impact["months"].as_array().unwrap();
+    let sum = |key: &str| months.iter().map(|m| m[key].as_f64().unwrap()).sum::<f64>();
+    let gained = months.iter().find(|m| m["month"] == "2025-02").unwrap();
+    assert!(gained["net"] == 250.0 && (sum("net"), sum("proved"), sum("came_back")) == (250.0, 1.0, 1.0) && sum("found") >= 1.0, "{impact}");
+    let map = read("/api/map".into()).await;
+    let birch = map["things"].as_array().unwrap().iter().find(|t| t["name"] == "Birch Ltd").unwrap_or_else(|| panic!("{map}"));
+    assert_eq!(birch["type"], "supplier");
+    let birch = read(format!("/api/map/{}", birch["id"].as_str().unwrap())).await;
+    assert!(birch["links"].as_array().unwrap().iter().any(|l| l["name"] == "P3" && l["relation"] == "PAID_TO" && l["outward"] == false && l["place"] == "payments, line 4"), "{birch}");
+
+    // Packs say how to look into it, and several problems can be dealt with as one.
+    let packs = read("/api/solvers".into()).await["packs"].clone();
+    assert!(packs.as_array().unwrap().iter().any(|p| p["name"] == "finance"));
+    let open = read("/api/problems".into()).await["problems"].clone();
+    assert!(!read(format!("/api/problems/{}", open[0]["id"].as_str().unwrap())).await["playbook"].as_array().unwrap().is_empty());
+    let both = json!({ "title": "Two at once", "criterion": "Both are gone", "parts": [open[0]["id"]] });
+    let made = http.post(format!("{base}/api/problems")).json(&both).send().await.unwrap();
+    assert_eq!(made.status(), 201);
+    let made: Value = made.json().await.unwrap();
+    assert_eq!(read(format!("/api/problems/{}", open[0]["id"].as_str().unwrap())).await["parent"], made["id"]);
+    // A part belongs to one only, and a refusal leaves nothing behind.
+    let before = read("/api/problems".into()).await["problems"].as_array().unwrap().len();
+    assert_eq!(http.post(format!("{base}/api/problems")).json(&both).send().await.unwrap().status(), 400);
+    assert_eq!(read("/api/problems".into()).await["problems"].as_array().unwrap().len(), before);
+
+    // Under watch, news is looked at and taken in without anybody asking.
+    let (_, watch) = post("/api/watches".into(), json!({ "solve": newer, "name": "Payments" })).await;
+    let watch: Value = serde_json::from_str(&watch).unwrap();
+    let (status, event) = {
+        let call = http.post(format!("{base}{}", watch["path"].as_str().unwrap())).bearer_auth(watch["token"].as_str().unwrap()).json(&json!({ "add": { "payments": [{ "payment_id": "P9", "date": "2025-02-10", "payee": "Nobody Inc", "amount": "75.00", "reference": "" }] } }));
+        let answer = call.send().await.unwrap();
+        (answer.status().as_u16(), answer.text().await.unwrap())
+    };
+    assert_eq!(status, 202, "{event}");
+    let mut found = Value::Null;
+    for _ in 0..300 {
+        found = read("/api/problems".into()).await;
+        if found["problems"].as_array().unwrap().iter().any(|p| p["subject"] == "P9") {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    assert!(found["problems"].as_array().unwrap().iter().any(|p| p["subject"] == "P9"), "{found}");
+    assert!(state.audit_status().1, "every step is in the audit log");
+}

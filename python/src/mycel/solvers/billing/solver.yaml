@@ -20,6 +20,19 @@ outputs:
   services:
     description: What each service cost.
     columns: [service, total, first_weeks_per_day, last_weeks_per_day]
+relations:
+  - { table: bill, from: { resource: resource }, is: PART_OF, to: { service: service } }
+  - { table: bill, from: { service: service }, is: RUNS_IN, to: { region: region } }
+detects:
+  rises:
+    department: Technology
+    kind: cost_rise
+    subject: "{service}"
+    text: "{service} went from {before_per_day} to {after_per_day} a day between {from} and {to}"
+    only: [over == False]
+    amount: extra
+    entities: { service: service }
+    fix: { any: "Look at the region and the resource that grew most, and switch off or shrink what nobody needs." }
 compute: []
 skills: [tables.read, anomalies.rises]
 strategies:

@@ -118,3 +118,13 @@ def test_a_published_solver_can_bring_skills_of_its_own(tmp_path, monkeypatch, c
     (other / "skills.py").write_text(text.format("tables.read"))
     assert "route-cleaner.twice" in skills() and skills()["tables.read"].run.__module__ == "mycel.skills.tables"
     assert "bad-one do not load: the skill tables.read has to be named after" in capsys.readouterr().err
+
+
+def test_a_decimal_comma_is_refused_and_not_read_as_thousands():
+    from mycel.skills import tables
+
+    for raw, value in {"1,894.00": 1894, "12,34,567": 1234567, "(1,200)": -1200, "894": 894}.items():
+        assert tables.number(raw) == value
+    for raw in ("1894,00", "1.894,00", "12,5", "1,23", ",5", "1,8945"):
+        with pytest.raises(ValueError, match="comma|number"):
+            tables.number(raw)

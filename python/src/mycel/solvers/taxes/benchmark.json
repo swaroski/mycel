@@ -1,0 +1,63 @@
+{
+  "solver": "tax-records",
+  "version": "1.0.0",
+  "mycel": "0.1.0",
+  "about": "Invented books of 400 payments with known gaps: lost receipts, wrong sales tax and returns that differ. Equal amounts on near days are common on purpose. No company's real books were used.",
+  "python": "3.10.12",
+  "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+  "quick": false,
+  "model_tokens": 0,
+  "summary": {
+    "books_that_pass_every_check": "60 of 60",
+    "receipts_really_lost": 2625,
+    "payments_called_missing": 2625,
+    "first_fit_calls_missing": 2841,
+    "tax_errors_found": "528 of 528",
+    "wrong_returns_found": "37 of 37",
+    "false_finds": 0
+  },
+  "cases": [
+    {
+      "case": "tidy",
+      "books": 20,
+      "pass_every_check": 20,
+      "receipts_lost": 257,
+      "called_missing": 257,
+      "first_fit_called_missing": 267,
+      "tax_errors": 175,
+      "tax_errors_found": 175,
+      "returns_wrong": 13,
+      "returns_found": 13,
+      "false_finds": 0,
+      "seconds": 2.2
+    },
+    {
+      "case": "untidy",
+      "books": 20,
+      "pass_every_check": 20,
+      "receipts_lost": 1566,
+      "called_missing": 1566,
+      "first_fit_called_missing": 1574,
+      "tax_errors": 177,
+      "tax_errors_found": 177,
+      "returns_wrong": 12,
+      "returns_found": 12,
+      "false_finds": 0,
+      "seconds": 2.2
+    },
+    {
+      "case": "subscriptions",
+      "books": 20,
+      "pass_every_check": 20,
+      "receipts_lost": 802,
+      "called_missing": 802,
+      "first_fit_called_missing": 1000,
+      "tax_errors": 176,
+      "tax_errors_found": 176,
+      "returns_wrong": 12,
+      "returns_found": 12,
+      "false_finds": 0,
+      "seconds": 2.8
+    }
+  ]
+}

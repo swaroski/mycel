@@ -264,6 +264,7 @@ impl AppState {
         if let Some(solvers) = &solvers {
             tools.push(Arc::new(crate::solvers::Solve { solvers: solvers.clone(), shell: shell.clone() }));
             tools.push(Arc::new(crate::watch::Tell { state: itself.clone() }));
+            tools.push(Arc::new(crate::problems::Case { state: itself.clone() }));
         }
         let desk = crate::changes::Desk::open(desk, secrets, &db).await?;
         let mail = mail.map(|config| Mailbox::new(db.clone(), config)).transpose()?.map(|m| m.with_desk(desk.is_some()));
@@ -522,7 +523,7 @@ impl AppState {
     }
 }
 
-async fn load<T: DeserializeOwned>(db: &Db, key: &'static str) -> anyhow::Result<Option<T>> {
+pub(crate) async fn load<T: DeserializeOwned>(db: &Db, key: &'static str) -> anyhow::Result<Option<T>> {
     let json: Option<String> = db
         .run(move |conn| {
             conn.query_row("SELECT value FROM runtime_state WHERE key = ?1", [key], |r| r.get(0))
@@ -553,6 +554,7 @@ rules:
   - { action: tool.shell_exec, resource: "sandbox://*", effect: allow }
   - { action: solver.run, resource: "solver://*", effect: allow }
   - { action: watch.tell, resource: "watch://*", effect: allow }
+  - { action: problem.note, resource: "problem://*", effect: allow }
   - { action: web.fetch, resource: "https://*", effect: allow }
   - { action: web.download, resource: "https://*", effect: allow }
   - { action: browser.read, resource: "https://*", effect: allow }

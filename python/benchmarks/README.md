@@ -1,6 +1,6 @@
 # Benchmark results
 
-Measured from 2026-12-28 to 2026-12-30 with Python 3.10 on a 12-core WSL2 machine with 9 GB of
+Measured from 2026-12-28 to 2027-01-01 with Python 3.10 on a 12-core WSL2 machine with 9 GB of
 memory. The JSON files beside this page, or `benchmark.json` in a solver's folder, hold the same rows. Run
 `mycel benchmark <solver>` to repeat them. No language model was used.
 
@@ -726,11 +726,135 @@ Mandl's network of 15 stops, with 10 line plans published for it. All 10 answers
 best or within 1% of it. Passengers spend 3.2% less time on average than when buses go one by one to the
 fullest line. The number of buses and their size are ours, so the times cannot be compared with those in the papers.
 
-## Solvers without a benchmark
+## water-optimizer
 
-`water-optimizer`, `carbon-optimizer`, `urban-heat-analyzer`, `food-rescue`, `disaster-logistics`,
-`housing-planner`, `education-planner` and `poverty-intervention` have only been tested. On small
-cases, the tests compare the answer with every possible one, or with one worked out in another way.
+The Rio Grande at Otowi Bridge in New Mexico, month by month from 1990 to 2019 (US Geological
+Survey), with an invented reservoir, a well and three users. In all 6 cases, from no reservoir to one that
+holds 16 months of flow, the plan is worth exactly as much as the best one found by a network flow
+algorithm. Cutting everyone by the same share brings 3% to 15% less.
+
+## housing-planner
+
+Ten patterns of who fits where, taken from sparse matrices in the
+[SuiteSparse collection](https://sparse.tamu.edu), with 193 to 1,270 households. The solver houses as many as the
+collection says is possible in all 10. Going down the list without moving anyone falls short in
+8 of them, by up to 15%. The order of need is not measured.
+
+## disaster-logistics
+
+The road networks of Sioux Falls and Anaheim, with invented depots, stocks and priorities. In all 5 cases
+the waiting equals the least one found by a network flow algorithm. Serving the most urgent
+place first is within 0.6% of it. There is one item, and truck hours are not limited.
+
+## education-planner
+
+Seven small knapsack problems with published best answers (Burkardt), read as topics with hours
+and marks. The solver finds the best in all 7, where taking the most value per hour first finds it in 1.
+Reviews and topics that build on others are only tested on small cases.
+
+## poverty-intervention
+
+The same seven problems and an eighth of 24 items, read as programmes with setup costs. The solver finds
+the best in all 8. The effects are taken as certain, so the odds it gives are not measured.
+
+## food-rescue
+
+Twelve orienteering problems of Tsiligirides (1984), where one van collects as much as it can on its way to one
+charity within a time limit. The best scores are from a
+[thesis at TalTech](https://digikogu.taltech.ee/en/Download/e884acce-52bd-4b7a-82ee-cdfd9efdbcd0).
+
+| set | limit | found | published best |
+|---|---|---|---|
+| 1 | 15 | 45 | 45 |
+| 1 | 35 | 135 | 135 |
+| 1 | 55 | 200 | 205 |
+| 1 | 73 | 265 | 265 |
+| 2 | 15 | 120 | 120 |
+| 2 | 27 | 230 | 230 |
+| 2 | 38 | 355 | 360 |
+| 3 | 20 | 200 | 200 |
+| 3 | 40 | 430 | 430 |
+| 3 | 60 | 570 | 580 |
+| 3 | 80 | 700 | 710 |
+| 3 | 100 | 800 | 800 |
+
+The solver plans in whole minutes and rounds each drive up, so a few of the published scores may be out of
+its reach. Its first run was up to 14% below them. The search now tries more changes and
+accepts a worse round for a while, which was tuned on three of these cases. Shares between
+charities and days with several vans are only tested on small cases.
+
+## urban-heat-analyzer
+
+Six knapsack problems of 400 items that Jooken, Leyman and De Causmaecker made to be hard for
+optimizers (2022). Every item is a district with one measure. The solver finds the published best in all 6. Its first run
+called an answer proven that was 0.02% below the best, because HiGHS stops early when all the
+figures are small. That is mended for every solver that uses it. How well a measure cools a real city is not measured.
+
+## carbon-optimizer
+
+The same six problems turned round, so that the cheapest measures have to reach a target. The solver finds
+the published best in 5. In the sixth it ran out of time 2 units above 38.9 million, and says that it is not proven.
+Plans over several years, and measures that need others, are only tested on small cases.
+
+Both solvers hand over to SCIP when HiGHS has not finished after half the time. Without SCIP
+installed, two of the six are not solved to the end.
+
+## metric-watch
+
+100 invented sets of 12 daily figures over 120 days, with weekends, noise and slow growth. In each
+set, 4 figures change on a known day. The solver finds 397 of the 400 changes and raises 14 false
+alarms. It names the first day within two days in 319 of the 397. Comparing each week with the last
+finds 375 and raises 901 false alarms.
+
+## tax-records
+
+60 invented books of 400 payments, where equal amounts on near days are common on purpose. The
+solver calls exactly the 2,625 payments undocumented whose receipts were lost. Taking the first
+receipt that fits calls 2,841. It finds all 528 wrong taxes and all 37 wrong returns, and reports
+none that are right.
+
+## contract-calendar
+
+300 invented lists of 60 contracts, seen from a known day. The day for notice was fixed first and the
+contract written around it. The solver names all 4,170 contracts that need a decision within 60 days,
+each with the right day, and no other. A calendar reminder 30 days before the end date written in the
+contract comes in time for 677 of them, because most have renewed since or have a longer notice period.
+
+## customer-watch
+
+60 invented shops with 200 customers over two years. Each customer buys at a rhythm of their own, and
+about a fifth leave on a known day.
+
+| how evenly customers buy | left | found | wrongly named | found by "nothing for 90 days" | wrongly named by it |
+|---|---|---|---|---|---|
+| steadily | 773 | 718 | 13 | 660 | 5 |
+| as usual | 756 | 698 | 32 | 664 | 47 |
+| irregularly | 748 | 652 | 69 | 649 | 158 |
+
+In 18 of these shops we looked at the 63 customers it misses. 24 had fewer than four orders, so they
+have no rhythm to compare with. Most of the others had left so shortly before the last day that their
+silence was not unusual yet.
+When customers buy very irregularly it finds hardly more than the simple rule, with fewer false names.
+
+## hours-review
+
+80 invented timesheets of 30 people over 12 weeks, half of them with night shifts. They keep every
+limit except for 2,000 planted faults: steady overtime, short rest, long days, overlaps and shifts
+during leave. The solver finds all of them and reports nothing else. The faults are clear ones, so
+this shows that the arithmetic is right. Adding up each week finds none of them.
+
+## profit-finder
+
+60 invented shops with 40 products that all look profitable in the price list. In each, six lose money
+through discounts, returns or the cost of sending, and two of these come back too often. The solver
+finds all 360 with the right cause, and all 120 that come back too often, without a false one. The
+losses are clear ones here. Close to zero, the answer depends on how exact your costs are.
+
+## campaign-budget
+
+80 invented shops with 8 campaigns over 26 weeks, whose true answer to ads is known. The plans reach
+80% of the best possible gain, and the usual rule 72%. The solver promises 1.15 for each 1.00 that
+comes true, so it is somewhat too hopeful. The real gain lay in the range it gave in 71 of 80 shops.
 
 ## document-audit
 

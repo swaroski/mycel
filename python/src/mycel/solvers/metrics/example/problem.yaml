@@ -1,0 +1,5 @@
+solver: metric-watch
+objective: Find what changed in the daily figures of an invented web shop
+datasets:
+  readings: readings.csv
+  goals: goals.csv
