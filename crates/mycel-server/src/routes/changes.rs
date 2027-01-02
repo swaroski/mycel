@@ -59,10 +59,22 @@ pub struct Request {
     pub text: String,
 }
 
+/// Somebody with a sign-in of their own acts under that name alone.
+fn is(by: &str) -> bool {
+    crate::people::name().is_none_or(|name| name == by)
+}
+
+fn not_you() -> Response {
+    (StatusCode::FORBIDDEN, "You are signed in under another name. Choose your own.").into_response()
+}
+
 pub async fn create(State(state): State<Arc<AppState>>, Json(body): Json<Request>) -> Response {
     let Some(desk) = &state.desk else { return missing() };
     if !desk.staff.iter().any(|s| s.name == body.by) {
         return (StatusCode::BAD_REQUEST, "Say who you are first.").into_response();
+    }
+    if !is(&body.by) {
+        return not_you();
     }
     if body.text.trim().is_empty() {
         return (StatusCode::BAD_REQUEST, "Paste the client's request.").into_response();
@@ -81,6 +93,9 @@ pub struct Asked {
 }
 
 pub async fn act(State(state): State<Arc<AppState>>, Path(id): Path<String>, Json(body): Json<Asked>) -> Response {
+    if !is(&body.by) {
+        return not_you();
+    }
     match changes::act(&state, &id, &body.by, body.act).await {
         Ok(()) => StatusCode::NO_CONTENT.into_response(),
         Err(Refused::Moved) => (StatusCode::CONFLICT, "This has changed since you opened it. Look at it again.").into_response(),

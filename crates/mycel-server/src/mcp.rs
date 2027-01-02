@@ -222,7 +222,7 @@ async fn call(state: &Arc<AppState>, name: &str, args: &Value, partner: Option<&
             let mut what = args.as_object().cloned().unwrap_or_default();
             let id = what.remove("id").and_then(|v| v.as_str().map(String::from)).ok_or("id is required")?;
             let act = serde_json::from_value(what.into()).map_err(|e| format!("that cannot be added: {e}"))?;
-            problems::act(state, &id, "an outside agent", None, act).await.map(|version| json!({ "version": version })).map_err(|e| e.to_string())
+            problems::act(state, &id, Some("an outside agent"), None, act).await.map(|version| json!({ "version": version })).map_err(|e| e.to_string())
         }
         "mycel_track_problems" if partner.is_none() => problems::track(state, args["solve"].as_str().unwrap_or_default()).await,
         other => Err(format!("unknown tool {other:?}")),

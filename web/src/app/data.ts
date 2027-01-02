@@ -1,6 +1,6 @@
 /** One place that decides, per screen, whether data comes from the Mycel server or the demonstration set. */
 import { createContext, useContext, useEffect, useState } from 'react';
-import { listAutomations, listEvents, listPendingApprovals, listWorkspaces, subscribeEvents, type WsEvent } from '../lib/api';
+import { listAutomations, listEvents, listPendingApprovals, listWorkspaces, subscribeEvents, type Session, type WsEvent } from '../lib/api';
 import { useRemote, type Remote } from '../lib/hooks';
 import { SCENARIOS, type Scenario } from '../marketing/Scene';
 import { WORK, type DemoWork, type WorkState } from './demo';
@@ -9,6 +9,15 @@ import { buildSwarm, demoEvents, ended, type GNode, type Swarm } from './swarm';
 export type Org = 'local' | 'demo';
 export const OrgCtx = createContext<{ org: Org; setOrg: (o: Org) => void }>({ org: 'demo', setOrg: () => {} });
 export const useOrg = () => useContext(OrgCtx);
+
+export const MeCtx = createContext<Session>({ required: false, signed_in: true, role: 'owner' });
+export const useMe = () => useContext(MeCtx);
+/** Whether this person may approve. The server checks it again. */
+export const useDecides = () => {
+  const { org } = useOrg();
+  const { role } = useMe();
+  return org === 'demo' || (role !== 'reader' && role !== 'member');
+};
 
 export interface Row extends Partial<Omit<DemoWork, 'id' | 'objective' | 'state'>> {
   id: string;

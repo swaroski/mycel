@@ -1,9 +1,11 @@
 name: people
-version: 1.0.0
+version: 1.1.0
 title: People and hours
-about: Overtime, rest and timesheets. It looks at hours and never rates a person.
+about: Overtime, missing skills and the posts to open. It looks at hours, skills and numbers of posts, and never rates a person.
 checks:
   - { solver: hours-review, asks: "Who works more than agreed, and where was rest too short?" }
+  - { solver: skills-planner, asks: "Which skills are missing or hang on one person, and who could learn them?" }
+  - { solver: hiring-planner, asks: "How many posts do we open, and by when?" }
 playbooks:
   steady_overtime:
     - Ask the person what the extra hours go into.
@@ -13,6 +15,14 @@ playbooks:
     - Look at the plan. Was the late shift planned, or did it run over?
   hours_clash:
     - Compare the entry with the plan and with the leave that was approved.
+  role_short:
+    - Hold the hours of work ahead against the same months of last year.
+    - See whether overtime or an empty post in another team already covers part of it.
+  skill_missing:
+    - Ask the team who would like to learn it, and who has done it before.
+    - See whether the certificate has only lapsed and can be renewed.
+  skill_on_one_person:
+    - Look at when that person is away next, and what would wait for them.
   any:
     - See whether the same day or the same team comes up again.
 then:

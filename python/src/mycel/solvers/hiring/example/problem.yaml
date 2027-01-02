@@ -1,0 +1,6 @@
+solver: hiring-planner
+objective: Plan the posts of an invented repair company for 18 months
+datasets:
+  work: work.csv
+  roles: roles.csv
+  leaving: leaving.csv

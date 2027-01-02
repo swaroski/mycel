@@ -1,0 +1,73 @@
+role,month,hours
+Service technician,2027-03-01,909
+Service technician,2027-04-01,920
+Service technician,2027-05-01,945
+Service technician,2027-06-01,976
+Service technician,2027-07-01,994
+Service technician,2027-08-01,1000
+Service technician,2027-09-01,1036
+Service technician,2027-10-01,1051
+Service technician,2027-11-01,1086
+Service technician,2027-12-01,1089
+Service technician,2028-01-01,1115
+Service technician,2028-02-01,1135
+Service technician,2028-03-01,1165
+Service technician,2028-04-01,1191
+Service technician,2028-05-01,1205
+Service technician,2028-06-01,1232
+Service technician,2028-07-01,1259
+Service technician,2028-08-01,1267
+Dispatcher,2027-03-01,308
+Dispatcher,2027-04-01,297
+Dispatcher,2027-05-01,290
+Dispatcher,2027-06-01,296
+Dispatcher,2027-07-01,303
+Dispatcher,2027-08-01,298
+Dispatcher,2027-09-01,295
+Dispatcher,2027-10-01,302
+Dispatcher,2027-11-01,415
+Dispatcher,2027-12-01,412
+Dispatcher,2028-01-01,414
+Dispatcher,2028-02-01,309
+Dispatcher,2028-03-01,309
+Dispatcher,2028-04-01,304
+Dispatcher,2028-05-01,294
+Dispatcher,2028-06-01,294
+Dispatcher,2028-07-01,290
+Dispatcher,2028-08-01,290
+Apprentice trainer,2027-03-01,146
+Apprentice trainer,2027-04-01,146
+Apprentice trainer,2027-05-01,145
+Apprentice trainer,2027-06-01,145
+Apprentice trainer,2027-07-01,149
+Apprentice trainer,2027-08-01,150
+Apprentice trainer,2027-09-01,146
+Apprentice trainer,2027-10-01,157
+Apprentice trainer,2027-11-01,160
+Apprentice trainer,2027-12-01,146
+Apprentice trainer,2028-01-01,145
+Apprentice trainer,2028-02-01,146
+Apprentice trainer,2028-03-01,152
+Apprentice trainer,2028-04-01,149
+Apprentice trainer,2028-05-01,140
+Apprentice trainer,2028-06-01,151
+Apprentice trainer,2028-07-01,153
+Apprentice trainer,2028-08-01,145
+Parts buyer,2027-03-01,134
+Parts buyer,2027-04-01,147
+Parts buyer,2027-05-01,150
+Parts buyer,2027-06-01,167
+Parts buyer,2027-07-01,175
+Parts buyer,2027-08-01,194
+Parts buyer,2027-09-01,202
+Parts buyer,2027-10-01,193
+Parts buyer,2027-11-01,221
+Parts buyer,2027-12-01,221
+Parts buyer,2028-01-01,222
+Parts buyer,2028-02-01,238
+Parts buyer,2028-03-01,249
+Parts buyer,2028-04-01,256
+Parts buyer,2028-05-01,271
+Parts buyer,2028-06-01,275
+Parts buyer,2028-07-01,279
+Parts buyer,2028-08-01,298

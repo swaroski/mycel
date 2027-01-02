@@ -24,7 +24,7 @@ happens until you approve it.
 
 ## Problems it solves
 
-There are 61 solvers.
+There are 63 solvers.
 
 | area | question | solver |
 |---|---|---|
@@ -37,11 +37,13 @@ There are 61 solvers.
 | | What do we sell at a loss, and why? | `profit-finder` |
 | | Which public contracts and projects deserve a question? | `spending-review` |
 | | Which tariff and which energy savings are worth it? | `energy-saver` |
-| | Which price earns the most? | `pricing-optimizer` |
+| | Which price earns the most, for everybody or for each group of customers? | `pricing-optimizer` |
 | | Will our business run out of cash? | `business-simulator` |
 | Operations | How much stock should we hold, and when do we reorder? | `inventory-optimizer` |
 | | Who works which shift? | `workforce-scheduler` |
 | | Who works more than agreed, and where was rest too short? | `hours-review` |
+| | Which skills are missing, and who could learn them? | `skills-planner` |
+| | How many posts do we open, and by when? | `hiring-planner` |
 | | Which lesson goes in which period and room? | `timetable-planner` |
 | | When does each task of a project start, and which quote do we take? | `project-planner` |
 | | How much will we sell in the next months? | `demand-forecaster` |
@@ -226,6 +228,24 @@ what you measured apart from what was only at stake.
 Other programs can use `/api/problems`, `/api/impact` and `/api/map`, and other AIs have
 `mycel_list_problems`, `mycel_problem`, `mycel_add_to_problem` and `mycel_track_problems` over MCP.
 [What works and what is missing](docs/business-platform.md) has the details.
+
+### Invite other people
+
+On a server that was started with `MYCEL_TOKEN`, the page People makes a link for each person you want
+to let in. A link works once and for seven days. The person stays signed in until they have been away for a month.
+
+| role | may |
+|---|---|
+| Reader | see everything and change nothing |
+| Member | run checks and agents, and work on problems |
+| Manager | also approve plans and calls, and say that a problem is gone |
+| Admin | also set rules, connections, keys and people |
+
+The history of a problem names who did each step, and the audit log names who made each change. A new
+role counts from the next click, and removing somebody signs them out at once.
+
+Everybody can read everything, including files about hours and pay. There is no way yet to hide a
+department from a role. The server keeps only hashes of links and sign-ins.
 
 ### Let solvers compete
 
@@ -530,7 +550,7 @@ when the server stopped, since nobody knows whether it took effect.
 | `MYCEL_MODELS` | Other model names the same provider serves, separated by commas. An objective can then ask for one of them. |
 | `MYCEL_ORG` | This organization's domain, `mycel.workspace` by default. It names every agent and is written into every grant. Give each server a domain of its own before two of them work together. A runner and a policy file have to name the same domain as their server. |
 | `MYCEL_DB` | SQLite file, `mycel.db` by default. Agents, mail, the audit chain, spawn limits, learned skills and the stop switch are stored there and survive a restart. Agent directories sit next to it in `<file>-agents/`, and the key that signs grants in `<file>-key`, which only the server's user may read. |
-| `MYCEL_ADDR`, `MYCEL_TOKEN` | Listen address, `127.0.0.1:4000` by default. Any address other than loopback needs a token. |
+| `MYCEL_ADDR`, `MYCEL_TOKEN` | Listen address, `127.0.0.1:4000` by default. Any address other than loopback needs a token. Whoever signs in with it is the owner, and can [invite others](#invite-other-people). |
 | `MYCEL_SANDBOX` | Agent shell commands run under bubblewrap with no network and no host files, each capped at 10 seconds, 256 processes, 100 MB per file and 4 GB of memory. An agent whose directory passes 500 MB can delete files but not write, and a command that takes it past that while running is stopped. If bubblewrap is missing, the terminal tool refuses to run. `none` runs commands as your own user, without those limits, and asks you to approve each one. |
 | `MYCEL_SECRET_<NAME>` | A password or key agents can fill into a page without seeing it, written `<site>:<value>`, for example `MYCEL_SECRET_GITHUB=github.com:...`. It is only typed into pages on that site, never stored in the database, and removed from everything the agent reads back. |
 | `MYCEL_RUNNERS`, `MYCEL_RUNNER_TOKEN` | Puts an agent's terminal and browser on a machine of its own: `worker-1=https://host:4100,worker-2=...`. On each of those machines run `MYCEL_TOKEN=<the runner token> MYCEL_TRUST_KEY='<the server's public key>' mycel-server runner`. The server prints that key when it starts. The address must be https unless the runner is on this machine. |
@@ -742,7 +762,7 @@ when the runner has the solver package. Name its Python there in `MYCEL_PYTHON`.
 ### §09 solvers
 
 Some problems have an answer a program can check. `python/` holds solvers for
-sixty-one of them, and each run ends in a verdict from separate code that reads
+sixty-three of them, and each run ends in a verdict from separate code that reads
 the input files again. They use no language model.
 
 | solver | measured on | result |
@@ -765,6 +785,8 @@ the input files again. They use no language model.
 | `contract-calendar` | 300 invented lists of 60 contracts | names all 4,170 contracts whose notice is due within 60 days, with the right day. A reminder 30 days before the written end comes in time for 677. |
 | `customer-watch` | 60 invented shops, where 2,277 of 12,000 customers left | finds 2,068 of them and wrongly names 114. The rule of nothing for 90 days finds 1,973 and wrongly names 210. |
 | `hours-review` | 80 invented timesheets with 2,000 planted faults | finds all 2,000 and reports no other |
+| `skills-planner` | 150 invented teams | the best training plan in all 150, confirmed by a second method. With a small budget it closes 687 gaps, and granting wishes in the order of the list closes 458. |
+| `hiring-planner` | 60 invented companies | the cheapest plan in all 60, confirmed by a second method. Where work grows it costs 14% less than hiring once hours are missing, and 22% less than not hiring. |
 | `profit-finder` | 60 invented shops with 360 products that lose money | finds all 360 with the right cause. None of them shows in the price list. |
 | `campaign-budget` | 80 invented shops whose true answer to ads is known | its plans reach 80% of the best possible gain, and the usual rule 72%. The real gain lay in the range it gave in 71 of 80 cases. |
 | `code-repair` | 30 faults written into 10 small programs | fixes 20, judged by tests it did not see. Claude Haiku 5.5 alone fixes 28. |

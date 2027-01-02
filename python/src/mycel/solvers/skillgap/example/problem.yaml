@@ -1,0 +1,8 @@
+solver: skills-planner
+objective: Find the skill gaps of an invented food factory and plan the training
+datasets:
+  needed: needed.csv
+  skills: skills.csv
+  willing: willing.csv
+parameters:
+  today: 2027-01-15

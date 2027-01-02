@@ -4,7 +4,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Button, DemoNote, Empty, ErrorState, Loading, Status } from '../components/ui';
 import { cancelObjective, createAutomation, createNote, createObjective, decideApproval, pauseObjective, deleteAutomation, deleteNote, getSecurity, getSystem, listAutomations, listNotes, listPackages, listPendingApprovals, listWorkspaces, toggleAutomation, type PendingApproval } from '../lib/api';
 import { useLocalState, useRemote } from '../lib/hooks';
-import { agentsOf, ago, every, releaseDemo, span, useOrg, useRuns, useWork, type Row } from './data';
+import { agentsOf, ago, every, releaseDemo, span, useDecides, useOrg, useRuns, useWork, type Row } from './data';
 import { Watches } from './Watches';
 import { TOOL_NAMES, approvalAsk, approvalTitle } from './swarm';
 import { ARTIFACTS, PROJECTS, REQUESTS, SUGGESTED, WORK, type DemoRequest, type WorkState } from './demo';
@@ -637,6 +637,7 @@ const Field = ({ title, children }: { title: string; children: React.ReactNode }
 
 export function Inbox() {
   const { org } = useOrg();
+  const decides = useDecides();
   const live = useRemote(() => (org === 'demo' ? Promise.resolve([]) : listPendingApprovals()), org === 'demo' ? 0 : 3000, org);
   const [resolved, setResolved] = useState<Record<string, string>>({});
   const [sel, setSel] = useState<string | null>(null);
@@ -702,7 +703,7 @@ export function Inbox() {
           {error && <div className="mt-3 max-w-3xl"><ErrorState error={error} /></div>}
           {resolved[cur.id] ? (
             <p className="mt-5 inline-block rounded-[6px] border-[1.5px] border-ink bg-lilac-wash px-3 py-2 font-semibold">You marked this: {resolved[cur.id]}.</p>
-          ) : (
+          ) : !decides ? <p className="mt-5 text-[13.5px] text-muted">A manager or an admin decides this.</p> : (
             <div className="mt-5 max-w-3xl rounded-[10px] border-[1.5px] border-ink bg-surface p-3">
               {org === 'demo' && (
                 <label className="block"><span className="text-[12.5px] text-muted">Note to the agent (needed when you request changes)</span>

@@ -295,7 +295,7 @@ pub async fn create(state: &AppState, new: New) -> Result<String, String> {
         shape,
         arguments,
         enabled: true,
-        made_by: OPERATOR.into(),
+        made_by: crate::people::name().unwrap_or_else(|| OPERATOR.into()),
         made_at: Utc::now().to_rfc3339(),
         approval_id: new.approval_id,
         uses: 0,

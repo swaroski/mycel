@@ -10,7 +10,7 @@ way they are. [solver-progress.md](solver-progress.md) says what is done.
 | needed | before | now |
 |---|---|---|
 | a definition of a problem, a solution and a check | objectives were text, and results were text | `Problem`, `Candidate`, `Check`, `Finding` and `Result` in `python/src/mycel/core.py` |
-| solvers | none | sixty-one, as folders with a manifest, and flows that join them |
+| solvers | none | sixty-three, as folders with a manifest, and flows that join them |
 | optimization engines | none | one linear model that runs on HiGHS, CP-SAT, SCIP or Z3 (`compute.py`), CP-SAT directly for projects and timetables, annealing in plain Python for large timetables, and PyVRP for routes |
 | verification without a language model | a model reviewed another model's work | a separate `check` step that reads only the input files and the solution |
 | reproducible runs | event history of an objective | saved runs with input hashes, versions and seed, plus `verify` and `replay` |

@@ -112,6 +112,12 @@ pub async fn decide(
             )
         })
         .await;
+    if let Some(name) = crate::people::name() {
+        let record = mycel_audit::AuditRecord { actor: Some(name), resource: Some(format!("approval://{id}")), detail: Some(if body.approved { "approved" } else { "rejected" }.into()), ..mycel_audit::AuditRecord::new("approval.answered") };
+        if let Err(e) = state.audit.append(record) {
+            return (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()).into_response();
+        }
+    }
     match result {
         Ok(1) => StatusCode::NO_CONTENT.into_response(),
         // It may be a call from an outside AI instead.

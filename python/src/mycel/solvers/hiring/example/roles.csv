@@ -1,0 +1,5 @@
+role,people,hours_each,monthly_cost,cover_cost,hire_cost,months_to_fill,first_month
+Service technician,7,135,5200,68,4000,4,0.5
+Dispatcher,2,140,4100,45,2500,2,0.75
+Apprentice trainer,2,80,5600,75,3000,3,0.5
+Parts buyer,1,140,4700,58,3500,3,0.5

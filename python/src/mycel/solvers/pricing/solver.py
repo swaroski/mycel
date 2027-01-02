@@ -28,6 +28,10 @@ def above_zero(raw: str) -> float:
     return value
 
 
+def label(item: str, group: str) -> str:
+    return f"{item}, {group}" if group else item
+
+
 class Item:
     def __init__(self, row: tables.Row, sales: list[tables.Row]):
         sales.sort(key=lambda r: r["date"])
@@ -48,10 +52,23 @@ class Data:
         self.margin = limits["margin"].value if "margin" in limits else 0.0
         self.change = limits["change"].value if "change" in limits else math.inf
         self.changes = int(limits["changes"].value) if "changes" in limits else MAX_ITEMS
-        rows = tables.read(problem.datasets["history"], {"date": tables.date, "item": tables.text, "price": above_zero, "units": tables.positive})
+        rows = tables.read(problem.datasets["history"], {"date": tables.date, "item": tables.text, "price": above_zero, "units": tables.positive}, {"group": tables.text})
         items = tables.read(problem.datasets["items"], {"item": tables.text, "cost": tables.positive}, {"stock": tables.positive, "min_price": tables.positive, "max_price": above_zero})
         if len(items) > MAX_ITEMS or len(rows) > MAX_ROWS:
             raise TooLarge(f"There are {len(items):,} items and {len(rows):,} rows of history, and this solver takes {MAX_ITEMS:,} and {MAX_ROWS:,}. Split them over several runs.")
+        known = {r["item"] for r in items}
+        ask += [f"{n} has sales and no cost. Add it to items." for n in dict.fromkeys(r["item"] for r in rows) if n not in known]
+        if any(r["group"] for r in rows):
+            # Each group of customers pays a price of its own, so each item is priced once per group.
+            ask += [f"history line {r.line}: which group of customers is this?" for r in rows if not r["group"]]
+            ask += ["Stock is shared between groups of customers, and this solver cannot divide it. Leave out the column stock, or the column group."] if any(r["stock"] is not None for r in items) else []
+            if ask:
+                raise NeedsInput(ask[:5])
+            groups = {n: sorted({r["group"] for r in rows if r["item"] == n}) for n in known}
+            rows = [tables.Row(r.line, {**r.values, "item": label(r["item"], r["group"])}, r.raw) for r in rows]
+            items = [tables.Row(r.line, {**r.values, "item": label(r["item"], g)}, r.raw) for r in items for g in groups[r["item"]] or [""]]
+            if len(items) > MAX_ITEMS:
+                raise TooLarge(f"Items and groups make {len(items):,} prices, and this solver takes {MAX_ITEMS:,}.")
         sales: dict[str, list[tables.Row]] = {}
         seen: dict[tuple, int] = {}
         for r in rows:
@@ -62,7 +79,6 @@ class Data:
         names = [r["item"] for r in items]
         ask += [f"{n} is twice in items." for n in dict.fromkeys(names) if names.count(n) > 1]
         ask += [f"{n} is in items and has no history. Take it out, or add its sales." for n in names if n not in sales]
-        ask += [f"{n} has sales and no cost. Add it to items." for n in sales if n not in set(names)]
         if ask:
             raise NeedsInput(ask[:5])
         self.items = [Item(r, sales[r["item"]]) for r in items]

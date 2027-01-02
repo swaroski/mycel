@@ -5,10 +5,10 @@ import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Too
 import { Button, DemoNote, Empty, ErrorState, Kbd, Status, ThemeToggle } from '../components/ui';
 import { PairComputer } from './PairComputer';
 import { SignIn, SignInResult } from './SignIn';
-import { createNote, deleteNote, forgetSkill, connectIntegration, listConnectors, listAudit, listConnections, listIntegrations, removeIntegration, listEpisodes, listNotes, listPackages, listRegistry, listSkills, listWorkspaces, listEvents, getSecurity, getSystem, listAgents, type Package, type SecurityInfo, type StandingAgent, type SystemStatus } from '../lib/api';
+import { createNote, closeSession, deleteNote, forgetSkill, connectIntegration, listConnectors, listAudit, listConnections, listIntegrations, removeIntegration, listEpisodes, listNotes, listPackages, listRegistry, listSkills, listWorkspaces, listEvents, getSecurity, getSystem, listAgents, type Package, type SecurityInfo, type StandingAgent, type SystemStatus } from '../lib/api';
 import { useLocalState, useRemote } from '../lib/hooks';
 import { SCENARIOS } from '../marketing/Scene';
-import { ago, span, useOrg, useRuns } from './data';
+import { ago, span, useMe, useOrg, useRuns } from './data';
 import { ARTIFACTS, CATEGORIES, IMPROVEMENTS, INTEGRATIONS, KNOWLEDGE, OPS, POLICIES, SESSIONS, type DemoIntegration, type KState } from './demo';
 import { Page, Remote, Seg } from './Pages';
 import SwarmView from './SwarmGraph';
@@ -930,6 +930,7 @@ const Row = ({ title, about, children }: { title: string; about: string; childre
 
 export function Settings({ onShortcuts }: { onShortcuts: () => void }) {
   const { org, setOrg } = useOrg();
+  const me = useMe();
   const server = useRemote(listConnections, 10000);
   const [mode, setMode] = useLocalState<string>('mycel-mode', 'Collaborate');
   const [budget, setBudget] = useLocalState('mycel-budget', 10);
@@ -940,7 +941,9 @@ export function Settings({ onShortcuts }: { onShortcuts: () => void }) {
           <Status status={server.state === 'ready' ? `Connected · model: ${server.data[0]?.name ?? 'none'}` : server.state === 'error' ? 'Not reachable' : 'Checking'} tone={server.state === 'ready' ? 'active' : server.state === 'error' ? 'failed' : 'idle'} />
         </Row>
         <Row title="Workspace" about="Switch between your local server and the demonstration data."><Seg label="Workspace" value={org} onChange={setOrg} options={[['local', 'Local'], ['demo', 'Demonstration']]} /></Row>
-        <Row title="Sign-in" about="This open-source server runs for a single trusted user on this machine and has no accounts. Put it behind your own identity provider before exposing it to a network."><Status status="No accounts" tone="idle" /></Row>
+        <Row title="Sign-in" about={!me.required ? 'This server was started without an access token, so only this computer can reach it.' : me.name ? `You are signed in as ${me.name}, with the role ${me.role}.` : 'You signed in with the access token, so you are the owner.'}>
+          {me.required && me.signed_in ? <Button variant="quiet" size="sm" onClick={() => void closeSession().then(() => location.reload())}>Sign out</Button> : <Status status={me.required ? 'Signed out' : 'Not needed'} tone="idle" />}
+        </Row>
         <Row title="Theme" about="Light or dark. Your choice is remembered in this browser."><ThemeToggle className="border-[1.5px] border-ink bg-surface" /></Row>
         <Row title="Default execution mode" about="Used when you start a new objective."><Seg label="Default execution mode" value={mode} onChange={setMode} options={['Assist', 'Collaborate', 'Autonomous']} /></Row>
         <Row title="Default budget" about="A starting value for the composer.">

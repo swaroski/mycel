@@ -16,6 +16,7 @@ pub mod map;
 pub mod mcp;
 pub mod oauth;
 pub mod orchestrate;
+pub mod people;
 pub mod practice;
 pub mod prices;
 pub mod problems;

@@ -75,9 +75,13 @@ def check(problem: Problem, params: dict[str, Any], solution: dict[str, Any]) ->
     limits = {c.name: c.value for c in problem.limits()}
     margin, change, most, step, periods = limits.get("margin", 0.0), limits.get("change", math.inf), limits.get("changes", math.inf), params["price_step"], params["periods"]
     past: dict[str, list] = {}
-    for r in _rows(problem.datasets["history"]):
+    history, items = _rows(problem.datasets["history"]), _rows(problem.datasets["items"])
+    if any(r.get("group") for r in history):
+        both = {(r["item"], r["group"]) for r in history}
+        items = [{**r, "item": f"{r['item']}, {g}"} for r in items for g in sorted(g for i, g in both if i == r["item"])]
+        history = [{**r, "item": f"{r['item']}, {r['group']}"} for r in history]
+    for r in history:
         past.setdefault(r["item"], []).append((dt.date.fromisoformat(r["date"][:10]).toordinal(), _number(r["price"]), _number(r["units"])))
-    items = _rows(problem.datasets["items"])
     same = lambda a, b, by=2e-3: (a is None) == (b is None) and (a is None or abs(a - b) <= by + 1e-5 * abs(b))  # noqa: E731
     if [r["item"] for r in items] != [r["item"] for r in solution["prices"]] or [r["item"] for r in items] != [r["item"] for r in solution["effects"]]:
         return [_check("complete", ["the answer does not name every item once, in the order of the file"], "", "constraint")]

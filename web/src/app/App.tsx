@@ -1,17 +1,17 @@
 import {
   Activity as ActivityIcon, BarChart3, Bot, CalendarClock, Check, ChevronsUpDown, Database, FilePenLine, FileText, FlaskConical, FolderKanban,
   Globe, HeartPulse, Home as HomeIcon, Inbox as InboxIcon, LayoutDashboard, ListChecks, PanelLeft, Plug, Puzzle, Search,
-  Settings as SettingsIcon, ShieldCheck, Sigma, TrendingUp, Users, type LucideIcon,
+  Settings as SettingsIcon, ShieldCheck, Sigma, TrendingUp, UserRound, Users, type LucideIcon,
   Scale, CircleAlert, Coins, Stethoscope, Waypoints,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { NavLink, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { DemoNote, Kbd, Mark, ThemeToggle } from '../components/ui';
-import { listPendingApprovals, listWorkspaces } from '../lib/api';
+import { getSession, listPendingApprovals, listWorkspaces, type Session } from '../lib/api';
 import { useLocalState, useRemote, useTheme } from '../lib/hooks';
-import { OrgCtx, useOrg, useWork, type Org } from './data';
+import { MeCtx, OrgCtx, useMe, useOrg, useWork, type Org } from './data';
 import { REQUESTS } from './demo';
-import { Gate } from './Gate';
+import { Gate, Join } from './Gate';
 import Objective from './Objective';
 import { Automations, Home, Inbox, Projects, Swarms, Work } from './Pages';
 import { Activity, Artifacts, Connections, Evaluations, Learning, Memory, Security, Settings, Skills, Usage } from './More';
@@ -23,6 +23,7 @@ import { Checkup } from './Checkup';
 import { ProblemOne, Problems } from './Problems';
 import { FlowBuilder } from './Flow';
 import { Rules } from './Rules';
+import { People } from './People';
 import { SolverEditor } from './Write';
 
 type NavItem = [label: string, to: string, icon: LucideIcon, key?: string];
@@ -58,6 +59,7 @@ const NAV: [section: string, items: NavItem[]][] = [
   ['Govern', [
     ['Connections', 'connections', Plug, 'c'],
     ['Rules', 'rules', Scale, 'x'],
+    ['People', 'people', UserRound],
     ['Security', 'security', ShieldCheck, 'y'],
     ['Evaluations', 'evaluations', FlaskConical, 'v'],
     ['Usage', 'usage', BarChart3, 'u'],
@@ -137,6 +139,8 @@ function OrgSwitcher({ collapsed }: { collapsed: boolean }) {
 
 function Sidebar({ collapsed, onNavigate }: { collapsed: boolean; onNavigate: () => void }) {
   const { org } = useOrg();
+  const { role } = useMe();
+  const sees = ([, to]: NavItem) => to !== 'people' || org === 'demo' || role === 'owner' || role === 'admin';
   const pending = useRemote(() => (org === 'demo' ? Promise.resolve(REQUESTS.length) : listPendingApprovals().then((a) => a.length)), org === 'demo' ? 0 : 4000, org);
   const count = pending.state === 'ready' ? pending.data : 0;
   const item = ([label, to, Icon]: (typeof ALL)[number]) => (
@@ -170,7 +174,7 @@ function Sidebar({ collapsed, onNavigate }: { collapsed: boolean; onNavigate: ()
         {NAV.map(([section, items]) => (
           <section key={section} aria-label={section || undefined}>
             {section && (collapsed ? <hr className="mx-2 mb-2 border-line" /> : <h2 className="mb-1 px-2 text-[11px] font-semibold text-muted">{section}</h2>)}
-            <ul className="space-y-0.5">{items.map(item)}</ul>
+            <ul className="space-y-0.5">{items.filter(sees).map(item)}</ul>
           </section>
         ))}
       </div>
@@ -272,7 +276,7 @@ const SHORTCUTS: [string, string][] = [
   ['C', 'New objective'],
   ['[', 'Collapse or expand the sidebar'],
   ['?', 'Show these shortcuts'],
-  ...MAIN.map(([label, , , key]) => [`G then ${key!.toUpperCase()}`, `Go to ${label}`] as [string, string]),
+  ...MAIN.filter(([, , , key]) => key).map(([label, , , key]) => [`G then ${key!.toUpperCase()}`, `Go to ${label}`] as [string, string]),
 ];
 
 function ShortcutHelp({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -410,6 +414,7 @@ function Shell() {
             <Route path="knowledge" element={<Navigate to="/app/memory" replace />} />
             <Route path="connections" element={<Connections />} />
             <Route path="rules" element={<Rules />} />
+            <Route path="people" element={<People />} />
             <Route path="activity" element={<Activity />} />
             <Route path="evaluations" element={<Evaluations />} />
             <Route path="security" element={<Security />} />
@@ -428,21 +433,31 @@ function Shell() {
 export default function App() {
   const [stored, setStored] = useLocalState<Org | null>('mycel-org', null);
   const [probe, setProbe] = useState<Org | null>(null);
-  const [locked, setLocked] = useState<boolean | null>(null);
+  const [me, setMe] = useState<Session | null>(null);
+  const [code, setCode] = useState(() => new URLSearchParams(location.hash.slice(1)).get('join'));
+  const locked = me && !me.signed_in;
   useEffect(() => {
-    fetch('/api/session').then((r) => r.json()).then((s: { signed_in: boolean }) => setLocked(!s.signed_in), () => setLocked(false));
+    getSession().then(setMe, () => setMe({ required: false, signed_in: true, role: 'owner' }));
   }, []);
+  const enter = () => getSession().then(setMe);
   // First visit: use the local server if it answers, otherwise open the demonstration.
   useEffect(() => {
     if (stored || locked !== false) return;
     listWorkspaces().then(() => setProbe('local'), () => setProbe('demo'));
   }, [stored, locked]);
   const org = stored ?? probe;
-  if (locked && org !== 'demo') return <Gate onOpen={() => setLocked(false)} onDemo={() => setStored('demo')} />;
+  if (code && me?.required) {
+    const close = () => {
+      history.replaceState(null, '', location.pathname);
+      setCode(null);
+    };
+    return <Join code={code} me={me} onOpen={() => enter().then(() => { setStored('local'); close(); })} onClose={close} />;
+  }
+  if (locked && org !== 'demo') return <Gate onOpen={enter} onDemo={() => setStored('demo')} />;
   if (!org || (locked === null && org !== 'demo')) return <div className="grid h-dvh place-items-center text-[13px] text-muted">Looking for a Mycel server…</div>;
   return (
     <OrgCtx.Provider value={{ org, setOrg: setStored }}>
-      <Shell key={org} />
+      <MeCtx.Provider value={me ?? { required: false, signed_in: true, role: 'owner' }}><Shell key={org} /></MeCtx.Provider>
     </OrgCtx.Provider>
   );
 }

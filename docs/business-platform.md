@@ -25,8 +25,8 @@ Agents and other AIs can add notes, causes and plans. They cannot judge, approve
 
 | Part | State | What there is | What is missing |
 |---|---|---|---|
-| Solvers | works | 61, each with its own checker and an example | no solver yet for hiring, skills or pricing by segment |
-| Finding problems | works | 18 solvers say which of their results are problems | needs files as Excel or CSV, or an agent that fetches them |
+| Solvers | works | 63, each with its own checker and an example. Prices can be set for each group of customers | none that reads applications or rates people, on purpose |
+| Finding problems | works | 20 solvers say which of their results are problems | needs files as Excel or CSV, or an agent that fetches them |
 | Following problems | works | 16 states, proof, history, parts, merging, webhooks, API and MCP. A message goes out once when a date is three days away and once when it has passed | reminders go to one webhook, and not to the owner by mail |
 | Root causes | partly | competing causes with what speaks for and against them, playbooks, agents that read the files | no automatic test of a cause against the data |
 | Business map | works | things and connections read from the files, with file and line, and when each was last seen | names that differ in more than case and legal form stay two things |
@@ -38,7 +38,7 @@ Agents and other AIs can add notes, causes and plans. They cannot judge, approve
 | Carrying out | works | an agent can carry out an approved plan, with mail, browser and connected services held by the rules. It notes what it did and what is left. A person can set the most money a plan may move. Changes made outside are listed, and an agent can put them back, with each step approved | what cannot be taken back, such as a sent mail, stays. Amounts are added up as plain numbers, whatever the currency |
 | Impact | works | measured, no longer at stake and promised, kept apart, with a table by month to download | nothing sends the report by itself |
 | Autonomy levels | works | five levels per department, from nothing to carrying out within the rules. Rules decide per action what is allowed, asked or refused | the level holds for problems, and not for other objectives |
-| Companies and users | missing | one company per server, with access keys | roles, invitations, and a way to set up a server for each new customer |
+| Companies and users | partly | one company per server. People join with a link that works once, and are readers, members, managers or admins. The history names who did what | everybody can read everything, and there is no way to set up a server for each new customer |
 | Plans and billing | missing | nothing | all of it |
 
 ## Tests behind this page
@@ -53,6 +53,9 @@ Agents and other AIs can add notes, causes and plans. They cannot judge, approve
 | `contract-calendar` on 4,170 notice dates | all named with the right day |
 | `customer-watch` on 2,277 customers who left | 2,068 found, 114 wrongly named. The rule of nothing for 90 days finds 1,973, with 210 wrongly named |
 | `hours-review` on 2,000 planted faults | all found, no other |
+| `skills-planner` on 150 teams | the best plan in all, confirmed by integer programming |
+| `hiring-planner` on 60 companies | the cheapest plan in all, confirmed by integer programming. 14% less than hiring once hours are missing, where work grows |
+| Links, roles and who did what (`tests/people.rs`, and in the browser) | a used, old or replaced link opens nothing, and a role that is too low is refused by the server |
 | `profit-finder` on 360 products that lose money | all found with the right cause |
 | A limit of 150 on a plan that tries to pay more, and the way back, against a stand-in bank | 150 moved and not a cent more, then put back |
 | `campaign-budget` on 80 shops | 80% of the best possible gain. The usual rule reaches 72% |
@@ -79,6 +82,8 @@ python demos/scenarios.py http://127.0.0.1:4000
   amount it cannot read waits for a person, and a payment that failed stays counted.
 - The level of a department is set by a person. No agent can read or change it.
 - Every change to a problem is in the audit log, with who made it.
+- The role of a person is looked up on every request. A request that no rule names needs an admin.
+- Links and sign-ins are kept as hashes. A link is in the part of the address that browsers do not send.
 - On the checkup page, files are read in the browser first. They go to your server when you run a check.
 - Packs hold text and the names of solvers, and no code.
 
@@ -100,5 +105,4 @@ python demos/scenarios.py http://127.0.0.1:4000
    system needs the owner's consent first.
 2. A server of its own for each customer, with billing. This waits for decisions about the host, the
    domain and the first system to connect.
-3. Roles and invitations within one company.
-4. Solvers for hiring, skills and pricing by segment.
+3. A way to keep a department, such as wages, from roles that should not see it.

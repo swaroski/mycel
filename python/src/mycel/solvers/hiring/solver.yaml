@@ -1,0 +1,64 @@
+name: hiring-planner
+version: 1.0.0
+mycel: ">=0.1.0"
+summary: Works out how many posts to open for each role, and by when, from the hours of work ahead and the people you have, and compares that with having others cover the work. It plans posts and never looks at applicants.
+area: Operations
+entry: solver:HiringPlanner
+problem_types: [headcount_planning, hiring_plan, workforce_cost_forecast, capacity_gap]
+keywords: [hiring, hire, recruit, recruitment, headcount, posts, vacancies, roles, staff, agency, freelancers, workforce plan]
+objective: Cover the work of the coming months at the least cost
+datasets:
+  work:
+    description: The hours of work ahead, one row per role and month. Write a month as its first day, such as 2027-03-01.
+    columns: [role, month, hours]
+  roles:
+    description: One row per role. `people` is how many you have now, `hours_each` what one of them works in a month, `monthly_cost` what a new one costs a month, and `cover_cost` what an hour costs when an agency or overtime covers it. `hire_cost` is paid once per post, `months_to_fill` is how long it takes until somebody starts, and `first_month` is the share of the hours done in the first month.
+    columns: [role, people, hours_each, monthly_cost, cover_cost]
+    optional_columns: [hire_cost, months_to_fill, first_month]
+  leaving:
+    required: false
+    description: People known to leave, with the first month in which they are gone. Numbers are enough, and names are not read.
+    columns: [role, month, people]
+constraints: {}
+outputs:
+  posts:
+    description: Posts to open. Somebody starts in `start`, so the post has to be open by `open_by`.
+    columns: [role, start, people, open_by]
+  months:
+    description: Each month of each role, with the hours nobody is there for and what it costs to cover them.
+    columns: [role, month, hours, people, short_hours, cover_cost]
+  roles:
+    description: What each role costs with this plan and without any hiring. What the people you have now cost is the same in both and left out.
+    columns: [role, posts, short_from, short_hours, cost, cost_without, saved, open_by]
+detects:
+  roles:
+    department: Workforce
+    kind: role_short
+    subject: "{role}"
+    text: "{role} is short of {short_hours} hours from {short_from} on"
+    only: [short_hours > 0]
+    certain: true
+    amount: saved
+    severity: { low: [posts == 0] }
+    due: open_by
+    entities: { role: role }
+    fix: { any: "Hold the hours of work against last year's before a post for {role} is opened." }
+compute: []
+skills: [tables.read]
+strategies:
+  hire when it is short: Opens a post once hours are missing, and has them covered until somebody starts.
+  the cheapest plan: Weighs every number of new people in every month against having the work covered.
+verification:
+  - People and missing hours of every month counted again from the files
+  - Every cost added up again
+  - No start earlier than a post can be filled
+  - The least possible cost of every role found again by another method, integer programming
+metrics: [posts, cost, cost_without, saved, short_hours]
+resources: { memory_mb: 1024, seconds: 120, processors: 1 }
+permissions: { network: false, write_files: false }
+agent_brief: Ask where the hours of work come from, because the plan is only as good as they are. It counts posts. Never use it to choose, rank or reject a person, and never add data about applicants or about the age, sex, health, origin or family of anybody.
+limitations:
+  - It takes the hours of work as certain. Try lower and higher ones before you sign a contract.
+  - New people stay until the end of the plan. What they cost or bring after it is not counted, so a plan of fewer than 12 months hires too little.
+  - It never suggests that somebody should go.
+  - The example is invented.

@@ -8,7 +8,7 @@ import {
   type BusinessProblem, type Certainty, type GainKind, type ProblemAct, type ProblemList, type ProblemPlan, type ProblemShort, type ProblemState, type Severity, listSolves,
 } from '../lib/api';
 import { useRemote } from '../lib/hooks';
-import { ago, useOrg } from './data';
+import { ago, useDecides, useOrg } from './data';
 import { Page, Remote, Seg } from './Pages';
 import recorded from './problems.recorded.json';
 import { input } from './SolveFields';
@@ -462,6 +462,7 @@ const NotAllowed = () => <>Agents may not change anything in this department. Yo
 /** Approving, with the most money the plan may move. */
 function Approve({ busy, act }: { busy: boolean; act: (a: ProblemAct) => void }) {
   const [most, setMost] = useState('');
+  if (!useDecides()) return <p className="text-[13px]">A manager or an admin approves this.</p>;
   return (
     <form className="flex flex-wrap items-end gap-2.5" onSubmit={(e) => { e.preventDefault(); act({ act: 'approve', ...(most.trim() && { most: most.trim() }) }); }}>
       <label className="text-[12.5px] font-semibold">Agents may move at most this much money<input inputMode="decimal" pattern="[0-9]+([.][0-9]+)?" title="A plain number, such as 500 or 99.95" placeholder="no limit" value={most} onChange={(e) => setMost(e.target.value)} className={input + ' mt-1 block w-44 font-normal'} /></label>

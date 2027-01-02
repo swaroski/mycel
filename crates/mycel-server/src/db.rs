@@ -15,7 +15,7 @@ pub struct Db {
 }
 
 /// Applied in order, once each; `_schema_applied.id` is the 1-based index.
-const MIGRATIONS: [&str; 21] = [
+const MIGRATIONS: [&str; 22] = [
     include_str!("../migrations/0001_init.sql"),
     include_str!("../migrations/0002_approval_command.sql"),
     include_str!("../migrations/0003_backfill_tables.sql"),
@@ -37,15 +37,20 @@ const MIGRATIONS: [&str; 21] = [
     include_str!("../migrations/0019_watch_events.sql"),
     include_str!("../migrations/0020_problems.sql"),
     include_str!("../migrations/0021_business_map.sql"),
+    include_str!("../migrations/0022_people.sql"),
 ];
 
 impl Db {
     pub fn open(path: &str) -> anyhow::Result<Self> {
-        let conn = Connection::open(path)?;
+        let mut conn = Connection::open(path)?;
         conn.pragma_update(None, "journal_mode", "WAL")?;
         // The audit log writes to this file on its own connection, so a
         // write here may have to wait for it instead of failing at once.
         conn.busy_timeout(Duration::from_secs(5))?;
+        // A transaction that reads first and writes later fails at once, without
+        // that wait, if the audit log wrote in between. So each takes its turn to
+        // write at the start.
+        conn.set_transaction_behavior(rusqlite::TransactionBehavior::Immediate);
         conn.execute_batch(
             "CREATE TABLE IF NOT EXISTS _schema_applied (id INTEGER PRIMARY KEY);",
         )?;
@@ -84,5 +89,29 @@ impl Db {
         })
         .await?
         .map_err(anyhow::Error::from)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn a_write_from_elsewhere_cannot_break_a_transaction_that_read_first() {
+        let path = std::env::temp_dir().join(format!("mycel-db-{}.db", uuid::Uuid::new_v4()));
+        let db = Db::open(path.to_str().unwrap()).unwrap();
+        let other = Connection::open(&path).unwrap();
+        other.busy_timeout(Duration::ZERO).unwrap();
+        other.execute_batch("CREATE TABLE t (n INTEGER); INSERT INTO t VALUES (1);").unwrap();
+        db.run(move |conn| {
+            let tx = conn.unchecked_transaction()?;
+            let n: i64 = tx.query_row("SELECT n FROM t", [], |r| r.get(0))?;
+            assert!(other.execute("UPDATE t SET n = 5", []).is_err(), "the other one waits for its turn");
+            tx.execute("UPDATE t SET n = ?1", [n + 1])?;
+            tx.commit()
+        })
+        .await
+        .unwrap();
+        std::fs::remove_file(path).unwrap();
     }
 }

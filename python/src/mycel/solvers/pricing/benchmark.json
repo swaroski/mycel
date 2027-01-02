@@ -1,6 +1,6 @@
 {
   "solver": "pricing-optimizer",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "mycel": "0.1.0",
   "about": "invented markets of 200 items over 104 weeks in which the true effect of the price is known. In the last kind the shop raises prices when demand is high, which breaks the method's main assumption. Gains are judged by the true demand, against today's prices and against the best price within the same limits.",
   "python": "3.10.12",
@@ -25,7 +25,7 @@
       "said_profit": "+7.4%",
       "true_profit": "+7.2%",
       "best_possible": "+7.3%",
-      "seconds": 4.1
+      "seconds": 4.0
     },
     {
       "case": "demand drifts",
@@ -45,7 +45,7 @@
       "said_profit": "+5.3%",
       "true_profit": "+4.1%",
       "best_possible": "+7.3%",
-      "seconds": 3.0
+      "seconds": 2.7
     },
     {
       "case": "price moved once",
@@ -55,7 +55,7 @@
       "said_profit": "+0.0%",
       "true_profit": "+0.0%",
       "best_possible": "+2.9%",
-      "seconds": 1.8
+      "seconds": 1.9
     },
     {
       "case": "no effect at all",
@@ -65,7 +65,7 @@
       "said_profit": "+0.4%",
       "true_profit": "+0.5%",
       "best_possible": "+18.4%",
-      "seconds": 3.0
+      "seconds": 2.0
     },
     {
       "case": "price follows demand",
@@ -75,7 +75,7 @@
       "said_profit": "+7.9%",
       "true_profit": "+7.4%",
       "best_possible": "+7.9%",
-      "seconds": 5.1
+      "seconds": 3.2
     }
   ]
 }

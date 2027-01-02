@@ -49,7 +49,7 @@ async fn main() -> anyhow::Result<()> {
 
     tracing::info!("this organization is {} to its partners", mycel_server::state::org());
     let returning = routes::returning(state.clone());
-    let app = auth::protect(routes::router(state.clone()), token)
+    let app = auth::protect_shared(routes::router(state.clone()), token, state.clone())
         .merge(routes::connector(state.clone()))
         .merge(routes::federation(state))
         // The web app routes in the browser, so unknown paths get index.html.

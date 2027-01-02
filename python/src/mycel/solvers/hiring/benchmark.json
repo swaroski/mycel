@@ -1,0 +1,54 @@
+{
+  "solver": "hiring-planner",
+  "version": "1.0.0",
+  "mycel": "0.1.0",
+  "about": "Invented companies of 12 roles over 24 months whose work grows, comes in seasons, or ends after some months. The rule to compare with opens a post once hours are missing. No real company's figures were used.",
+  "python": "3.10.12",
+  "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+  "quick": false,
+  "model_tokens": 0,
+  "summary": {
+    "proven_cheapest": "60 of 60",
+    "growing, cheaper than hiring when it is short": "14%",
+    "seasonal, cheaper than hiring when it is short": "50%",
+    "a project that ends, cheaper than hiring when it is short": "52%",
+    "growing, cheaper than no hiring": "22%",
+    "seasonal, cheaper than no hiring": "6%",
+    "a project that ends, cheaper than no hiring": "5%"
+  },
+  "cases": [
+    {
+      "case": "growing",
+      "companies": 20,
+      "solved": 20,
+      "cost": 44140045,
+      "cost_of_the_rule": 51410788,
+      "cost_without_hiring": 56720250,
+      "posts": 467,
+      "posts_of_the_rule": 650,
+      "seconds": 14.0
+    },
+    {
+      "case": "seasonal",
+      "companies": 20,
+      "solved": 20,
+      "cost": 39960524,
+      "cost_of_the_rule": 80530284,
+      "cost_without_hiring": 42648980,
+      "posts": 173,
+      "posts_of_the_rule": 755,
+      "seconds": 7.4
+    },
+    {
+      "case": "a project that ends",
+      "companies": 20,
+      "solved": 20,
+      "cost": 36396160,
+      "cost_of_the_rule": 75169939,
+      "cost_without_hiring": 38457694,
+      "posts": 73,
+      "posts_of_the_rule": 723,
+      "seconds": 6.1
+    }
+  ]
+}

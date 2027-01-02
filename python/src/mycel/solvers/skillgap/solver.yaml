@@ -1,0 +1,85 @@
+name: skills-planner
+version: 1.0.0
+mycel: ">=0.1.0"
+summary: Compares the skills a team needs with the ones it has, finds skills that are missing, that hang on one person or whose certificate runs out, and picks the training that closes the most gaps for the least money among the people who want to learn.
+area: Operations
+entry: solver:SkillsPlanner
+problem_types: [skills_gap_analysis, training_plan, certificate_tracking, key_person_risk]
+keywords: [skills, skill, gap, training, course, courses, certificate, certificates, qualification, qualifications, cross-training, competence, learn]
+objective: Close as many skill gaps as possible for the least money
+datasets:
+  needed:
+    description: One row per skill. `people` is how many have to have it, and `cost` what training one person in it costs.
+    columns: [skill, people]
+    optional_columns: [cost]
+  skills:
+    description: Who has which skill. `valid_until` is the last day of a certificate, and is empty when it does not run out.
+    columns: [name, skill]
+    optional_columns: [valid_until]
+  willing:
+    required: false
+    description: Who would like to learn what, and is free to. Only these pairs are considered for training.
+    columns: [name, skill]
+constraints:
+  training_cost: The most all training may cost, `<=`.
+outputs:
+  skills:
+    description: Each skill with the people who have it today. `gap` is how many are missing, and `left` how many are still missing after the training.
+    columns: [skill, needed, have, gap, trained, left, cost]
+  alone:
+    description: Skills with enough people, as long as one single person stays.
+    columns: [skill, name]
+  training:
+    description: Who learns what, and what it costs.
+    columns: [name, skill, cost]
+  expiring:
+    description: Certificates that are valid today and run out soon.
+    columns: [name, skill, valid_until, days_left]
+detects:
+  skills:
+    department: Workforce
+    kind: skill_missing
+    subject: "{skill}"
+    text: "{skill} takes {needed} people, and {have} can do it"
+    only: [gap > 0]
+    certain: true
+    severity: { high: [have == 0] }
+    entities: { skill: skill }
+    fix: { any: "Ask who would like to learn {skill}, and note it in the list of people who are willing." }
+  alone:
+    department: Workforce
+    kind: skill_on_one_person
+    subject: "{skill}"
+    text: "Only one person can do {skill}"
+    certain: true
+    severity: { low: [] }
+    entities: { skill: skill, employee: name }
+    fix: { any: "Have a second person learn {skill}, or write down how it is done." }
+  expiring:
+    department: Workforce
+    kind: certificate_runs_out
+    subject: "{name} {skill}"
+    text: "The certificate of {name} for {skill} runs out on {valid_until}"
+    certain: true
+    due: valid_until
+    severity: { high: [days_left <= 14] }
+    entities: { employee: name, skill: skill }
+    fix: { any: "Book the renewal so that it is done before {valid_until}." }
+compute: []
+skills: [tables.read]
+strategies:
+  first come, first served: Goes down the list of wishes and grants each one that closes a gap.
+  the most gaps for the least money: Starts with the cheapest training, and moves earlier picks to somebody else when that makes room for one more.
+verification:
+  - Holders, gaps and dates of every skill counted again
+  - Every training held against the wishes, the gaps, the limit for one person and the budget
+  - The most gaps that can be closed, and the least cost of closing them, found again by another method, integer programming
+metrics: [skills, gap, closed, left, training_cost, on_one_person, expiring]
+resources: { memory_mb: 1024, seconds: 120, processors: 1 }
+permissions: { network: false, write_files: false }
+agent_brief: Use what people say they can do and want to learn. Never guess a skill from a CV, a title, an age or a name, and never rate a person. The plan offers training. It must not be used to decide who is promoted, dismissed or paid less.
+limitations:
+  - It counts a skill as there or not there. How good somebody is at it does not appear.
+  - Every missing person counts the same. Leave out skills you could do without.
+  - It does not know when a course takes place or how long it lasts.
+  - The example is invented.

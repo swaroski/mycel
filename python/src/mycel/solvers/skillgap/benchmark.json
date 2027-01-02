@@ -1,0 +1,51 @@
+{
+  "solver": "skills-planner",
+  "version": "1.0.0",
+  "mycel": "0.1.0",
+  "about": "Invented teams with missing skills, lapsed certificates and wishes to learn. The rule to compare with grants the wishes in the order of the list. No real people were used.",
+  "python": "3.10.12",
+  "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+  "quick": false,
+  "model_tokens": 0,
+  "summary": {
+    "proven_best": "150 of 150",
+    "few wishes, gaps closed": "778, and 760 in the order of the list",
+    "many wishes, gaps closed": "1302, and 1202 in the order of the list",
+    "a small budget, gaps closed": "687, and 458 in the order of the list"
+  },
+  "cases": [
+    {
+      "case": "few wishes",
+      "teams": 50,
+      "solved": 50,
+      "missing": 2120,
+      "closed": 778,
+      "closed_in_list_order": 760,
+      "cost": 769820,
+      "cost_in_list_order": 781550,
+      "seconds": 2.0
+    },
+    {
+      "case": "many wishes",
+      "teams": 50,
+      "solved": 50,
+      "missing": 2302,
+      "closed": 1302,
+      "closed_in_list_order": 1202,
+      "cost": 1153070,
+      "cost_in_list_order": 1209180,
+      "seconds": 2.2
+    },
+    {
+      "case": "a small budget",
+      "teams": 50,
+      "solved": 50,
+      "missing": 2172,
+      "closed": 687,
+      "closed_in_list_order": 458,
+      "cost": 371950,
+      "cost_in_list_order": 392870,
+      "seconds": 2.2
+    }
+  ]
+}

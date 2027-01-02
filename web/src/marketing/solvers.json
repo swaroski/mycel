@@ -164,14 +164,14 @@
   "area": "Money",
   "question": "Which price earns the most?",
   "give": "Past prices and sales, and what each item costs you",
-  "get": "A price for each item, with the profit to expect",
+  "get": "A price for each item, or for each group of customers, with the profit to expect",
   "worth": "8% more profit",
   "why": "Changing 8 of 10 prices raises the expected profit over four periods from 9,948 to 10,751.",
   "files": [
    {
     "name": "history",
     "needed": true,
-    "about": "One row per item and period, such as a week, with its price and the units sold. Every row should cover the same length of time. Leave out periods with a promotion or without stock.",
+    "about": "One row per item and period, such as a week, with its price and the units sold. Every row should cover the same length of time. Leave out periods with a promotion or without stock. With a column `group`, such as shops and schools, every group of customers gets a price of its own.",
     "columns": [
      "date",
      "item",
@@ -762,6 +762,87 @@
      "name",
      "first",
      "last"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "skills-planner",
+  "area": "Operations",
+  "question": "Which skills are missing, and who could learn them?",
+  "give": "The skills you need, who has which, and who wants to learn what",
+  "get": "Missing skills, skills that hang on one person, certificates that run out, and a training plan",
+  "worth": "4 of 5 gaps closed for 2,920",
+  "why": "In an invented food factory five places are missing in four skills. Granting wishes in the order of the list closes three of them, and this plan closes four.",
+  "files": [
+   {
+    "name": "needed",
+    "needed": true,
+    "about": "One row per skill. `people` is how many have to have it, and `cost` what training one person in it costs.",
+    "columns": [
+     "skill",
+     "people"
+    ]
+   },
+   {
+    "name": "skills",
+    "needed": true,
+    "about": "Who has which skill. `valid_until` is the last day of a certificate, and is empty when it does not run out.",
+    "columns": [
+     "name",
+     "skill"
+    ]
+   },
+   {
+    "name": "willing",
+    "needed": false,
+    "about": "Who would like to learn what, and is free to. Only these pairs are considered for training.",
+    "columns": [
+     "name",
+     "skill"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "hiring-planner",
+  "area": "Operations",
+  "question": "How many posts do we open, and by when?",
+  "give": "The hours of work ahead, and the people you have for each role",
+  "get": "Posts to open with the date for each, and what it costs next to having others cover the work",
+  "worth": "66,915 in 18 months",
+  "why": "In an invented repair company four posts opened in time cost 293,416 in all. Opening posts only once hours are missing costs 360,331.",
+  "files": [
+   {
+    "name": "work",
+    "needed": true,
+    "about": "The hours of work ahead, one row per role and month. Write a month as its first day, such as 2027-03-01.",
+    "columns": [
+     "role",
+     "month",
+     "hours"
+    ]
+   },
+   {
+    "name": "roles",
+    "needed": true,
+    "about": "One row per role. `people` is how many you have now, `hours_each` what one of them works in a month, `monthly_cost` what a new one costs a month, and `cover_cost` what an hour costs when an agency or overtime covers it. `hire_cost` is paid once per post, `months_to_fill` is how long it takes until somebody starts, and `first_month` is the share of the hours done in the first month.",
+    "columns": [
+     "role",
+     "people",
+     "hours_each",
+     "monthly_cost",
+     "cover_cost"
+    ]
+   },
+   {
+    "name": "leaving",
+    "needed": false,
+    "about": "People known to leave, with the first month in which they are gone. Numbers are enough, and names are not read.",
+    "columns": [
+     "role",
+     "month",
+     "people"
     ]
    }
   ]

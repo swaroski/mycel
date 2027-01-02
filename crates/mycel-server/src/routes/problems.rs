@@ -15,6 +15,7 @@ fn refused(why: Refused) -> Response {
     let status = match why {
         Refused::Missing => StatusCode::NOT_FOUND,
         Refused::Moved => StatusCode::CONFLICT,
+        Refused::Role => StatusCode::FORBIDDEN,
         Refused::Wrong(_) => StatusCode::BAD_REQUEST,
         Refused::Failed(_) => StatusCode::INTERNAL_SERVER_ERROR,
     };
@@ -42,7 +43,7 @@ pub struct Asked {
 }
 
 pub async fn act(State(state): State<Arc<AppState>>, Path(id): Path<String>, Json(body): Json<Asked>) -> Response {
-    problems::act(&state, &id, problems::OPERATOR, Some(body.version), body.act).await.map_or_else(refused, |version| Json(json!({ "version": version })).into_response())
+    problems::act(&state, &id, None, Some(body.version), body.act).await.map_or_else(refused, |version| Json(json!({ "version": version })).into_response())
 }
 
 #[derive(Debug, Deserialize)]

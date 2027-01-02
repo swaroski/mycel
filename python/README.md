@@ -5,7 +5,7 @@ solution with an ordinary algorithm, then a separate piece of code reads your
 input files again and decides whether the solution holds. No language model is
 involved, so a run costs no tokens.
 
-Sixty-one are included:
+Sixty-three are included:
 
 | solver | what it does | method |
 |---|---|---|
@@ -16,6 +16,8 @@ Sixty-one are included:
 | `contract-calendar` | works out the last day to give notice, and finds contracts that end, are paid after their end or cover the same thing twice | the running term of each contract, counted in months from the end of the first |
 | `customer-watch` | finds customers who went quiet or buy much less, and shows how the same method did a few months ago | each silence against the rhythm of that customer and all pauses of customers who came back |
 | `hours-review` | finds short rest, long days and weeks, clashes and steady overtime in timesheets | every shift against the ones around it, in minutes |
+| `skills-planner` | finds missing skills, skills that hang on one person and certificates that run out, and picks the training that closes the most gaps for the least money | chains of swaps between people, cheapest training first, confirmed by integer programming |
+| `hiring-planner` | works out how many posts to open for each role and by when, next to having the work covered by others | dynamic programming month by month, confirmed by integer programming |
 | `profit-finder` | works out what each product and customer leaves, and finds what is sold at a loss and why | exact sums of every line with discounts, returns and handling, and the binomial tail for return rates |
 | `campaign-budget` | finds ads that lose money and divides the budget anew, with a range for the gain | curves of falling returns, and the same return on the last unit everywhere |
 | `spending-review` | goes through contracts and projects for overruns, delays, split purchases, repeats and single bids, and words each as a question | rules in exact decimal arithmetic |

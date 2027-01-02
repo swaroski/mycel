@@ -843,6 +843,35 @@ limit except for 2,000 planted faults: steady overtime, short rest, long days, o
 during leave. The solver finds all of them and reports nothing else. The faults are clear ones, so
 this shows that the arithmetic is right. Adding up each week finds none of them.
 
+## skills-planner
+
+150 invented teams of 40 people with 25 skills. A quarter of the entries are certificates that have
+lapsed, and the wishes to learn are in random order. Integer programming confirms that no plan closes
+more gaps, or as many for less.
+
+| case | missing | closed | closed in the order of the list | cost | cost in that order |
+|---|---|---|---|---|---|
+| few wishes | 2,120 | 778 | 760 | 769,820 | 781,550 |
+| many wishes | 2,302 | 1,302 | 1,202 | 1,153,070 | 1,209,180 |
+| a budget of 8,000 for each team | 2,172 | 687 | 458 | 371,950 | 392,870 |
+
+With few wishes and no budget there is hardly anything to choose, and the order of the list does
+almost as well.
+
+## hiring-planner
+
+60 invented companies with 12 roles over 24 months. Integer programming confirms that no plan costs
+less. The rule to compare with opens a post once hours are missing, and keeps the people.
+
+| case | cost | hiring when it is short | no hiring | posts | posts of the rule |
+|---|---|---|---|---|---|
+| growing | 44,140,045 | 51,410,788 | 56,720,250 | 467 | 650 |
+| seasonal | 39,960,524 | 80,530,284 | 42,648,980 | 173 | 755 |
+| a project that ends | 36,396,160 | 75,169,939 | 38,457,694 | 73 | 723 |
+
+Where the extra work ends again, the rule is a poor one, so the gain over not hiring says more there:
+6% and 5%. The solver was given the true hours of work. With a forecast that is off, it does worse.
+
 ## profit-finder
 
 60 invented shops with 40 products that all look profitable in the price list. In each, six lose money

@@ -33,7 +33,12 @@ const MAX_TEXT: usize = 2000;
 const MAX_ENTRIES: usize = 100;
 /// How many steps of its history a problem keeps in its record. The audit log has all.
 const MAX_HISTORY: usize = 500;
-pub const OPERATOR: &str = "you";
+const OWNER: &str = "you";
+
+/// The person who is asking, as the history of a problem names them.
+fn person() -> String {
+    crate::people::name().unwrap_or_else(|| OWNER.into())
+}
 
 /* ───────────────────────── States ───────────────────────── */
 
@@ -309,6 +314,8 @@ pub enum Refused {
     Missing,
     #[error("this problem has changed since you opened it. Look at it again")]
     Moved,
+    #[error("your role does not allow this. A manager or an admin can do it")]
+    Role,
     #[error("{0}")]
     Wrong(String),
     #[error(transparent)]
@@ -948,7 +955,7 @@ pub async fn write(state: &AppState, w: Written) -> Result<String, Refused> {
         parent: w.parent.clone(),
         links: Vec::new(),
         merged_into: None,
-        history: vec![Step { at, by: OPERATOR.into(), from: Detected, to: Detected, note: "Written down.".into() }],
+        history: vec![Step { at, by: person(), from: Detected, to: Detected, note: "Written down.".into() }],
     };
     if let Some(parent) = &w.parent {
         get(state, parent).await?;
@@ -973,7 +980,7 @@ pub async fn write(state: &AppState, w: Written) -> Result<String, Refused> {
             Ok(Ok(()))
         })
         .await??;
-    announce(state, vec![(id.clone(), Detected, Some(OPERATOR.into()), title)]).await?;
+    announce(state, vec![(id.clone(), Detected, Some(person()), title)]).await?;
     Ok(id)
 }
 
@@ -1076,6 +1083,11 @@ impl Act {
     /// What an agent may do. It proposes, and a person decides.
     fn proposes(&self) -> bool {
         matches!(self, Act::Note { .. } | Act::Cause { .. } | Act::Plan { .. })
+    }
+
+    /// What lets money move, closes a problem or counts as its proof.
+    fn decides(&self) -> bool {
+        matches!(self, Act::Approve { .. } | Act::Confirm { .. } | Act::Dismiss { .. } | Act::Merge { .. } | Act::Gain { .. })
     }
 }
 
@@ -1274,12 +1286,17 @@ fn reaches(from: &Problem, id: &str, others: &dyn Fn(&str) -> Option<Problem>, n
 
 /// Does one thing to a problem. `seen` is the version the caller looked at;
 /// what an agent adds does not depend on it. Returns the new version.
-pub async fn act(state: &AppState, id: &str, by: &str, seen: Option<i64>, act: Act) -> Result<i64, Refused> {
-    let (id, by) = (id.to_string(), by.to_string());
-    if by != OPERATOR && !act.proposes() {
+///
+/// `agent` is the agent that asks. Without one it is a person.
+pub async fn act(state: &AppState, id: &str, agent: Option<&str>, seen: Option<i64>, act: Act) -> Result<i64, Refused> {
+    let (id, by) = (id.to_string(), agent.map_or_else(person, String::from));
+    if agent.is_some() && !act.proposes() {
         return wrong("an agent can add notes, causes and plans. The rest is for a person");
     }
-    if by != OPERATOR {
+    if agent.is_none() && act.decides() && !crate::people::may(crate::people::Role::Manager) {
+        return Err(Refused::Role);
+    }
+    if agent.is_some() {
         let level = Autonomy::load(state).await?.of(&get(state, &id).await?.department);
         if level < if matches!(act, Act::Plan { .. }) { 2 } else { 1 } {
             return wrong("agents may not add this in that department. A person set its level");
@@ -1362,21 +1379,21 @@ pub async fn investigate(state: &Arc<AppState>, id: &str, seen: i64) -> Result<S
         title = problem.title
     );
     let work = orchestrate::submit_in(state, None, ObjectiveRequest { objective, attachments: files, one_agent: true, ..ObjectiveRequest::default() }).await?;
-    let (pid, wid) = (problem.id.clone(), work.clone());
+    let (pid, wid, by) = (problem.id.clone(), work.clone(), person());
     let begun = state
         .db
         .run(move |conn| {
             let tx = conn.unchecked_transaction()?;
             let Some(mut p) = load(&tx, &pid)? else { return Ok(false) };
             p.investigations.push(wid);
-            let moved = p.state != Investigating && p.go(Investigating, OPERATOR, "Agents were asked to look into it.").is_ok();
+            let moved = p.state != Investigating && p.go(Investigating, &by, "Agents were asked to look into it.").is_ok();
             save(&tx, &mut p)?;
             tx.commit()?;
             Ok(moved)
         })
         .await?;
     if begun {
-        announce(state, vec![(problem.id, Investigating, Some(OPERATOR.into()), "Agents were asked to look into it.".into())]).await?;
+        announce(state, vec![(problem.id, Investigating, Some(person()), "Agents were asked to look into it.".into())]).await?;
     }
     Ok(work)
 }
@@ -1525,7 +1542,7 @@ impl Tool for Case {
         let (id, text) = parse(input).ok_or_else(|| refuse("write it as: case <problem id> | {what to add as JSON}".into()))?;
         let what: Act = serde_json::from_str(text).map_err(|e| refuse(format!("that cannot be added: {e}")))?;
         let state = self.state.get().and_then(Weak::upgrade).ok_or_else(|| refuse("the server is stopping".into()))?;
-        act(&state, id, agent, None, what).await.map_err(|e| refuse(e.to_string()))?;
+        act(&state, id, Some(agent), None, what).await.map_err(|e| refuse(e.to_string()))?;
         Ok("added".into())
     }
 }
@@ -1557,7 +1574,7 @@ mod tests {
 
     fn does(conn: &Connection, act: Act) -> Result<State, String> {
         let mut p = only(conn);
-        apply(&mut p, OPERATOR, act, &|_| None, &[]).map_err(|e| e.to_string())?;
+        apply(&mut p, OWNER, act, &|_| None, &[]).map_err(|e| e.to_string())?;
         save(conn, &mut p).unwrap();
         Ok(p.state)
     }

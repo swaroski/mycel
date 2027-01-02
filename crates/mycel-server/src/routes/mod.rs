@@ -6,6 +6,7 @@ mod connectors;
 mod knowledge;
 mod objectives;
 mod rules;
+mod people;
 mod sign_ins;
 mod solves;
 pub mod ops;
@@ -73,6 +74,8 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/api/keys", get(access::keys).post(access::create))
         .route("/api/keys/{id}", axum::routing::delete(access::revoke))
         .route("/api/calls", get(access::calls))
+        .route("/api/people", get(people::list).post(people::add))
+        .route("/api/people/{id}", post(people::change))
         .route("/api/rules", get(rules::list).post(rules::create))
         .route("/api/rules/{id}", post(rules::edit))
         .route("/api/changes", get(changes::list).post(changes::create))

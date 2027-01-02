@@ -533,7 +533,7 @@ function Blog() {
           <p>We started from the authorization problem. If agents are going to create other agents, something has to guarantee that authority only shrinks as it is handed down. So the first thing in the repository was the delegation core: signed grants, attenuation, chain verification and a hash-chained audit log.</p>
           <p>The other pieces were added on top of that core: a runtime that bounds spawning by budget, a registry where discovery is kept apart from access, peer messaging with independent verification, federation with outside agents, recovery that reroutes inside existing permissions, and learning that promotes a skill only after an evaluator accepts it.</p>
           <p>None of this asks you to adopt a new framework. Mycel sits beside the orchestration graph, tools and model provider you already have. The workspace on this site is one application built on those crates. The repository also has two test scenarios that wire every crate together, a research summarizer and a trading swarm.</p>
-          <p>It is early. The server is single-tenant in practice, there is no sign-in, and several screens in the workspace still show demonstration data, labelled as such. The roadmap in the repository says what comes next.</p>
+          <p>It is early. Each server belongs to one company, whose people sign in with a link and a role. Several screens in the workspace still show demonstration data, labelled as such. The roadmap in the repository says what comes next.</p>
         </div>
         <aside className="self-start rounded-[10px] border-2 border-ink bg-pop p-5 text-pop-ink shadow-lift">
           <p className="serif text-[20px] leading-tight">Read the code this post describes.</p>
@@ -602,7 +602,7 @@ function SignIn() {
     <div className="mx-auto grid min-h-[70vh] max-w-xl place-items-center px-5 py-16">
       <div className="w-full rounded-[12px] border-2 border-ink bg-surface p-7 shadow-lift">
         <h1 className="display text-[2.4rem]">Open your workspace</h1>
-        <p className="mt-3 text-[15.5px] text-ink-2">The open-source server has no accounts. It serves one trusted user on the machine it runs on, so there is nothing to sign in to. Put it behind your own identity provider before you expose it to a network.</p>
+        <p className="mt-3 text-[15.5px] text-ink-2">On your own computer, Mycel opens without a sign-in and nobody else can reach it. On a server, the owner signs in with an access token and invites the others, each with a role. This website shows a demonstration.</p>
         <Button to="/app" size="lg" className="mt-6 w-full">Continue to the workspace <ArrowRight size={16} /></Button>
       </div>
     </div>

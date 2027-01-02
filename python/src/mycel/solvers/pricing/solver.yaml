@@ -1,16 +1,17 @@
 name: pricing-optimizer
-version: 1.0.0
+version: 1.1.0
 mycel: ">=0.1.0"
 summary: Learns from past prices and sales how buyers react to the price of each item, then picks the prices within your limits that earn the most, and leaves an item alone when its history shows no clear effect.
 area: Money
 entry: solver:PricingOptimizer
-problem_types: [price_optimization, price_elasticity, revenue_management]
+problem_types: [price_optimization, price_elasticity, revenue_management, segment_pricing]
 keywords: [price, pricing, elasticity, margin, profit, discount, markup, markdown, charge, earn, raise, revenue]
 objective: Set prices for the most profit within the limits
 datasets:
   history:
-    description: One row per item and period, such as a week, with its price and the units sold. Every row should cover the same length of time. Leave out periods with a promotion or without stock.
+    description: One row per item and period, such as a week, with its price and the units sold. Every row should cover the same length of time. Leave out periods with a promotion or without stock. With a column `group`, such as shops and schools, every group of customers gets a price of its own.
     columns: [date, item, price, units]
+    optional_columns: [group]
   items:
     description: What each item costs to buy or make. `stock` is all there is to sell until the prices change again. `min_price` and `max_price` bound its price.
     columns: [item, cost]
@@ -44,5 +45,6 @@ limitations:
   - It sees which prices went with which sales. If prices were raised when demand was high anyway, the effect looks smaller than it is, or upside down.
   - Promotions, competitors' prices and buyers who switch between your own items are not modeled.
   - One elasticity holds over all prices seen for an item, and no price outside of them is recommended unless a limit forces it.
+  - Groups of customers are priced one by one, as if nobody could buy through another group. Make them from what somebody buys and how, never from origin, sex, age, health or belief.
   - Later effects are ignored, such as customers who stock up while the price is low or do not come back.
   - An item needs 20 periods with at least 3 price moves. The example is invented.

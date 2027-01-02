@@ -205,6 +205,26 @@ export async function revokeKey(id: string): Promise<void> {
   if (!res.ok) throw new Error(await res.text());
 }
 
+export type Role = 'reader' | 'member' | 'manager' | 'admin';
+export interface Person {
+  id: string;
+  name: string;
+  role: Role;
+  created_at: string;
+  joined_at: string | null;
+  seen_at: string | null;
+  removed_at: string | null;
+}
+/** Who this browser is signed in as. `required` is false on a server without an access token. */
+export interface Session { required: boolean; signed_in: boolean; role?: Role | 'owner'; name?: string }
+export const getSession = () => getJson<Session>('/api/session');
+export const openSession = (by: { token: string } | { invitation: string }) => postJson('/api/session', by);
+export const closeSession = () => fetch('/api/session', { method: 'DELETE' });
+export const listPeople = () => getJson<Person[]>('/api/people');
+export const addPerson = async (body: { name: string; role: Role }): Promise<{ person: Person; code: string }> => (await postJson('/api/people', body)).json();
+/** Gives the code of a new link, if one was asked for. */
+export const changePerson = async (id: string, to: { role: Role } | 'invite' | 'remove'): Promise<string | null> => (await (await postJson(`/api/people/${encodeURIComponent(id)}`, to)).json()).code;
+
 export type RuleEffect = 'allow' | 'ask' | 'refuse';
 export type RuleLimit = { argument: string } & ({ equal: string | number | boolean } | { most: string });
 export interface Rule {
